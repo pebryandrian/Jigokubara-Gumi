@@ -1,0 +1,139 @@
+import { z } from "zod";
+
+export const loginSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .min(1, "Email wajib diisi.")
+    .email("Format email tidak valid."),
+  password: z.string().min(1, "Kata sandi wajib diisi."),
+});
+
+export const registerSchema = z
+  .object({
+    ic_name: z
+      .string()
+      .trim()
+      .min(3, "Nama IC minimal 3 karakter.")
+      .max(60, "Nama IC maksimal 60 karakter."),
+    username: z
+      .string()
+      .trim()
+      .min(3, "Username minimal 3 karakter.")
+      .max(24, "Username maksimal 24 karakter.")
+      .regex(
+        /^[a-zA-Z0-9._]+$/,
+        "Username hanya boleh berisi huruf, angka, titik, dan garis bawah."
+      ),
+    email: z
+      .string()
+      .trim()
+      .min(1, "Email wajib diisi.")
+      .email("Format email tidak valid."),
+    password: z
+      .string()
+      .min(8, "Kata sandi minimal 8 karakter.")
+      .max(72, "Kata sandi maksimal 72 karakter."),
+    confirm_password: z.string().min(1, "Konfirmasi kata sandi wajib diisi."),
+  })
+  .refine((data) => data.password === data.confirm_password, {
+    path: ["confirm_password"],
+    message: "Konfirmasi kata sandi tidak cocok.",
+  });
+
+export type LoginInput = z.infer<typeof loginSchema>;
+export type RegisterInput = z.infer<typeof registerSchema>;
+
+export const approveMemberSchema = z.object({
+  user_id: z.string().uuid("ID anggota tidak valid."),
+  rank_id: z.string().uuid("Jabatan tidak valid."),
+});
+
+export const rejectMemberSchema = z.object({
+  user_id: z.string().uuid("ID anggota tidak valid."),
+  reason: z
+    .string()
+    .trim()
+    .min(5, "Alasan penolakan minimal 5 karakter.")
+    .max(500, "Alasan penolakan maksimal 500 karakter."),
+});
+
+export const changeRankSchema = z.object({
+  user_id: z.string().uuid("ID anggota tidak valid."),
+  rank_id: z.string().uuid("Jabatan tidak valid."),
+});
+
+export const setStatusSchema = z.object({
+  user_id: z.string().uuid("ID anggota tidak valid."),
+  status: z.enum(["pending", "active", "rejected", "suspended"]),
+  reason: z.string().trim().max(500).optional(),
+});
+
+// ------------------------------------------------------------
+// Fase 2 — Brankas
+// ------------------------------------------------------------
+const optionalPrice = z
+  .union([z.number(), z.string(), z.null()])
+  .transform((value) => {
+    if (value === null || value === undefined || value === "") return null;
+    const parsed = typeof value === "number" ? value : Number(value);
+    return Number.isFinite(parsed) ? parsed : Number.NaN;
+  })
+  .refine((value) => value === null || (value >= 0 && value <= 1_000_000_000), {
+    message: "Harga harus berupa angka 0 atau lebih.",
+  });
+
+export const categorySchema = z.object({
+  id: z.string().uuid().nullish(),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Nama kategori minimal 2 karakter.")
+    .max(60, "Nama kategori maksimal 60 karakter."),
+  description: z.string().trim().max(500).optional(),
+  sort_order: z.coerce.number().int().min(0).max(999).default(0),
+  is_active: z.boolean().default(true),
+});
+
+export const itemSchema = z.object({
+  id: z.string().uuid().nullish(),
+  category_id: z.string().uuid("Kategori wajib dipilih."),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Nama barang minimal 2 karakter.")
+    .max(80, "Nama barang maksimal 80 karakter."),
+  subcategory: z.string().trim().max(60).optional(),
+  unit: z.enum(["pcs", "paket", "clip"]),
+  pack_contents: z.string().trim().max(120).optional(),
+  sell_price: optionalPrice,
+  deposit_price: optionalPrice,
+  currency: z.enum(["bersih", "kotor"]),
+  min_stock: z.coerce.number().int().min(0).max(1_000_000).default(0),
+  description: z.string().trim().max(500).optional(),
+  requires_deposit: z.boolean().default(false),
+  is_active: z.boolean().default(true),
+  sort_order: z.coerce.number().int().min(0).max(9999).default(0),
+});
+
+export const stockMovementSchema = z
+  .object({
+    item_id: z.string().uuid("Barang tidak valid."),
+    movement_type: z.enum(["restock", "koreksi"]),
+    quantity: z.coerce
+      .number()
+      .int("Jumlah harus bilangan bulat.")
+      .refine((value) => value !== 0, "Jumlah tidak boleh nol."),
+    note: z.string().trim().max(300).optional(),
+  })
+  .refine(
+    (data) => data.movement_type !== "koreksi" || (data.note ?? "").length >= 5,
+    {
+      path: ["note"],
+      message: "Koreksi stok wajib menyertakan alasan minimal 5 karakter.",
+    }
+  );
+
+export type CategoryInput = z.infer<typeof categorySchema>;
+export type ItemInput = z.infer<typeof itemSchema>;
+export type StockMovementInput = z.infer<typeof stockMovementSchema>;

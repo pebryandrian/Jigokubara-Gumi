@@ -1,0 +1,333 @@
+import fs from "node:fs";
+import path from "node:path";
+
+const env = {};
+for (const line of fs.readFileSync(path.join(process.cwd(), ".env.local"), "utf8").split(/\r?\n/)) {
+  const t = line.trim();
+  if (!t || t.startsWith("#")) continue;
+  const i = t.indexOf("=");
+  if (i < 0) continue;
+  env[t.slice(0, i).trim()] = t.slice(i + 1).trim().replace(/^["']|["']$/g, "");
+}
+
+const url = env.NEXT_PUBLIC_SUPABASE_URL.replace(/\/$/, "");
+const anon = env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const secret = env.SUPABASE_SERVICE_ROLE_KEY;
+
+let failures = 0;
+const results = [];
+
+function report(label, ok, detail = "") {
+  results.push(`${ok ? "LULUS" : "GAGAL"}  ${label}${detail ? ` — ${detail}` : ""}`);
+  if (!ok) failures += 1;
+}
+
+const admin = {
+  apikey: secret,
+  Authorization: `Bearer ${secret}`,
+  Accept: "application/json",
+  "Content-Type": "application/json",
+  "User-Agent": "jigokubara-sec-check/1.0",
+};
+
+async function login(email, password) {
+  const response = await fetch(`${url}/auth/v1/token?grant_type=password`, {
+    method: "POST",
+    headers: { apikey: anon, "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!response.ok) throw new Error(`login ${email} gagal: ${response.status}`);
+  return response.json();
+}
+
+function sessionHeaders(token) {
+  return {
+    apikey: anon,
+    Authorization: `Bearer ${token}`,
+    Accept: "application/json",
+    "Content-Type": "application/json",
+    "User-Agent": "jigokubara-sec-check/1.0",
+  };
+}
+
+async function request(pathname, { token, method = "GET", body } = {}) {
+  const response = await fetch(`${url}${pathname}`, {
+    method,
+    headers: sessionHeaders(token),
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await response.text();
+  let data = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = text;
+  }
+  return { status: response.status, ok: response.ok, data, text };
+}
+
+const oyabun = await login("oyabun.test@jigokubara.test", "Jigokubara#2026!Test");
+const aniki = await login("pending.test@jigokubara.test", "Pending#2026!Test");
+
+const rejectedProfile = await fetch(
+  `${url}/rest/v1/profiles?select=id&status=eq.rejected&limit=1`,
+  { headers: admin }
+).then((r) => r.json());
+const anikiRank = await fetch(`${url}/rest/v1/ranks?select=id&name=eq.Aniki`, {
+  headers: admin,
+}).then((r) => r.json());
+
+// 1. Aniki tidak boleh approve
+{
+  const r = await request("/rest/v1/rpc/approve_member", {
+    token: aniki.access_token,
+    method: "POST",
+    body: { p_user_id: rejectedProfile[0].id, p_rank_id: anikiRank[0].id },
+  });
+  report(
+    "Aniki ditolak RPC approve_member",
+    !r.ok && /oyabun/i.test(r.text),
+    `HTTP ${r.status}`
+  );
+}
+
+// 2. Aniki tidak boleh ubah status sendiri
+{
+  const r = await request(`/rest/v1/profiles?id=eq.${aniki.user.id}`, {
+    token: aniki.access_token,
+    method: "PATCH",
+    body: { status: "suspended" },
+  });
+  report("Anggota tidak bisa ubah status sendiri", !r.ok, `HTTP ${r.status}`);
+}
+
+// 3. Aniki tidak boleh menaikkan dirinya ke Oyabun
+{
+  const oyabunRank = await fetch(`${url}/rest/v1/ranks?select=id&name=eq.Oyabun`, {
+    headers: admin,
+  }).then((r) => r.json());
+  const r = await request(`/rest/v1/profiles?id=eq.${aniki.user.id}`, {
+    token: aniki.access_token,
+    method: "PATCH",
+    body: { rank_id: oyabunRank[0].id },
+  });
+  const after = await fetch(
+    `${url}/rest/v1/profiles?select=rank_id&id=eq.${aniki.user.id}`,
+    { headers: admin }
+  ).then((res) => res.json());
+  report(
+    "Anggota tidak bisa menaikkan jabatan sendiri ke Oyabun",
+    !r.ok || after[0]?.rank_id !== oyabunRank[0].id,
+    `HTTP ${r.status}`
+  );
+}
+
+// 4. Anggota tidak bisa update audit log
+{
+  const r = await request("/rest/v1/activity_logs?id=neq.00000000-0000-0000-0000-000000000000", {
+    token: aniki.access_token,
+    method: "PATCH",
+    body: { action: "tampered" },
+  });
+  report("Anggota tidak bisa UPDATE activity_logs", !r.ok, `HTTP ${r.status}`);
+}
+
+// 5. Oyabun juga tidak bisa update audit log
+{
+  const r = await request("/rest/v1/activity_logs?id=neq.00000000-0000-0000-0000-000000000000", {
+    token: oyabun.access_token,
+    method: "PATCH",
+    body: { action: "tampered" },
+  });
+  report("Oyabun tidak bisa UPDATE activity_logs", !r.ok, `HTTP ${r.status}`);
+}
+
+// 6. Tidak bisa delete audit log
+{
+  const r = await request("/rest/v1/activity_logs?id=neq.00000000-0000-0000-0000-000000000000", {
+    token: aniki.access_token,
+    method: "DELETE",
+  });
+  report("activity_logs tidak bisa dihapus", !r.ok, `HTTP ${r.status}`);
+}
+
+// 7. Anggota hanya baca profil sendiri
+{
+  const r = await request("/rest/v1/profiles?select=id,username", {
+    token: aniki.access_token,
+  });
+  const rows = Array.isArray(r.data) ? r.data : [];
+  report(
+    "Anggota hanya membaca profil sendiri via tabel",
+    r.ok && rows.length === 1 && rows[0].id === aniki.user.id,
+    `baris=${rows.length}`
+  );
+}
+
+// 8. Direktori aktif non-sensitif
+{
+  const r = await request(
+    "/rest/v1/active_member_directory?select=ic_name,username,rank_name",
+    { token: aniki.access_token }
+  );
+  const rows = Array.isArray(r.data) ? r.data : [];
+  report(
+    "Anggota membaca direktori aktif non-sensitif",
+    r.ok && rows.length >= 2 && !("rejection_reason" in (rows[0] ?? {})),
+    `${rows.length} anggota aktif`
+  );
+}
+
+// 9. Aniki tidak bisa baca audit log (tanpa audit.read)
+{
+  const r = await request("/rest/v1/activity_logs?select=id&limit=5", {
+    token: aniki.access_token,
+  });
+  const rows = Array.isArray(r.data) ? r.data : [];
+  report("Aniki tanpa audit.read melihat 0 log", r.ok && rows.length === 0, `baris=${rows.length}`);
+}
+
+// 10. Aniki tidak bisa ubah settings
+{
+  const r = await request("/rest/v1/organization_settings?key=eq.org_name", {
+    token: aniki.access_token,
+    method: "PATCH",
+    body: { value: "Diubah Aniki" },
+  });
+  const changed = await fetch(
+    `${url}/rest/v1/organization_settings?select=value&key=eq.org_name`,
+    { headers: admin }
+  ).then((res) => res.json());
+  report(
+    "Aniki tidak bisa mengubah organization_settings",
+    !r.ok || changed[0]?.value !== "Diubah Aniki",
+    `HTTP ${r.status}`
+  );
+}
+
+// 11. Oyabun bisa baca semua profil
+{
+  const r = await request("/rest/v1/profiles?select=id,status", {
+    token: oyabun.access_token,
+  });
+  const rows = Array.isArray(r.data) ? r.data : [];
+  report("Oyabun membaca semua profil", r.ok && rows.length >= 3, `baris=${rows.length}`);
+}
+
+// ------------------------------------------------------------
+// Fase 2 — Brankas
+// ------------------------------------------------------------
+const firstItem = await fetch(`${url}/rest/v1/items?select=id,category_id&limit=1`, {
+  headers: admin,
+}).then((res) => res.json());
+
+// 12. Aniki membaca katalog
+{
+  const r = await request("/rest/v1/items?select=id,name&limit=100", {
+    token: aniki.access_token,
+  });
+  const rows = Array.isArray(r.data) ? r.data : [];
+  report("Aniki membaca katalog brankas", r.ok && rows.length === 54, `baris=${rows.length}`);
+}
+
+// 13. Aniki tidak bisa restock
+{
+  const r = await request("/rest/v1/rpc/record_stock_movement", {
+    token: aniki.access_token,
+    method: "POST",
+    body: {
+      p_item_id: firstItem[0]?.id,
+      p_type: "restock",
+      p_quantity: 5,
+      p_note: "Coba oleh Aniki",
+      p_reference_id: null,
+    },
+  });
+  report("Aniki ditolak RPC record_stock_movement", !r.ok, `HTTP ${r.status}`);
+}
+
+// 14. Aniki tidak bisa mengubah kategori
+{
+  const r = await request("/rest/v1/rpc/save_category", {
+    token: aniki.access_token,
+    method: "POST",
+    body: {
+      p_id: null,
+      p_name: "Kategori Liar",
+      p_description: null,
+      p_sort_order: 99,
+      p_is_active: true,
+    },
+  });
+  report("Aniki ditolak RPC save_category", !r.ok, `HTTP ${r.status}`);
+}
+
+// 15. Aniki tidak bisa INSERT items langsung
+{
+  const r = await request("/rest/v1/items", {
+    token: aniki.access_token,
+    method: "POST",
+    body: {
+      category_id: firstItem[0]?.category_id,
+      name: "Barang Liar",
+    },
+  });
+  report("Aniki ditolak INSERT items langsung", !r.ok, `HTTP ${r.status}`);
+}
+
+// 16. Riwayat stok tidak bisa diubah walau oleh Oyabun
+{
+  const r = await request(
+    "/rest/v1/stock_movements?id=neq.00000000-0000-0000-0000-000000000000",
+    {
+      token: oyabun.access_token,
+      method: "PATCH",
+      body: { quantity: 1 },
+    }
+  );
+  report("Oyabun tidak bisa UPDATE stock_movements", !r.ok, `HTTP ${r.status}`);
+}
+
+// 17. Riwayat stok tidak bisa dihapus
+{
+  const r = await request(
+    "/rest/v1/stock_movements?id=neq.00000000-0000-0000-0000-000000000000",
+    {
+      token: oyabun.access_token,
+      method: "DELETE",
+    }
+  );
+  report("stock_movements tidak bisa dihapus", !r.ok, `HTTP ${r.status}`);
+}
+
+// 18. Pengguna ditolak tidak melihat katalog
+{
+  const rejected = await login("aniki.test@jigokubara.test", "Aniki#2026!Test");
+  const r = await request("/rest/v1/items?select=id&limit=5", {
+    token: rejected.access_token,
+  });
+  const rows = Array.isArray(r.data) ? r.data : [];
+  report("Pengguna ditolak melihat 0 barang", r.ok && rows.length === 0, `baris=${rows.length}`);
+}
+
+// 19. View stok tersedia untuk anggota
+{
+  const r = await request("/rest/v1/item_stock?select=id,stock_status&limit=100", {
+    token: aniki.access_token,
+  });
+  const rows = Array.isArray(r.data) ? r.data : [];
+  report(
+    "Anggota membaca view item_stock",
+    r.ok && rows.length === 54,
+    `baris=${rows.length}`
+  );
+}
+
+console.log("=== Uji keamanan pada proyek Supabase nyata ===\n");
+console.log(results.join("\n"));
+console.log("");
+if (failures > 0) {
+  console.error(`${failures} pemeriksaan gagal.`);
+  process.exit(1);
+}
+console.log("Semua uji keamanan lulus.");

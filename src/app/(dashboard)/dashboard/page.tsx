@@ -1,0 +1,361 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import {
+  ArrowUpRight,
+  BadgeCheck,
+  CalendarDays,
+  HandCoins,
+  LockKeyhole,
+  ScrollText,
+  ShoppingBag,
+  Sparkles,
+  UserPlus,
+  Users,
+  Wallet,
+} from "lucide-react";
+import { createClient } from "@/lib/supabase/server";
+import { requireActiveMember } from "@/lib/permissions";
+import { countProfilesByStatus } from "@/services/profiles";
+import { getActivityActionLabel } from "@/constants/audit";
+import { formatDate, formatDateTime, getInitials } from "@/lib/utils";
+import { PageHeader } from "@/components/layout/page-header";
+import { GoldDivider } from "@/components/layout/gold-divider";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Money } from "@/components/ui/money";
+import { StatusBadge } from "@/components/ui/status-badge";
+import type { ActivityLog } from "@/types";
+
+export const metadata: Metadata = { title: "Dashboard" };
+
+export default async function DashboardPage() {
+  const current = await requireActiveMember();
+  const canReadAudit = current.isOyabun || current.permissions.includes("audit.read");
+
+  const [activeCount, pendingCount] = await Promise.all([
+    countProfilesByStatus("active"),
+    current.isOyabun
+      ? countProfilesByStatus("pending")
+      : Promise.resolve(null),
+  ]);
+
+  let recentLogs: ActivityLog[] = [];
+  if (canReadAudit) {
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from("activity_logs")
+      .select("id, actor_id, action, entity, entity_id, before, after, created_at")
+      .order("created_at", { ascending: false })
+      .limit(4);
+    recentLogs = (data ?? []) as ActivityLog[];
+  }
+
+  const displayName = current.profile.ic_name || current.profile.username;
+  const today = formatDate(new Date(), { dateStyle: "full" });
+
+  const quickLinks = [
+    { href: "/orders", label: "Ajukan order", icon: ShoppingBag },
+    { href: "/deposits", label: "Lapor setoran", icon: HandCoins },
+  ];
+
+  if (current.isOyabun || current.permissions.includes("orders.review")) {
+    quickLinks.push({
+      href: "/orders/requests",
+      label: "Tinjau order",
+      icon: BadgeCheck,
+    });
+  }
+  if (current.isOyabun) {
+    quickLinks.push({
+      href: "/organization",
+      label: "Kelola anggota",
+      icon: Users,
+    });
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Ruang Kerja"
+        title={`Selamat datang, ${displayName}`}
+        description="Ringkasan organisasi hari ini. Modul keuangan dan inventaris akan aktif pada fase berikutnya."
+        actions={
+          <Badge
+            variant="outline"
+            className="gap-1.5 border-gold/30 bg-gold/8 px-2.5 py-1 text-[10px] tracking-[0.18em] text-gold uppercase"
+          >
+            <CalendarDays className="size-3" />
+            {today}
+          </Badge>
+        }
+      />
+
+      {current.isOyabun && pendingCount && pendingCount > 0 ? (
+        <Link
+          href="/organization"
+          className="group flex flex-col gap-3 rounded-lg border border-status-pending/30 bg-status-pending/8 px-4 py-3 transition-colors hover:bg-status-pending/12 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 flex size-8 items-center justify-center rounded-full border border-status-pending/30 bg-status-pending/10">
+              <UserPlus className="size-4 text-status-pending" />
+            </span>
+            <div>
+              <p className="text-sm font-medium text-foreground">
+                {pendingCount} pendaftaran menunggu persetujuan
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Tinjau data anggota baru dan tetapkan jabatannya.
+              </p>
+            </div>
+          </div>
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-status-pending">
+            Buka Organisasi
+            <ArrowUpRight className="size-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+          </span>
+        </Link>
+      ) : null}
+
+      <section className="surface-panel relative overflow-hidden rounded-xl p-6 sm:p-8">
+        <div className="pointer-events-none absolute inset-0 asanoha-overlay opacity-[0.05]" />
+        <div className="pointer-events-none absolute -top-28 right-0 size-72 rounded-full bg-primary/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-32 -left-16 size-64 rounded-full bg-gold/8 blur-3xl" />
+
+        <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-4">
+            <Avatar className="size-14 border border-gold/30">
+              <AvatarFallback className="bg-gold/10 text-lg font-semibold text-gold">
+                {getInitials(displayName)}
+              </AvatarFallback>
+            </Avatar>
+            <div className="space-y-1.5">
+              <p className="font-heading text-[10px] tracking-[0.32em] text-gold uppercase">
+                {current.profile.rank?.name ?? "Anggota"} · Jigokubara-Gumi
+              </p>
+              <h2 className="text-xl font-semibold sm:text-2xl">{displayName}</h2>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <span>@{current.profile.username}</span>
+                <span className="text-muted-foreground/50">·</span>
+                <StatusBadge status={current.profile.status} />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {quickLinks.map((link) => (
+              <Button
+                key={link.href}
+                asChild
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 border-gold/25 bg-background/30 text-xs hover:border-gold/45"
+              >
+                <Link href={link.href}>
+                  <link.icon className="size-3.5 text-gold" />
+                  {link.label}
+                </Link>
+              </Button>
+            ))}
+          </div>
+        </div>
+
+        <GoldDivider className="relative my-6" />
+
+        <div className="relative grid gap-4 sm:grid-cols-3">
+          <div>
+            <p className="text-[10px] tracking-[0.2em] text-muted-foreground uppercase">
+              Anggota aktif
+            </p>
+            <p className="mt-1 text-2xl font-semibold tnum text-foreground">
+              {activeCount ?? "—"}
+            </p>
+          </div>
+          <div>
+            <p className="text-[10px] tracking-[0.2em] text-muted-foreground uppercase">
+              Pendaftaran menunggu
+            </p>
+            <p className="mt-1 text-2xl font-semibold tnum text-foreground">
+              {pendingCount ?? "—"}
+            </p>
+          </div>
+          <div>
+            <p className="text-[10px] tracking-[0.2em] text-muted-foreground uppercase">
+              Status akun
+            </p>
+            <p className="mt-2">
+              <StatusBadge status="active" label="Aktif & terverifikasi" />
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section className="grid gap-4 md:grid-cols-2">
+        {[
+          {
+            label: "Uang Putih",
+            description: "Akun Disnaker / halal",
+            tone: "from-emerald-400/10",
+          },
+          {
+            label: "Uang Merah",
+            description: "Akun haram",
+            tone: "from-rose-400/10",
+          },
+        ].map((account) => (
+          <Card key={account.label} className="surface-panel relative overflow-hidden border-gold/15">
+            <div
+              className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${account.tone} to-transparent`}
+            />
+            <CardHeader className="relative flex flex-row items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="flex size-8 items-center justify-center rounded-md border border-gold/20 bg-gold/5">
+                  <Wallet className="size-4 text-gold" />
+                </span>
+                <div>
+                  <CardTitle className="text-sm">{account.label}</CardTitle>
+                  <p className="text-[10px] text-muted-foreground">
+                    {account.description}
+                  </p>
+                </div>
+              </div>
+              <Badge
+                variant="outline"
+                className="border-border/70 text-[9px] tracking-[0.16em] text-muted-foreground uppercase"
+              >
+                Fase 2
+              </Badge>
+            </CardHeader>
+            <CardContent className="relative space-y-1">
+              <p className="text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
+                Saldo tercatat
+              </p>
+              <Money
+                value={null}
+                mutedClassName="text-base"
+                className="text-2xl font-semibold text-foreground"
+              />
+              <p className="pt-1 text-[11px] leading-relaxed text-muted-foreground">
+                Widget saldo akan terhubung ke brankas pada fase treasury.
+              </p>
+            </CardContent>
+          </Card>
+        ))}
+      </section>
+
+      <section className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+        <Card className="surface-panel border-gold/15">
+          <CardHeader className="flex flex-row items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="flex size-8 items-center justify-center rounded-md border border-gold/20 bg-gold/5">
+                <ScrollText className="size-4 text-gold" />
+              </span>
+              <div>
+                <CardTitle className="text-sm">Aktivitas Terbaru</CardTitle>
+                <p className="text-[10px] text-muted-foreground">
+                  Hanya aksi yang tercatat di audit log
+                </p>
+              </div>
+            </div>
+            {canReadAudit ? (
+              <Button asChild variant="ghost" size="sm" className="h-7 text-[11px]">
+                <Link href="/audit-log" className="gap-1 text-gold/90">
+                  Lihat semua
+                  <ArrowUpRight className="size-3" />
+                </Link>
+              </Button>
+            ) : null}
+          </CardHeader>
+          <CardContent>
+            {!canReadAudit ? (
+              <EmptyState
+                icon={LockKeyhole}
+                compact
+                title="Audit log tidak dapat diakses"
+                description="Akunmu tidak memiliki izin audit.read. Hubungi Oyabun bila akses ini diperlukan."
+              />
+            ) : recentLogs.length === 0 ? (
+              <EmptyState
+                icon={Sparkles}
+                compact
+                title="Belum ada aktivitas tercatat"
+                description="Persetujuan anggota dan perubahan penting akan muncul di sini."
+              />
+            ) : (
+              <ul className="divide-y divide-border/60">
+                {recentLogs.map((log) => (
+                  <li key={log.id} className="flex items-start gap-3 py-2.5 first:pt-0 last:pb-0">
+                    <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-gold/70" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-medium text-foreground">
+                        {getActivityActionLabel(log.action)}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {log.entity}
+                        {log.entity_id ? ` · ${log.entity_id.slice(0, 8)}…` : ""}
+                      </p>
+                    </div>
+                    <time className="shrink-0 text-[10px] text-muted-foreground">
+                      {formatDateTime(log.created_at)}
+                    </time>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+
+        <div className="space-y-4">
+          <Card className="surface-panel border-gold/15">
+            <CardHeader>
+              <CardTitle className="text-sm">Order & Setoran</CardTitle>
+              <p className="text-[10px] text-muted-foreground">
+                Antrean operasional akan tampil di sini
+              </p>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {[
+                { icon: ShoppingBag, label: "Order menunggu", value: "—" },
+                { icon: HandCoins, label: "Setoran menunggu", value: "—" },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className="flex items-center justify-between rounded-md border border-border/60 bg-background/25 px-3 py-2"
+                >
+                  <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <item.icon className="size-3.5 text-gold/70" />
+                    {item.label}
+                  </span>
+                  <span className="tnum text-sm font-semibold text-foreground">
+                    {item.value}
+                  </span>
+                </div>
+              ))}
+              <p className="text-[10px] leading-relaxed text-muted-foreground">
+                Angka akan terisi otomatis setelah modul order dan setoran aktif.
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="surface-panel border-gold/15">
+            <CardHeader>
+              <CardTitle className="text-sm">Pengumuman</CardTitle>
+              <p className="text-[10px] text-muted-foreground">
+                Informasi resmi organisasi
+              </p>
+            </CardHeader>
+            <CardContent>
+              <EmptyState
+                icon={Sparkles}
+                compact
+                title="Belum ada pengumuman"
+                description="Pengumuman dari pengelola akan tampil di sini."
+              />
+            </CardContent>
+          </Card>
+        </div>
+      </section>
+    </div>
+  );
+}

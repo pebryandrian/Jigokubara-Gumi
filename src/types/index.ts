@@ -1,0 +1,154 @@
+export type MemberStatus = "pending" | "active" | "rejected" | "suspended";
+
+export type PermissionCode =
+  | "members.approve"
+  | "members.manage"
+  | "treasury.read"
+  | "treasury.write"
+  | "inventory.read"
+  | "inventory.manage"
+  | "catalog.manage"
+  | "orders.review"
+  | "deposits.review"
+  | "deposits.rules"
+  | "payroll.pay"
+  | "audit.read"
+  | "archives.manage"
+  | "announcements.manage"
+  | "settings.manage";
+
+export interface Rank {
+  id: string;
+  name: string;
+  is_system: boolean;
+}
+
+export interface Profile {
+  id: string;
+  ic_name: string;
+  username: string;
+  discord_id: string | null;
+  status: MemberStatus;
+  rank_id: string | null;
+  rejection_reason: string | null;
+  approved_by: string | null;
+  approved_at: string | null;
+  created_at: string;
+  updated_at: string;
+  rank?: Pick<Rank, "id" | "name"> | null;
+}
+
+export interface CurrentUser {
+  user: {
+    id: string;
+    email: string | null;
+  };
+  profile: Profile;
+  permissions: PermissionCode[];
+  isOyabun: boolean;
+}
+
+export interface ActivityLog {
+  id: string;
+  actor_id: string | null;
+  action: string;
+  entity: string;
+  entity_id: string | null;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+  created_at: string;
+  actor?: {
+    ic_name: string;
+    username: string;
+  } | null;
+}
+
+export interface OrganizationSetting {
+  key: string;
+  value: unknown;
+  updated_at: string;
+}
+
+// ------------------------------------------------------------
+// Fase 2 — Brankas
+// ------------------------------------------------------------
+export type ItemUnit = "pcs" | "paket" | "clip";
+export type CurrencyKind = "bersih" | "kotor";
+export type StockStatus = "tersedia" | "menipis" | "habis";
+export type StockMovementType = "restock" | "order" | "setoran" | "koreksi";
+
+export const ITEM_UNIT_LABELS: Record<ItemUnit, string> = {
+  pcs: "Pcs",
+  paket: "Paket",
+  clip: "Clip",
+};
+
+export const CURRENCY_LABELS: Record<CurrencyKind, string> = {
+  bersih: "Uang Putih",
+  kotor: "Uang Merah",
+};
+
+export const STOCK_STATUS_LABELS: Record<StockStatus, string> = {
+  tersedia: "Tersedia",
+  menipis: "Menipis",
+  habis: "Habis",
+};
+
+export const STOCK_MOVEMENT_LABELS: Record<StockMovementType, string> = {
+  restock: "Restock",
+  order: "Order",
+  setoran: "Setoran",
+  koreksi: "Koreksi",
+};
+
+export interface Category {
+  id: string;
+  name: string;
+  description: string | null;
+  sort_order: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Item {
+  id: string;
+  category_id: string;
+  name: string;
+  subcategory: string | null;
+  unit: ItemUnit;
+  pack_contents: string | null;
+  sell_price: number | null;
+  deposit_price: number | null;
+  currency: CurrencyKind;
+  min_stock: number;
+  image_path: string | null;
+  description: string | null;
+  requires_deposit: boolean;
+  is_active: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ItemStock extends Item {
+  physical_stock: number;
+  reserved_stock: number;
+  available_stock: number;
+  stock_status: StockStatus;
+  stock_value: number | null;
+  category_name?: string | null;
+}
+
+export interface StockMovement {
+  id: string;
+  item_id: string;
+  movement_type: StockMovementType;
+  quantity: number;
+  reference_id: string | null;
+  actor_id: string | null;
+  note: string | null;
+  created_at: string;
+  item_name?: string | null;
+  actor_name?: string | null;
+}

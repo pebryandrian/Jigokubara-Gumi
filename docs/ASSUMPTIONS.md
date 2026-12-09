@@ -1,0 +1,211 @@
+# Asumsi & Keputusan Fase 1
+
+Dokumen ini mencatat keputusan yang diambil ketika spesifikasi memberi ruang
+ambigu, beserta batasan yang diketahui. Semua keputusan dipilih dengan prinsip
+paling aman untuk keamanan dan operasional organisasi.
+
+## Proyek & Teknologi
+
+1. **Lokasi proyek.** Proyek dibuat di subfolder `jigokubara-gumi/` di dalam
+   direktori kerja, sesuai struktur yang diminta. Root aplikasi adalah folder
+   tersebut.
+2. **Versi Next.js.** `create-next-app` memasang **Next.js 16.5.1** (App Router,
+   React 19, Turbopack, Tailwind CSS v4). Seluruh kode mengikuti API Next 16:
+   `cookies()`, `params`, dan `searchParams` bersifat async.
+3. **`middleware.ts` vs `proxy.ts`.** Next 16 menandai konvensi `middleware`
+   sebagai **deprecated** dan menggantinya dengan `proxy`. Karena spesifikasi
+   meminta `middleware.ts`, file tersebut dipakai dengan lokasi
+   **`src/middleware.ts`** (sejajar dengan folder `app`; pada proyek ber-`src`,
+   lokasi ini yang dijalankan Next 16; file di root tidak dieksekusi). Build
+   menampilkannya sebagai `Proxy (Middleware)`. Migrasi ke `proxy.ts` dapat
+   dilakukan tanpa perubahan logika.
+4. **shadcn/ui.** Inisialisasi memakai basis **Radix + preset Nova**. Komponen
+   yang dipasang: button, input, label, form (dibuat manual agar tetap kompatibel
+   dengan react-hook-form), card, badge, table, dialog, dropdown-menu, sheet,
+   sonner, skeleton, avatar, separator, select, tabs, textarea, progress.
+5. **Tailwind v4.** Tema memakai CSS variables di `src/app/globals.css`
+   (`@theme inline`), bukan `tailwind.config.js`, karena Tailwind v4 tidak
+   mewajibkan file config. Dark mode dipaksa lewat class `dark` pada `<html>`.
+6. **Font.** Heading memakai **Cinzel**, isi memakai **Inter**, dimuat dengan
+   `next/font/google`. Noto Serif JP disediakan sebagai fallback CSS, bukan font
+   utama, agar ukuran bundle tetap wajar.
+
+## Visual & Konten
+
+7. **Logo resmi.** `public/images/jigokubara-logo.png` adalah ilustrasi asli
+   (dioptimasi ke 1024px). `public/images/jigokubara-mark.png` adalah crop wajah
+   + tanduk + topeng oni untuk sidebar/header. Favicon memakai crop lebih ketat
+   dengan latar gelap dan garis emas (`src/app/icon.png`, `apple-icon.png`).
+   Ganti aset tanpa mengubah nama file.
+8. **Pola Jepang.** Seigaiha dipakai sebagai latar body beropasitas rendah;
+   asanoha dipakai pada kartu/empty state. Keduanya SVG statis di
+   `public/images/`.
+9. **Format uang.** `Money` menampilkan `$15.000` memakai pemisah ribuan
+   `id-ID`, tanpa desimal. Nilai `null`/tidak terdefinisi tampil
+   **"Belum ditentukan"** dan tidak dihitung sebagai nol.
+10. **Zona waktu.** Semua waktu ditampilkan dalam **Asia/Jakarta**.
+11. **Bahasa.** Seluruh teks antarmuka, pesan validasi, pesan error database
+    yang ditampilkan, dan dokumentasi berbahasa Indonesia. Nama rute/kode tetap
+    bahasa Inggris sesuai spesifikasi.
+
+## Autentikasi
+
+12. **Konfirmasi email.** Perilaku mengikuti pengaturan Supabase. Jika
+    konfirmasi email aktif, `signUp` tidak menghasilkan sesi; formulir
+    menampilkan pesan "cek email". Jika nonaktif, pengguna langsung diarahkan ke
+    `/pending`. Redirect email diarahkan ke `/auth/callback` lalu `/pending`.
+    Alur ini memakai PKCE, sehingga tautan konfirmasi idealnya dibuka di browser
+    yang sama dengan pendaftaran. Untuk kebutuhan lintas perangkat, sesuaikan
+    template email Supabase agar memakai `token_hash` + `verifyOtp`.
+13. **Login Discord.** Tombol hanya tampil bila
+    `NEXT_PUBLIC_ENABLE_DISCORD_AUTH=true`. Flag ini tidak mengaktifkan provider;
+    provider tetap harus dikonfigurasi di Supabase. Pengguna OAuth Discord yang
+    baru otomatis mendapat profil `pending`; username diturunkan dari email.
+14. **Rate limit.** Login dibatasi 5 percobaan / 15 menit per kombinasi IP+email;
+    registrasi 5 percobaan / jam per IP. Implementasinya **in-memory per
+    instance**, sehingga di Vercel serverless batas ini tidak konsisten antar
+    instance dan hilang saat instance didaur ulang. Ini adalah perlindungan dasar,
+    bukan pengganti rate limit terdistribusi (mis. Upstash) untuk produksi skala
+    besar.
+15. **Fail closed.** Jika sesi/profil gagal dibaca, pengguna diarahkan ke
+    `/auth-error` dengan pesan jelas, bukan diberi akses. Middleware memeriksa
+    status profil pada setiap request ke rute internal (satu query tambahan).
+16. **Redirect setelah login.** Pengguna aktif selalu diarahkan ke `/dashboard`;
+    pengguna nonaktif ke `/pending`. Parameter `next` pada URL login belum
+    dipakai untuk mengembalikan pengguna ke halaman awal.
+17. **Logout.** Logout tersedia di sidebar, halaman pending, dan halaman
+    auth-error.
+
+## Jabatan, Permission, dan Organisasi
+
+18. **Aniki default** tepat sesuai daftar: `treasury.read`, `treasury.write`,
+    `inventory.read`, `inventory.manage`, `catalog.manage`, `orders.review`,
+    `deposits.review`, `deposits.rules`, `payroll.pay`. Aniki **tidak** mendapat
+    `members.approve`, `members.manage`, `settings.manage`, dan `audit.read`.
+19. **Oyabun** selalu dianggap memiliki seluruh permission di kode
+    (`isOyabun` bypass) dan di database (`has_permission` memanggil
+    `is_oyabun()`). Seed tetap mengisi seluruh 15 permission ke rank Oyabun.
+20. **Organisasi.** Rute `/organization` dapat dibaca oleh pemegang
+    `members.manage` atau Oyabun (sesuai tabel akses). Namun **semua aksi
+    perubahan tetap hanya untuk Oyabun**, ditegakkan ulang di RPC database.
+    Pengguna non-Oyabun melihat mode baca saja dan direktori anggota aktif
+    (tanpa data sensitif).
+21. **Larangan mengubah akun sendiri.** Oyabun tidak dapat mengubah jabatan atau
+    status akunnya sendiri lewat RPC **maupun UPDATE tabel langsung**. Ini
+    mencegah self-lockout. Baris akun sendiri ditandai "Akun Anda" di UI.
+22. **Anggota aktif tanpa jabatan** diperlakukan sebagai anggota biasa: boleh
+    dashboard, inventaris, order, setoran, pendapatan, pengumuman. Dashboard
+    menampilkan jabatan "Anggota".
+23. **Status `rejected`.** Penolakan lewat UI selalu memakai RPC
+    `reject_member` dengan alasan wajib (min. 5 karakter). RPC
+    `set_member_status(...,'rejected')` tetap tersedia sesuai spesifikasi dan
+    mempertahankan alasan lama; jika kosong, dipakai alasan generik.
+24. **Arsip.** Belum ada permission `archives.read` terpisah. Rute `/archives`
+    memakai `archives.manage` (Oyabun selalu lolos). Jika nanti dibutuhkan akses
+    baca terpisah, tambahkan permission baru.
+25. **Pengumuman.** Semua anggota aktif boleh membaca halaman; permission
+    `announcements.manage` disiapkan untuk fase berikutnya. Tabel pengumuman
+    belum dibuat pada Fase 1.
+
+## Database & Keamanan
+
+26. **Tabel fase ini** hanya: `ranks`, `permissions`, `rank_permissions`,
+    `profiles`, `activity_logs`, `organization_settings`. Tabel treasury,
+    inventory, order, deposit, payroll belum dibuat; halamannya placeholder.
+27. **RLS semua tabel aktif.** Referensi (`ranks`, `permissions`,
+    `rank_permissions`) dapat dibaca pengguna terautentikasi. Profil hanya dapat
+    dibaca sendiri atau oleh Oyabun. Daftar anggota aktif dibaca lewat view
+    `active_member_directory` yang hanya mengekspos kolom non-sensitif
+    (`id, ic_name, username, status, rank_id, created_at, rank_name`) dan hanya
+    mengembalikan baris bagi anggota aktif. Ini menutup keterbatasan RLS yang
+    tidak mendukung pembatasan kolom per baris.
+28. **Guard profil.** Trigger `protect_profile_privileges` memblokir perubahan
+    `status`, `rank_id`, `approved_by`, `approved_at`, dan `rejection_reason`
+    oleh selain Oyabun, service role, atau admin SQL. RLS juga tidak memberikan
+    policy INSERT/DELETE pada `profiles`.
+29. **Audit log insert-only.** Tidak ada policy INSERT/UPDATE/DELETE; RPC
+    `SECURITY DEFINER` yang menulis log. Trigger memblokir UPDATE, DELETE, dan
+    TRUNCATE bahkan untuk pemilik tabel/service role. `actor_id` sengaja tidak
+    memakai foreign key agar penghapusan akun tidak memaksa UPDATE log; UUID
+    pelaku tetap tersimpan. Log bootstrap memiliki `actor_id = null` karena
+    dijalankan dari SQL Editor.
+30. **Isi log.** `before`/`after` menyimpan seluruh baris profil sebagai JSONB
+    (termasuk email tidak ada di profil; hanya data profil). Untuk fase
+    berikutnya, pertimbangkan meredaksi kolom sensitif jika diperlukan.
+31. **Fungsi `SECURITY DEFINER`** memakai `set search_path = public, pg_temp`,
+    dan execute dicabut dari `public`/`anon` kecuali `is_username_available`
+    (dibutuhkan saat registrasi).
+32. **Bootstrap Oyabun** tidak mengonfirmasi email. Pastikan email akun sudah
+    dikonfirmasi (atau konfirmasi email dinonaktifkan) sebelum login. Skrip
+    idempoten, tetapi setiap eksekusi menambah satu baris audit log
+    `bootstrap.oyabun`.
+33. **Service role** disediakan di `src/lib/supabase/admin.ts` (dengan
+    `import "server-only"`), tetapi **belum dipakai** oleh fitur Fase 1. Tidak ada
+    referensi ke `SUPABASE_SERVICE_ROLE_KEY` di bundle client.
+34. **Pengujian database.** Migrasi, seed, RLS, trigger, dan RPC diuji otomatis
+    memakai **PGlite** dengan mock skema `auth` Supabase
+    (`npm run test:db`). Pengujian ini memvalidasi perilaku PostgreSQL, tetapi
+    bukan pengganti uji pada proyek Supabase sungguhan (perbedaan ekstensi,
+    PostgREST, dan Auth).
+35. **Grant `service_role` eksplisit.** Supabase tidak selalu memasang default
+    privileges pada tabel yang dibuat lewat SQL Editor. Migrasi `0003` karena itu
+    memberi grant eksplisit ke `service_role` (`usage` schema, `all privileges`
+    tabel/sequence, `execute` fungsi). Tanpa ini, REST API dengan secret key
+    mengembalikan `403` (`PostgREST error=42501`). Aplikasi tetap berjalan tanpa
+    grant ini karena semua akses pengguna memakai JWT + RLS; grant hanya
+    dibutuhkan untuk klien admin server dan skrip verifikasi.
+36. **Akun uji pengembangan.** Tiga akun uji (`oyabun.test@`, `pending.test@`,
+    `aniki.test@`) dibuat untuk memverifikasi alur nyata. Kredensialnya lemah dan
+    didokumentasikan di `docs/TEST_ACCOUNTS.md`. **Hapus sebelum produksi.**
+37. **Format key Supabase baru.** Proyek pengembangan memakai **Publishable key**
+    (`sb_publishable_...`) sebagai `NEXT_PUBLIC_SUPABASE_ANON_KEY` dan **Secret
+    key** (`sb_secret_...`) sebagai `SUPABASE_SERVICE_ROLE_KEY`. Keduanya setara
+    dengan `anon`/`service_role` format lama.
+
+## Fase 2 — Brankas (keputusan)
+
+38. **Autentikasi tetap email/password.** PRD v2 menyarankan Discord OAuth +
+    verifikasi role bot. Itu ditunda: Fase 1 sudah punya alur email/password +
+    persetujuan Oyabun yang teruji. Struktur `profiles.discord_id` disiapkan bila
+    integrasi Discord ditambahkan nanti.
+39. **Jabatan mengikuti PRD v2.** Tiga jabatan: Oyabun, Waka, Aniki. Izin
+    operasional yang sebelumnya melekat pada Aniki dipindahkan ke Waka. Aniki
+    kini hanya `inventory.read` dan `treasury.read`. Ini perubahan yang disengaja
+    dan didokumentasikan di README.
+40. **Rute mengikuti PRD v2 untuk modul baru.** `/brankas` dan `/kelola`
+    ditambahkan. `/inventory` lama dialihkan (redirect) ke `/brankas`. Rute modul
+    fase berikutnya masih memakai nama Fase 1 sampai modulnya dikerjakan.
+41. **Stok dihitung dari riwayat, bukan kolom.** `stock_movements` menyimpan
+    jumlah bertanda; view `item_stock` menjumlahkannya. Riwayat insert-only dan
+    trigger `guard_stock_not_negative` mengunci baris barang sehingga dua
+    transaksi serentak tidak dapat membuat stok negatif.
+42. **`reserved_stock` disiapkan untuk Fase 3.** Saat ini view mengembalikan 0;
+    order menunggu akan mengisi nilai ini, dan `available_stock` menjadi
+    `physical_stock - reserved_stock` tanpa mengubah UI katalog.
+43. **Jenis uang per barang.** PRD memakai "BERSIH/KOTOR"; UI menampilkannya
+    sebagai **Uang Putih** dan **Uang Merah**. Satu barang hanya punya satu jenis
+    uang, sesuai katalog PRD.
+44. **Harga kosong berarti "Belum ditentukan".** 26 barang Haram dan Rolex belum
+    punya harga patokan; disimpan sebagai `NULL`, bukan 0, agar tidak terbaca
+    sebagai gratis.
+45. **Katalog awal 54 item** (23 Disnaker, 30 Haram, 1 Jewelry) di-seed di
+    migrasi `0008` dan idempoten. Stok awal 0 karena PRD tidak menyebut jumlah
+    stok; Waka mencatat restock pertama.
+46. **Penulisan katalog hanya lewat RPC.** Tabel `categories`, `items`, dan
+    `stock_movements` hanya memberi grant `SELECT` ke `authenticated`. Tidak ada
+    policy INSERT/UPDATE/DELETE, sehingga audit log tidak bisa dilewati.
+47. **Batas 200 barang per halaman di `/kelola`.** Katalog publik dipaginasi 24
+    per halaman; halaman kelola memuat hingga 200 untuk kenyamanan operasional.
+    Bila katalog tumbuh jauh lebih besar, perlu paginasi server-side.
+
+## Fase 3 dan seterusnya (belum dikerjakan)
+
+48. Saldo Uang Putih/Merah, transaksi, penarikan, order, setoran, payroll, arsip,
+    dan pengumuman masih placeholder bertema. Widget dashboard menampilkan
+    "Belum ditentukan"/empty state, bukan data palsu.
+49. Semua operasi multi-data (order, verifikasi setoran, payroll, approval
+    penarikan) wajib memakai RPC atomik dengan `SELECT ... FOR UPDATE` pada fase
+    berikutnya, sesuai aturan bisnis kritis di PRD.
+50. `reserved_stock` pada `item_stock` masih 0 sampai modul order Fase 3 selesai.
+51. Notifikasi Discord belum ada. PRD v2 menyatakan webhook tidak diperlukan,
+    sehingga fitur ini ditunda tanpa rencana.

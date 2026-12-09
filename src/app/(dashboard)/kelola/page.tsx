@@ -1,0 +1,612 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  Boxes,
+  FolderTree,
+  History,
+  Package,
+  Pencil,
+  Plus,
+  Search,
+} from "lucide-react";
+import { requireAnyPermission } from "@/lib/permissions";
+import {
+  listCatalog,
+  listCategories,
+  listStockMovements,
+} from "@/services/inventory";
+import { PageHeader } from "@/components/layout/page-header";
+import { StockBadge } from "@/components/inventory/stock-badge";
+import { ItemFormDialog } from "@/components/inventory/item-form-dialog";
+import { RestockDialog } from "@/components/inventory/restock-dialog";
+import { CategoryFormDialog } from "@/components/inventory/category-form-dialog";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Money } from "@/components/ui/money";
+import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { formatDateTime } from "@/lib/utils";
+import {
+  CURRENCY_LABELS,
+  ITEM_UNIT_LABELS,
+  STOCK_MOVEMENT_LABELS,
+  type StockMovementType,
+} from "@/types";
+
+export const metadata: Metadata = { title: "Kelola Barang" };
+
+type Tab = "barang" | "kategori" | "riwayat";
+
+const TABS: { value: Tab; label: string; icon: typeof Package }[] = [
+  { value: "barang", label: "Barang", icon: Package },
+  { value: "kategori", label: "Kategori", icon: FolderTree },
+  { value: "riwayat", label: "Riwayat Stok", icon: History },
+];
+
+const MOVEMENT_STYLES: Record<StockMovementType, string> = {
+  restock: "border-status-approved/35 bg-status-approved/12 text-status-approved",
+  koreksi: "border-status-pending/35 bg-status-pending/12 text-status-pending",
+  order: "border-status-completed/35 bg-status-completed/12 text-status-completed",
+  setoran: "border-gold/30 bg-gold/10 text-gold",
+};
+
+interface KelolaPageProps {
+  searchParams: Promise<{
+    tab?: string;
+    q?: string;
+    kategori?: string;
+  }>;
+}
+
+function buildUrl(params: { tab: Tab; q?: string; kategori?: string }) {
+  const search = new URLSearchParams({ tab: params.tab });
+  if (params.q) search.set("q", params.q);
+  if (params.kategori) search.set("kategori", params.kategori);
+  return `/kelola?${search.toString()}`;
+}
+
+export default async function KelolaPage({ searchParams }: KelolaPageProps) {
+  const current = await requireAnyPermission([
+    "catalog.manage",
+    "inventory.manage",
+  ]);
+  const params = await searchParams;
+
+  const tab: Tab = TABS.some((item) => item.value === params.tab)
+    ? (params.tab as Tab)
+    : "barang";
+  const q = params.q?.trim() ?? "";
+
+  const canManageCatalog =
+    current.isOyabun || current.permissions.includes("catalog.manage");
+  const canManageStock =
+    current.isOyabun || current.permissions.includes("inventory.manage");
+
+  const [categories, items, movements] = await Promise.all([
+    listCategories({ includeInactive: true }),
+    listCatalog({
+      search: q,
+      categoryId: params.kategori,
+      includeInactive: true,
+      sort: "nama",
+      page: 1,
+      perPage: 200,
+    }),
+    listStockMovements({ limit: 80 }),
+  ]);
+
+  const itemCountByCategory = new Map<string, number>();
+  for (const item of items.items) {
+    itemCountByCategory.set(
+      item.category_id,
+      (itemCountByCategory.get(item.category_id) ?? 0) + 1
+    );
+  }
+
+  const hasFilters = Boolean(q || params.kategori);
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Kelola Barang & Restock"
+        title="Kelola Barang"
+        description="Tambah barang, atur harga dan kategori, lalu catat setiap pergerakan stok. Riwayat stok tidak dapat diubah atau dihapus."
+        actions={
+          canManageCatalog ? (
+            <ItemFormDialog
+              categories={categories.items.filter((category) => category.is_active)}
+              trigger={
+                <Button
+                  size="sm"
+                  className="h-8 gap-1.5 bg-gold text-[#0B0614] hover:bg-[#c5a133]"
+                >
+                  <Plus className="size-3.5" />
+                  Tambah Barang
+                </Button>
+              }
+            />
+          ) : null
+        }
+      />
+
+      <div className="flex flex-wrap items-center gap-2 border-b border-border/70 pb-1">
+        {TABS.map((item) => (
+          <Link
+            key={item.value}
+            href={buildUrl({ tab: item.value, q, kategori: params.kategori })}
+            className={`-mb-px inline-flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm transition-colors ${
+              tab === item.value
+                ? "border-gold text-gold"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <item.icon className="size-3.5" />
+            {item.label}
+          </Link>
+        ))}
+      </div>
+
+      {tab === "barang" ? (
+        <Card className="surface-panel border-gold/15">
+          <CardContent className="space-y-4">
+            <form
+              method="get"
+              action="/kelola"
+              className="flex flex-col gap-2.5 sm:flex-row sm:items-center"
+            >
+              <input type="hidden" name="tab" value="barang" />
+              <div className="relative min-w-0 flex-1">
+                <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  name="q"
+                  defaultValue={q}
+                  placeholder="Cari nama barang…"
+                  className="h-9 pl-9"
+                  aria-label="Cari barang"
+                />
+              </div>
+              <select
+                name="kategori"
+                defaultValue={params.kategori ?? ""}
+                aria-label="Filter kategori"
+                className="h-9 rounded-md border border-input bg-background px-3 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
+              >
+                <option value="">Semua kategori</option>
+                {categories.items.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+              <Button type="submit" variant="outline" size="sm" className="h-9">
+                Terapkan
+              </Button>
+              {hasFilters ? (
+                <Button
+                  asChild
+                  variant="ghost"
+                  size="sm"
+                  className="h-9 text-muted-foreground"
+                >
+                  <Link href={buildUrl({ tab: "barang" })}>Reset</Link>
+                </Button>
+              ) : null}
+            </form>
+
+            {items.error ? (
+              <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs text-destructive">
+                {items.error}
+              </div>
+            ) : items.items.length === 0 ? (
+              <EmptyState
+                icon={Package}
+                title={hasFilters ? "Tidak ada barang yang cocok" : "Belum ada barang"}
+                description={
+                  hasFilters
+                    ? "Coba ubah kata kunci atau filter kategori."
+                    : "Tambahkan barang pertama untuk mulai mencatat stok brankas."
+                }
+              />
+            ) : (
+              <>
+                <div className="hidden overflow-x-auto lg:block">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="border-border/70 hover:bg-transparent">
+                        <TableHead>Barang</TableHead>
+                        <TableHead>Kategori</TableHead>
+                        <TableHead className="text-right">Harga</TableHead>
+                        <TableHead className="text-right">Stok</TableHead>
+                        <TableHead className="text-right">Min.</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead className="text-right">Aksi</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {items.items.map((item) => (
+                        <TableRow key={item.id} className="border-border/50">
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-medium text-foreground">
+                                {item.name}
+                              </span>
+                              {!item.is_active ? (
+                                <Badge
+                                  variant="outline"
+                                  className="border-border text-[9px] text-muted-foreground"
+                                >
+                                  Nonaktif
+                                </Badge>
+                              ) : null}
+                            </div>
+                            <p className="text-[10px] text-muted-foreground">
+                              {item.subcategory ?? ITEM_UNIT_LABELS[item.unit]}
+                              {item.pack_contents ? ` · ${item.pack_contents}` : ""}
+                            </p>
+                          </TableCell>
+                          <TableCell className="text-xs text-muted-foreground">
+                            {item.category_name ?? "—"}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <Money
+                              value={item.sell_price}
+                              className="text-xs font-medium text-gold"
+                              mutedClassName="text-[10px]"
+                            />
+                            {item.sell_price !== null ? (
+                              <p className="text-[9px] text-muted-foreground">
+                                {CURRENCY_LABELS[item.currency]}
+                              </p>
+                            ) : null}
+                          </TableCell>
+                          <TableCell className="tnum text-right text-xs font-semibold text-foreground">
+                            {item.physical_stock}{" "}
+                            <span className="text-[10px] font-normal text-muted-foreground">
+                              {ITEM_UNIT_LABELS[item.unit]}
+                            </span>
+                          </TableCell>
+                          <TableCell className="tnum text-right text-xs text-muted-foreground">
+                            {item.min_stock}
+                          </TableCell>
+                          <TableCell>
+                            <StockBadge status={item.stock_status} />
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex justify-end gap-1.5">
+                              {canManageStock ? (
+                                <RestockDialog
+                                  item={{
+                                    id: item.id,
+                                    name: item.name,
+                                    unit: item.unit,
+                                    physical_stock: item.physical_stock,
+                                  }}
+                                  trigger={
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      className="h-7 gap-1 text-[11px]"
+                                    >
+                                      <Boxes className="size-3.5" />
+                                      Stok
+                                    </Button>
+                                  }
+                                />
+                              ) : null}
+                              {canManageCatalog ? (
+                                <ItemFormDialog
+                                  categories={categories.items}
+                                  item={item}
+                                  trigger={
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      className="h-7 gap-1 text-[11px] text-muted-foreground"
+                                    >
+                                      <Pencil className="size-3.5" />
+                                      Ubah
+                                    </Button>
+                                  }
+                                />
+                              ) : null}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+
+                <div className="space-y-3 lg:hidden">
+                  {items.items.map((item) => (
+                    <div
+                      key={item.id}
+                      className="rounded-lg border border-border/70 bg-background/25 p-3.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium">{item.name}</p>
+                          <p className="truncate text-[10px] text-muted-foreground">
+                            {item.category_name ?? "—"}
+                            {item.subcategory ? ` · ${item.subcategory}` : ""}
+                          </p>
+                        </div>
+                        <StockBadge status={item.stock_status} />
+                      </div>
+                      <div className="mt-2 flex items-center justify-between text-[11px]">
+                        <span className="text-muted-foreground">
+                          Stok{" "}
+                          <span className="tnum font-medium text-foreground">
+                            {item.physical_stock} {ITEM_UNIT_LABELS[item.unit]}
+                          </span>{" "}
+                          · min {item.min_stock}
+                        </span>
+                        <Money
+                          value={item.sell_price}
+                          className="text-xs font-medium text-gold"
+                          mutedClassName="text-[10px]"
+                        />
+                      </div>
+                      <div className="mt-3 flex justify-end gap-1.5 border-t border-border/60 pt-2.5">
+                        {canManageStock ? (
+                          <RestockDialog
+                            item={{
+                              id: item.id,
+                              name: item.name,
+                              unit: item.unit,
+                              physical_stock: item.physical_stock,
+                            }}
+                            trigger={
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-7 gap-1 text-[11px]"
+                              >
+                                <Boxes className="size-3.5" />
+                                Stok
+                              </Button>
+                            }
+                          />
+                        ) : null}
+                        {canManageCatalog ? (
+                          <ItemFormDialog
+                            categories={categories.items}
+                            item={item}
+                            trigger={
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 gap-1 text-[11px] text-muted-foreground"
+                              >
+                                <Pencil className="size-3.5" />
+                                Ubah
+                              </Button>
+                            }
+                          />
+                        ) : null}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+
+            <p className="border-t border-border/60 pt-3 text-[11px] text-muted-foreground">
+              Total{" "}
+              <span className="tnum font-medium text-foreground">
+                {items.total}
+              </span>{" "}
+              barang
+              {!canManageCatalog
+                ? " · Kamu hanya dapat mencatat pergerakan stok."
+                : null}
+            </p>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {tab === "kategori" ? (
+        <div className="space-y-4">
+          {canManageCatalog ? (
+            <div className="flex justify-end">
+              <CategoryFormDialog
+                trigger={
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-8 gap-1.5"
+                  >
+                    <Plus className="size-3.5" />
+                    Tambah Kategori
+                  </Button>
+                }
+              />
+            </div>
+          ) : null}
+
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {categories.items.map((category) => (
+              <Card key={category.id} className="surface-panel border-gold/12">
+                <CardContent className="space-y-3 p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-foreground">
+                        {category.name}
+                      </p>
+                      <p className="mt-0.5 text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+                        {itemCountByCategory.get(category.id) ?? 0} barang
+                      </p>
+                    </div>
+                    <Badge
+                      variant="outline"
+                      className={
+                        category.is_active
+                          ? "border-status-approved/30 bg-status-approved/10 text-[9px] text-status-approved"
+                          : "border-border text-[9px] text-muted-foreground"
+                      }
+                    >
+                      {category.is_active ? "Aktif" : "Nonaktif"}
+                    </Badge>
+                  </div>
+                  <p className="min-h-[2.5rem] text-xs leading-relaxed text-muted-foreground">
+                    {category.description || "Tanpa deskripsi."}
+                  </p>
+                  {canManageCatalog ? (
+                    <div className="flex justify-end border-t border-border/60 pt-2.5">
+                      <CategoryFormDialog
+                        category={category}
+                        trigger={
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 gap-1 text-[11px] text-muted-foreground"
+                          >
+                            <Pencil className="size-3.5" />
+                            Ubah
+                          </Button>
+                        }
+                      />
+                    </div>
+                  ) : null}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {tab === "riwayat" ? (
+        <Card className="surface-panel border-gold/15">
+          <CardContent className="space-y-4">
+            {movements.error ? (
+              <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs text-destructive">
+                {movements.error}
+              </div>
+            ) : movements.items.length === 0 ? (
+              <EmptyState
+                icon={History}
+                title="Belum ada pergerakan stok"
+                description="Setiap restock, order, setoran, dan koreksi akan tercatat di sini secara permanen."
+              />
+            ) : (
+              <>
+                <div className="hidden overflow-x-auto md:block">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="border-border/70 hover:bg-transparent">
+                        <TableHead>Waktu</TableHead>
+                        <TableHead>Barang</TableHead>
+                        <TableHead>Jenis</TableHead>
+                        <TableHead className="text-right">Jumlah</TableHead>
+                        <TableHead>Pelaku</TableHead>
+                        <TableHead>Catatan</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {movements.items.map((movement) => (
+                        <TableRow key={movement.id} className="border-border/50">
+                          <TableCell className="text-xs whitespace-nowrap text-muted-foreground">
+                            {formatDateTime(movement.created_at)}
+                          </TableCell>
+                          <TableCell className="text-xs font-medium text-foreground">
+                            {movement.item_name ?? "—"}
+                          </TableCell>
+                          <TableCell>
+                            <span
+                              className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-medium ${MOVEMENT_STYLES[movement.movement_type]}`}
+                            >
+                              {STOCK_MOVEMENT_LABELS[movement.movement_type]}
+                            </span>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <span
+                              className={`tnum inline-flex items-center gap-0.5 text-xs font-semibold ${
+                                movement.quantity > 0
+                                  ? "text-status-approved"
+                                  : "text-status-rejected"
+                              }`}
+                            >
+                              {movement.quantity > 0 ? (
+                                <ArrowUpRight className="size-3" />
+                              ) : (
+                                <ArrowDownRight className="size-3" />
+                              )}
+                              {movement.quantity > 0 ? "+" : ""}
+                              {movement.quantity}
+                            </span>
+                          </TableCell>
+                          <TableCell className="text-xs text-muted-foreground">
+                            {movement.actor_name ?? "—"}
+                          </TableCell>
+                          <TableCell className="max-w-[260px] truncate text-xs text-muted-foreground">
+                            {movement.note ?? "—"}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+
+                <div className="space-y-3 md:hidden">
+                  {movements.items.map((movement) => (
+                    <div
+                      key={movement.id}
+                      className="rounded-lg border border-border/70 bg-background/25 p-3.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium">
+                            {movement.item_name ?? "—"}
+                          </p>
+                          <p className="text-[10px] text-muted-foreground">
+                            {formatDateTime(movement.created_at)}
+                          </p>
+                        </div>
+                        <span
+                          className={`tnum shrink-0 text-sm font-semibold ${
+                            movement.quantity > 0
+                              ? "text-status-approved"
+                              : "text-status-rejected"
+                          }`}
+                        >
+                          {movement.quantity > 0 ? "+" : ""}
+                          {movement.quantity}
+                        </span>
+                      </div>
+                      <div className="mt-2 flex items-center gap-2">
+                        <span
+                          className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-medium ${MOVEMENT_STYLES[movement.movement_type]}`}
+                        >
+                          {STOCK_MOVEMENT_LABELS[movement.movement_type]}
+                        </span>
+                        <span className="text-[10px] text-muted-foreground">
+                          {movement.actor_name ?? "—"}
+                        </span>
+                      </div>
+                      {movement.note ? (
+                        <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+                          {movement.note}
+                        </p>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
+    </div>
+  );
+}

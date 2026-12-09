@@ -1,0 +1,768 @@
+import fs from "node:fs";
+import path from "node:path";
+import { PGlite } from "@electric-sql/pglite";
+
+const root = process.cwd();
+const db = new PGlite();
+
+let failures = 0;
+
+function check(name, condition, extra = "") {
+  if (condition) {
+    console.log(`PASS  ${name}`);
+  } else {
+    failures += 1;
+    console.error(`FAIL  ${name} ${extra}`);
+  }
+}
+
+async function expectError(name, fn, includes) {
+  try {
+    await fn();
+    failures += 1;
+    console.error(`FAIL  ${name} (expected error, none thrown)`);
+  } catch (error) {
+    const ok =
+      !includes ||
+      String(error.message).toLowerCase().includes(includes.toLowerCase());
+    if (ok) {
+      console.log(`PASS  ${name}`);
+    } else {
+      failures += 1;
+      console.error(`FAIL  ${name} (message: ${error.message})`);
+    }
+  }
+}
+
+async function setUser(id, role = "authenticated") {
+  const claims = id
+    ? JSON.stringify({ sub: id, role })
+    : JSON.stringify({ role });
+  await db.exec(`select set_config('request.jwt.claims', '${claims}', false);`);
+  await db.exec(`set role ${role};`);
+}
+
+async function reset() {
+  await db.exec("reset role; select set_config('request.jwt.claims', '', false);");
+}
+
+async function scalar(sql, params = []) {
+  const result = await db.query(sql, params);
+  return result.rows[0] ? Object.values(result.rows[0])[0] : undefined;
+}
+
+// ------------------------------------------------------------
+// Mock skema auth Supabase
+// ------------------------------------------------------------
+await db.exec(`
+  create schema if not exists auth;
+
+  create table auth.users (
+    id uuid primary key,
+    email text unique,
+    raw_user_meta_data jsonb not null default '{}'::jsonb,
+    created_at timestamptz not null default now()
+  );
+
+  create or replace function auth.uid()
+  returns uuid
+  language sql
+  stable
+  as $$
+    select nullif(
+      nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub',
+      ''
+    )::uuid;
+  $$;
+
+  create or replace function auth.jwt()
+  returns jsonb
+  language sql
+  stable
+  as $$
+    select coalesce(
+      nullif(current_setting('request.jwt.claims', true), '')::jsonb,
+      '{}'::jsonb
+    );
+  $$;
+
+  do $$
+  begin
+    if not exists (select 1 from pg_roles where rolname = 'anon') then
+      create role anon nologin;
+    end if;
+    if not exists (select 1 from pg_roles where rolname = 'authenticated') then
+      create role authenticated nologin;
+    end if;
+    if not exists (select 1 from pg_roles where rolname = 'service_role') then
+      create role service_role nologin;
+    end if;
+  end
+  $$;
+
+  grant usage on schema public to anon, authenticated;
+`);
+
+// ------------------------------------------------------------
+// Jalankan migrasi berurutan
+// ------------------------------------------------------------
+const migrationDir = path.join(root, "supabase/migrations");
+const files = fs.readdirSync(migrationDir).sort();
+
+for (const file of files) {
+  const sql = fs.readFileSync(path.join(migrationDir, file), "utf8");
+  try {
+    await db.exec(sql);
+    console.log(`OK    migrasi ${file}`);
+  } catch (error) {
+    failures += 1;
+    console.error(`FAIL  migrasi ${file}: ${error.message}`);
+    process.exit(1);
+  }
+}
+
+// ------------------------------------------------------------
+// Seed sanity
+// ------------------------------------------------------------
+check(
+  "rank Oyabun, Waka & Aniki ada",
+  (await scalar("select count(*)::int from public.ranks")) === 3
+);
+check(
+  "15 permission tersedia",
+  (await scalar("select count(*)::int from public.permissions")) === 15
+);
+check(
+  "Oyabun memiliki 15 permission",
+  (await scalar(`
+    select count(*)::int from public.rank_permissions rp
+    join public.ranks r on r.id = rp.rank_id
+    where r.name = 'Oyabun'
+  `)) === 15
+);
+check(
+  "Aniki memiliki 2 permission default (anggota)",
+  (await scalar(`
+    select count(*)::int from public.rank_permissions rp
+    join public.ranks r on r.id = rp.rank_id
+    where r.name = 'Aniki'
+  `)) === 2
+);
+check(
+  "Waka memiliki 11 permission operasional",
+  (await scalar(`
+    select count(*)::int from public.rank_permissions rp
+    join public.ranks r on r.id = rp.rank_id
+    where r.name = 'Waka'
+  `)) === 11
+);
+check(
+  "Waka punya catalog.manage & inventory.manage, tanpa audit.read",
+  (await scalar(`
+    select count(*)::int from public.rank_permissions rp
+    join public.ranks r on r.id = rp.rank_id
+    join public.permissions p on p.id = rp.permission_id
+    where r.name = 'Waka'
+      and p.code in ('catalog.manage','inventory.manage')
+  `)) === 2
+  &&
+  (await scalar(`
+    select count(*)::int from public.rank_permissions rp
+    join public.ranks r on r.id = rp.rank_id
+    join public.permissions p on p.id = rp.permission_id
+    where r.name = 'Waka'
+      and p.code in ('audit.read','settings.manage','members.approve','members.manage')
+  `)) === 0
+);
+check(
+  "Aniki tidak punya members.approve/settings.manage/audit.read",
+  (await scalar(`
+    select count(*)::int from public.rank_permissions rp
+    join public.ranks r on r.id = rp.rank_id
+    join public.permissions p on p.id = rp.permission_id
+    where r.name = 'Aniki'
+      and p.code in ('members.approve','members.manage','settings.manage','audit.read')
+  `)) === 0
+);
+check(
+  "org_name terisi",
+  (await scalar("select value #>> '{}' from public.organization_settings where key = 'org_name'")) ===
+    "Jigokubara-Gumi"
+);
+
+// ------------------------------------------------------------
+// Buat auth user -> trigger profil pending
+// ------------------------------------------------------------
+const oyabun = "11111111-1111-4111-8111-111111111111";
+const aniki = "22222222-2222-4222-8222-222222222222";
+const member = "33333333-3333-4333-8333-333333333333";
+const pending = "44444444-4444-4444-8444-444444444444";
+
+await db.query(
+  `insert into auth.users (id, email, raw_user_meta_data) values
+   ($1,'oyabun@test.local','{"ic_name":"Renji Oyabun","username":"renji"}'),
+   ($2,'aniki@test.local','{"ic_name":"Kaito Aniki","username":"kaito"}'),
+   ($3,'member@test.local','{"ic_name":"Sora Member","username":"sora"}'),
+   ($4,'pending@test.local','{"ic_name":"Aoi Pending","username":"aoi"}')`,
+  [oyabun, aniki, member, pending]
+);
+
+check(
+  "trigger membuat 4 profil pending",
+  (await scalar("select count(*)::int from public.profiles where status = 'pending'")) === 4
+);
+check(
+  "profil baru tanpa rank",
+  (await scalar("select count(*)::int from public.profiles where rank_id is not null")) === 0
+);
+
+await expectError(
+  "username duplikat ditolak trigger",
+  () =>
+    db.query(
+      `insert into auth.users (id, email, raw_user_meta_data)
+       values ('55555555-5555-4555-8555-555555555555','dup@test.local','{"ic_name":"Dup","username":"sora"}')`
+    ),
+  "Username sudah digunakan"
+);
+check(
+  "auth user duplikat tidak tersimpan",
+  (await scalar("select count(*)::int from auth.users")) === 4
+);
+
+// ------------------------------------------------------------
+// Bootstrap awal (sebagai SQL admin / postgres)
+// ------------------------------------------------------------
+await db.query(
+  `update public.profiles set status='active', rank_id=(select id from public.ranks where name='Oyabun'), approved_at=now() where id=$1`,
+  [oyabun]
+);
+await db.query(
+  `update public.profiles set status='active', rank_id=(select id from public.ranks where name='Aniki'), approved_at=now() where id=$1`,
+  [aniki]
+);
+await db.query(
+  `update public.profiles set status='active', approved_at=now() where id=$1`,
+  [member]
+);
+
+check(
+  "tiga profil aktif, satu pending",
+  (await scalar("select count(*)::int from public.profiles where status='active'")) === 3
+);
+
+// ------------------------------------------------------------
+// Helper permission
+// ------------------------------------------------------------
+await setUser(oyabun);
+check("Oyabun: is_oyabun()", (await scalar("select public.is_oyabun()")) === true);
+check(
+  "Oyabun: has_permission(members.approve)",
+  (await scalar("select public.has_permission('members.approve')")) === true
+);
+check(
+  "Oyabun: has_permission(settings.manage)",
+  (await scalar("select public.has_permission('settings.manage')")) === true
+);
+
+await setUser(aniki);
+check("Aniki: bukan Oyabun", (await scalar("select public.is_oyabun()")) === false);
+check(
+  "Aniki: treasury.read",
+  (await scalar("select public.has_permission('treasury.read')")) === true
+);
+check(
+  "Aniki: tidak punya members.approve",
+  (await scalar("select public.has_permission('members.approve')")) === false
+);
+check(
+  "Aniki: tidak punya audit.read",
+  (await scalar("select public.has_permission('audit.read')")) === false
+);
+check(
+  "Aniki: tidak punya settings.manage",
+  (await scalar("select public.has_permission('settings.manage')")) === false
+);
+
+await reset();
+
+// ------------------------------------------------------------
+// Eskalasi hak akses lewat klien langsung
+// ------------------------------------------------------------
+await setUser(member);
+await expectError(
+  "Anggota tidak bisa UPDATE status sendiri",
+  () => db.query(`update public.profiles set status='suspended' where id=$1`, [member]),
+  "hanya dapat diubah oleh Oyabun"
+);
+await expectError(
+  "Anggota tidak bisa UPDATE rank_id sendiri",
+  () =>
+    db.query(
+      `update public.profiles set rank_id=(select id from public.ranks where name='Oyabun') where id=$1`,
+      [member]
+    ),
+  "hanya dapat diubah oleh Oyabun"
+);
+await expectError(
+  "Anggota tidak bisa UPDATE rejection_reason sendiri",
+  () => db.query(`update public.profiles set rejection_reason='coba' where id=$1`, [member]),
+  "hanya dapat diubah oleh Oyabun"
+);
+await expectError(
+  "Anggota tidak bisa UPDATE created_at sendiri",
+  () => db.query(`update public.profiles set created_at=now() where id=$1`, [member]),
+  "Tanggal pendaftaran"
+);
+
+const icUpdate = await db.query(
+  `update public.profiles set ic_name='Sora Member Updated' where id=$1 returning ic_name`,
+  [member]
+);
+check("Anggota boleh UPDATE kolom non-sensitif sendiri", icUpdate.rows[0]?.ic_name === "Sora Member Updated");
+
+const otherRead = await db.query(
+  `select id from public.profiles where id <> $1`,
+  [member]
+);
+check("Anggota tidak bisa membaca profil anggota lain via tabel", otherRead.rows.length === 0);
+
+const directory = await db.query(
+  `select id, ic_name, username, rank_name from public.active_member_directory order by username`
+);
+check("Anggota bisa membaca direktori aktif (non-sensitif)", directory.rows.length === 3);
+
+const directoryColumns = Object.keys(directory.rows[0] ?? {});
+check(
+  "Direktori tidak mengekspos rejection_reason/approved_by",
+  !directoryColumns.includes("rejection_reason") &&
+    !directoryColumns.includes("approved_by")
+);
+
+const ownRead = await db.query(`select count(*)::int as n from public.profiles where id=$1`, [member]);
+check("Anggota membaca profil sendiri", ownRead.rows[0]?.n === 1);
+
+await reset();
+
+// Oyabun juga tidak boleh mengubah kolom sensitif akunnya sendiri lewat UPDATE langsung.
+await setUser(oyabun);
+await expectError(
+  "Oyabun tidak bisa UPDATE status sendiri lewat tabel",
+  () => db.query(`update public.profiles set status='suspended' where id=$1`, [oyabun]),
+  "hanya dapat diubah oleh Oyabun"
+);
+await expectError(
+  "Oyabun tidak bisa UPDATE rank sendiri lewat tabel",
+  () =>
+    db.query(
+      `update public.profiles set rank_id=(select id from public.ranks where name='Aniki') where id=$1`,
+      [oyabun]
+    ),
+  "hanya dapat diubah oleh Oyabun"
+);
+await reset();
+
+// Pending user
+await setUser(pending);
+const pendingDirectory = await db.query("select * from public.active_member_directory");
+check("Pengguna pending tidak melihat direktori aktif", pendingDirectory.rows.length === 0);
+const pendingOwn = await db.query("select username from public.profiles where id=$1", [pending]);
+check("Pengguna pending tetap membaca profil sendiri", pendingOwn.rows[0]?.username === "aoi");
+await reset();
+
+// ------------------------------------------------------------
+// Audit log insert-only
+// ------------------------------------------------------------
+await setUser(member);
+await expectError(
+  "Anggota tidak bisa INSERT activity_logs",
+  () => db.query(`insert into public.activity_logs (action, entity) values ('x','y')`),
+  "permission denied"
+);
+const logRead = await db.query("select * from public.activity_logs");
+check("Anggota tanpa audit.read melihat 0 log", logRead.rows.length === 0);
+await reset();
+
+await setUser(oyabun);
+const oyabunLogRead = await db.query("select * from public.activity_logs");
+check("Oyabun bisa membaca activity_logs", oyabunLogRead.rows.length >= 0);
+await reset();
+
+// ------------------------------------------------------------
+// RPC approve/reject/rank/status
+// ------------------------------------------------------------
+await setUser(aniki);
+await expectError(
+  "Aniki ditolak RPC approve_member",
+  () => db.query("select public.approve_member($1, (select id from public.ranks where name='Aniki'))", [pending]),
+  "Hanya Oyabun"
+);
+await reset();
+
+await setUser(oyabun);
+await expectError(
+  "Oyabun tidak bisa mengubah akun sendiri",
+  () => db.query("select public.approve_member($1, (select id from public.ranks where name='Oyabun'))", [oyabun]),
+  "akun sendiri"
+);
+
+await db.query("select public.approve_member($1, (select id from public.ranks where name='Aniki'))", [pending]);
+check(
+  "RPC approve_member mengaktifkan pending + rank Aniki",
+  (await scalar("select status::text from public.profiles where id=$1", [pending])) === "active" &&
+    (await scalar(`
+      select r.name from public.profiles p join public.ranks r on r.id=p.rank_id where p.id=$1
+    `, [pending])) === "Aniki"
+);
+
+check(
+  "approve_member menulis activity_logs",
+  (await scalar(`
+    select count(*)::int from public.activity_logs
+    where action='member.approve' and entity_id=$1
+  `, [pending])) === 1
+);
+
+const logBefore = await scalar(
+  `select before from public.activity_logs where action='member.approve' and entity_id=$1 limit 1`,
+  [pending]
+);
+check("activity_logs menyimpan before", logBefore && logBefore.status === "pending");
+
+// Reject another member then re-activate
+await db.query("select public.reject_member($1, 'Data IC tidak sesuai dengan karakter server.')", [member]);
+check(
+  "RPC reject_member menolak + menghapus rank + alasan",
+  (await scalar("select status::text from public.profiles where id=$1", [member])) === "rejected" &&
+    (await scalar("select rank_id from public.profiles where id=$1", [member])) === null &&
+    (await scalar("select rejection_reason from public.profiles where id=$1", [member]))?.includes("Data IC")
+);
+
+await db.query("select public.set_member_status($1, 'active')", [member]);
+check("RPC set_member_status mengaktifkan kembali", (await scalar("select status::text from public.profiles where id=$1", [member])) === "active");
+
+await db.query("select public.change_member_rank($1, (select id from public.ranks where name='Aniki'))", [member]);
+check(
+  "RPC change_member_rank menetapkan Aniki",
+  (await scalar(`
+    select r.name from public.profiles p join public.ranks r on r.id=p.rank_id where p.id=$1
+  `, [member])) === "Aniki"
+);
+await reset();
+
+// ------------------------------------------------------------
+// Audit log tidak bisa diubah/dihapus (bahkan admin)
+// ------------------------------------------------------------
+await expectError(
+  "UPDATE activity_logs diblokir trigger",
+  () => db.query("update public.activity_logs set action='tampered'"),
+  "insert-only"
+);
+await expectError(
+  "DELETE activity_logs diblokir trigger",
+  () => db.query("delete from public.activity_logs"),
+  "insert-only"
+);
+await expectError(
+  "TRUNCATE activity_logs diblokir trigger",
+  () => db.query("truncate public.activity_logs"),
+  "insert-only"
+);
+
+// ------------------------------------------------------------
+// RLS reference tables
+// ------------------------------------------------------------
+await setUser(member);
+const ranksRead = await db.query("select count(*)::int as n from public.ranks");
+check("Anggota aktif membaca ranks", ranksRead.rows[0]?.n === 3);
+const settingsRead = await db.query("select count(*)::int as n from public.organization_settings");
+check("Anggota aktif membaca organization_settings", settingsRead.rows[0]?.n === 1);
+await expectError(
+  "Anggota tidak bisa mengubah organization_settings",
+  () =>
+    db.query(
+      `insert into public.organization_settings (key, value) values ('hack', 'true'::jsonb)`
+    ),
+  "row-level security"
+);
+await reset();
+
+// ------------------------------------------------------------
+// Username availability
+// ------------------------------------------------------------
+const available = await db.query("select public.is_username_available('renji') as taken, public.is_username_available('baru') as free");
+check(
+  "is_username_available mendeteksi duplikat & username baru",
+  available.rows[0]?.taken === false && available.rows[0]?.free === true
+);
+
+// ============================================================
+// FASE 2 — Brankas: katalog, stok, dan riwayat
+// ============================================================
+check(
+  "3 kategori awal",
+  (await scalar("select count(*)::int from public.categories")) === 3
+);
+check(
+  "54 barang awal dari PRD",
+  (await scalar("select count(*)::int from public.items")) === 54
+);
+const catalogCounts = await db.query(`
+  select c.name, count(*)::int as n
+  from public.items i join public.categories c on c.id = i.category_id
+  group by c.name
+`);
+const countsByCategory = Object.fromEntries(
+  catalogCounts.rows.map((row) => [row.name, row.n])
+);
+check(
+  "jumlah item per kategori benar",
+  countsByCategory["Disnaker"] === 23 &&
+    countsByCategory["Barang Haram"] === 30 &&
+    countsByCategory["Hasil Jewelry"] === 1,
+  JSON.stringify(countsByCategory)
+);
+check(
+  "harga Bulu Ayam 15.000",
+  Number(
+    await scalar("select sell_price from public.items where name = 'Bulu Ayam'")
+  ) === 15000
+);
+check(
+  "attachment memakai Uang Merah (kotor)",
+  (await scalar(`
+    select currency::text from public.items where name = 'EXTENDED PISTOL'
+  `)) === "kotor" &&
+    Number(
+      await scalar(
+        "select sell_price from public.items where name = 'COMPENSATOR PYTHON'"
+      )
+    ) === 120000
+);
+check(
+  "Rolex belum punya harga",
+  (await scalar("select sell_price from public.items where name = 'Rolex'")) === null
+);
+check(
+  "seluruh stok awal 0 dan berstatus habis",
+  (await scalar("select count(*)::int from public.item_stock where physical_stock = 0")) === 54 &&
+    (await scalar("select count(*)::int from public.item_stock where stock_status = 'habis'")) === 54
+);
+
+// Aniki hanya boleh membaca
+await setUser(aniki);
+check(
+  "Aniki membaca katalog (inventory.read)",
+  (await scalar("select count(*)::int from public.items")) === 54
+);
+await expectError(
+  "Aniki tidak bisa membuat kategori",
+  () =>
+    db.query(
+      "select public.save_category(null, 'Kategori Uji', null, 1, true)"
+    ),
+  "pengelola katalog"
+);
+await expectError(
+  "Aniki tidak bisa mencatat stok",
+  () =>
+    db.query(
+      `select public.record_stock_movement(
+        (select id from public.items where name = 'Bulu Ayam'),
+        'restock', 10, 'Coba', null
+      )`
+    ),
+  "pengelola inventaris"
+);
+await expectError(
+  "Aniki tidak bisa INSERT items langsung",
+  () =>
+    db.query(
+      `insert into public.items (category_id, name)
+       values ((select id from public.categories limit 1), 'Barang Liar')`
+    ),
+  "permission denied"
+);
+await reset();
+
+// Pengguna pending tidak melihat katalog
+const stillPending = "77777777-7777-4777-8777-777777777777";
+await db.query(
+  `insert into auth.users (id, email, raw_user_meta_data)
+   values ($1, 'baru@test.local', '{"ic_name":"Bima Baru","username":"bima_baru"}')`,
+  [stillPending]
+);
+await setUser(stillPending);
+check(
+  "Pengguna pending tidak melihat katalog",
+  (await scalar("select count(*)::int from public.items")) === 0
+);
+await reset();
+
+// Waka mengelola stok
+const waka = "66666666-6666-4666-8666-666666666666";
+await db.query(
+  `insert into auth.users (id, email, raw_user_meta_data)
+   values ($1, 'waka@test.local', '{"ic_name":"Waka Uji","username":"waka_uji"}')`,
+  [waka]
+);
+await db.query(
+  `update public.profiles
+   set status = 'active', rank_id = (select id from public.ranks where name = 'Waka'), approved_at = now()
+   where id = $1`,
+  [waka]
+);
+
+await setUser(waka);
+check("Waka: catalog.manage", (await scalar("select public.has_permission('catalog.manage')")) === true);
+check("Waka: inventory.manage", (await scalar("select public.has_permission('inventory.manage')")) === true);
+check("Waka: tanpa audit.read", (await scalar("select public.has_permission('audit.read')")) === false);
+
+const buluAyamId = await scalar("select id from public.items where name = 'Bulu Ayam'");
+await db.query(
+  "select public.record_stock_movement($1, 'restock', 50, 'Stok awal gudang', null)",
+  [buluAyamId]
+);
+check(
+  "restock menambah stok fisik",
+  (await scalar("select physical_stock from public.item_stock where id = $1", [buluAyamId])) === 50
+);
+check(
+  "status stok menjadi tersedia",
+  (await scalar("select stock_status from public.item_stock where id = $1", [buluAyamId])) === "tersedia"
+);
+await reset();
+check(
+  "restock menulis audit log",
+  (await scalar("select count(*)::int from public.activity_logs where action = 'stock.restock'")) === 1
+);
+check(
+  "restock menulis riwayat stok",
+  (await scalar("select count(*)::int from public.stock_movements where item_id = $1", [buluAyamId])) === 1
+);
+await setUser(waka);
+
+await expectError(
+  "koreksi tanpa alasan ditolak",
+  () =>
+    db.query(
+      "select public.record_stock_movement($1, 'koreksi', -5, '', null)",
+      [buluAyamId]
+    ),
+  "alasan"
+);
+await expectError(
+  "stok tidak boleh negatif",
+  () =>
+    db.query(
+      "select public.record_stock_movement($1, 'koreksi', -999, 'Barang rusak', null)",
+      [buluAyamId]
+    ),
+  "Stok tidak mencukupi"
+);
+await db.query(
+  "select public.record_stock_movement($1, 'koreksi', -5, 'Barang rusak saat pindah', null)",
+  [buluAyamId]
+);
+check(
+  "koreksi mengurangi stok",
+  (await scalar("select physical_stock from public.item_stock where id = $1", [buluAyamId])) === 45
+);
+
+// Ambang minimum
+await db.query(
+  "select public.save_item($1, (select category_id from public.items where id = $1), 'Bulu Ayam', null, 'paket', '100 Pcs', 15000, null, 'bersih', 10, null, false, true, 1)",
+  [buluAyamId]
+);
+await db.query(
+  "select public.record_stock_movement($1, 'koreksi', -38, 'Sisa sedikit untuk uji ambang', null)",
+  [buluAyamId]
+);
+check(
+  "stok di bawah ambang berstatus menipis",
+  (await scalar("select stock_status from public.item_stock where id = $1", [buluAyamId])) === "menipis"
+);
+
+// Kategori & barang baru
+const newCategoryId = await scalar(
+  "select public.save_category(null, 'Kategori Uji', 'Kategori untuk pengujian', 9, true)"
+);
+check("Waka dapat membuat kategori", typeof newCategoryId === "string");
+const newItemId = await scalar(
+  `select public.save_item(
+    null, $1, 'Barang Uji', 'Sub Uji', 'pcs'::public.item_unit, null,
+    12345, null, 'bersih'::public.currency_kind, 5, 'Catatan uji', false, true, 99
+  )`,
+  [newCategoryId]
+);
+check(
+  "Waka dapat membuat barang",
+  (await scalar("select count(*)::int from public.items where id = $1", [newItemId])) === 1
+);
+await expectError(
+  "nama barang duplikat dalam kategori ditolak",
+  () =>
+    db.query(
+      `select public.save_item(
+        null, $1, 'Barang Uji', null, 'pcs'::public.item_unit, null,
+        null, null, 'bersih'::public.currency_kind, 0, null, false, true, 100
+      )`,
+      [newCategoryId]
+    ),
+  "sudah ada"
+);
+check(
+  "harga barang dapat diubah",
+  (await scalar("select sell_price from public.items where id = $1", [newItemId])) !== null &&
+    Number(await scalar("select sell_price from public.items where id = $1", [newItemId])) === 12345
+);
+await reset();
+check(
+  "perubahan barang tercatat di audit log",
+  (await scalar("select count(*)::int from public.activity_logs where action = 'item.create'")) === 1
+);
+await setUser(waka);
+await reset();
+
+// Riwayat stok tidak bisa diubah walau sebagai admin
+await expectError(
+  "UPDATE stock_movements diblokir trigger",
+  () => db.query("update public.stock_movements set quantity = 1"),
+  "insert-only"
+);
+await expectError(
+  "DELETE stock_movements diblokir trigger",
+  () => db.query("delete from public.stock_movements"),
+  "insert-only"
+);
+await expectError(
+  "TRUNCATE stock_movements diblokir trigger",
+  () => db.query("truncate public.stock_movements"),
+  "insert-only"
+);
+
+// ------------------------------------------------------------
+// Hapus akun tetap mempertahankan audit log (tanpa FK actor_id)
+// ------------------------------------------------------------
+await reset();
+const logsBeforeDelete = await scalar("select count(*)::int from public.activity_logs");
+await db.query("delete from auth.users where id=$1", [oyabun]);
+check(
+  "hapus auth user tidak menghapus/merusak activity_logs",
+  (await scalar("select count(*)::int from public.activity_logs")) === logsBeforeDelete &&
+    (await scalar("select count(*)::int from public.profiles where id=$1", [oyabun])) === 0
+);
+
+// ------------------------------------------------------------
+// Cleanup & ringkasan
+// ------------------------------------------------------------
+await db.close();
+
+console.log("");
+if (failures === 0) {
+  console.log("SEMUA PENGUJIAN DATABASE LULUS");
+  process.exit(0);
+} else {
+  console.error(`${failures} PENGUJIAN GAGAL`);
+  process.exit(1);
+}

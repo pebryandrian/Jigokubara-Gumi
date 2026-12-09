@@ -1,0 +1,365 @@
+"use client";
+
+import { useState, useTransition, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { Loader2, PackagePlus } from "lucide-react";
+import { toast } from "sonner";
+import { saveItemAction } from "@/app/(dashboard)/kelola/actions";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  CURRENCY_LABELS,
+  ITEM_UNIT_LABELS,
+  type Category,
+  type CurrencyKind,
+  type ItemStock,
+  type ItemUnit,
+} from "@/types";
+
+interface ItemFormDialogProps {
+  categories: Category[];
+  item?: ItemStock;
+  trigger: ReactNode;
+}
+
+const UNIT_OPTIONS: ItemUnit[] = ["pcs", "paket", "clip"];
+const CURRENCY_OPTIONS: CurrencyKind[] = ["bersih", "kotor"];
+
+export function ItemFormDialog({ categories, item, trigger }: ItemFormDialogProps) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const [name, setName] = useState(item?.name ?? "");
+  const [categoryId, setCategoryId] = useState(
+    item?.category_id ?? categories[0]?.id ?? ""
+  );
+  const [subcategory, setSubcategory] = useState(item?.subcategory ?? "");
+  const [unit, setUnit] = useState<ItemUnit>(item?.unit ?? "pcs");
+  const [packContents, setPackContents] = useState(item?.pack_contents ?? "");
+  const [sellPrice, setSellPrice] = useState(
+    item?.sell_price === null || item?.sell_price === undefined
+      ? ""
+      : String(item.sell_price)
+  );
+  const [depositPrice, setDepositPrice] = useState(
+    item?.deposit_price === null || item?.deposit_price === undefined
+      ? ""
+      : String(item.deposit_price)
+  );
+  const [currency, setCurrency] = useState<CurrencyKind>(
+    item?.currency ?? "bersih"
+  );
+  const [minStock, setMinStock] = useState(String(item?.min_stock ?? 0));
+  const [description, setDescription] = useState(item?.description ?? "");
+  const [requiresDeposit, setRequiresDeposit] = useState(
+    item?.requires_deposit ?? false
+  );
+  const [isActive, setIsActive] = useState(item?.is_active ?? true);
+  const [sortOrder, setSortOrder] = useState(String(item?.sort_order ?? 0));
+
+  function reset() {
+    setError(null);
+    setName(item?.name ?? "");
+    setCategoryId(item?.category_id ?? categories[0]?.id ?? "");
+    setSubcategory(item?.subcategory ?? "");
+    setUnit(item?.unit ?? "pcs");
+    setPackContents(item?.pack_contents ?? "");
+    setSellPrice(
+      item?.sell_price === null || item?.sell_price === undefined
+        ? ""
+        : String(item.sell_price)
+    );
+    setDepositPrice(
+      item?.deposit_price === null || item?.deposit_price === undefined
+        ? ""
+        : String(item.deposit_price)
+    );
+    setCurrency(item?.currency ?? "bersih");
+    setMinStock(String(item?.min_stock ?? 0));
+    setDescription(item?.description ?? "");
+    setRequiresDeposit(item?.requires_deposit ?? false);
+    setIsActive(item?.is_active ?? true);
+    setSortOrder(String(item?.sort_order ?? 0));
+  }
+
+  function handleOpenChange(next: boolean) {
+    if (isPending) return;
+    setOpen(next);
+    if (next) reset();
+    else setError(null);
+  }
+
+  function handleSubmit() {
+    setError(null);
+
+    if (name.trim().length < 2) {
+      setError("Nama barang minimal 2 karakter.");
+      return;
+    }
+    if (!categoryId) {
+      setError("Pilih kategori terlebih dahulu.");
+      return;
+    }
+
+    startTransition(async () => {
+      const result = await saveItemAction({
+        id: item?.id ?? null,
+        category_id: categoryId,
+        name: name.trim(),
+        subcategory: subcategory.trim() || undefined,
+        unit,
+        pack_contents: packContents.trim() || undefined,
+        sell_price: sellPrice.trim() === "" ? null : sellPrice.trim(),
+        deposit_price: depositPrice.trim() === "" ? null : depositPrice.trim(),
+        currency,
+        min_stock: Number(minStock) || 0,
+        description: description.trim() || undefined,
+        requires_deposit: requiresDeposit,
+        is_active: isActive,
+        sort_order: Number(sortOrder) || 0,
+      });
+
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+
+      toast.success(result.message ?? "Barang disimpan.");
+      setOpen(false);
+      router.refresh();
+    });
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      <DialogContent className="surface-panel max-h-[92vh] overflow-y-auto border-gold/20 sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <PackagePlus className="size-4 text-gold" />
+            {item ? "Ubah barang" : "Tambah barang"}
+          </DialogTitle>
+          <DialogDescription>
+            {item
+              ? "Perubahan harga tidak mengubah order atau setoran lama karena harga disimpan sebagai snapshot."
+              : "Barang baru mulai dengan stok 0. Catat stok awal lewat menu Restock setelah disimpan."}
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2 sm:col-span-2">
+            <Label htmlFor="item-name">Nama barang</Label>
+            <Input
+              id="item-name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="Contoh: Bulu Ayam"
+              maxLength={80}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="item-category">Kategori</Label>
+            <Select value={categoryId} onValueChange={setCategoryId}>
+              <SelectTrigger id="item-category" className="w-full">
+                <SelectValue placeholder="Pilih kategori" />
+              </SelectTrigger>
+              <SelectContent>
+                {categories.map((category) => (
+                  <SelectItem key={category.id} value={category.id}>
+                    {category.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="item-subcategory">Sub-kategori</Label>
+            <Input
+              id="item-subcategory"
+              value={subcategory}
+              onChange={(event) => setSubcategory(event.target.value)}
+              placeholder="Contoh: Amunisi"
+              maxLength={60}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="item-unit">Satuan</Label>
+            <Select
+              value={unit}
+              onValueChange={(value) => setUnit(value as ItemUnit)}
+            >
+              <SelectTrigger id="item-unit" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {UNIT_OPTIONS.map((option) => (
+                  <SelectItem key={option} value={option}>
+                    {ITEM_UNIT_LABELS[option]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="item-pack">Isi / komposisi</Label>
+            <Input
+              id="item-pack"
+              value={packContents}
+              onChange={(event) => setPackContents(event.target.value)}
+              placeholder="Contoh: 100 Pcs"
+              maxLength={120}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="item-sell">Harga jual</Label>
+            <Input
+              id="item-sell"
+              inputMode="numeric"
+              value={sellPrice}
+              onChange={(event) => setSellPrice(event.target.value)}
+              placeholder="Kosongkan bila belum ditentukan"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="item-deposit">Harga setor</Label>
+            <Input
+              id="item-deposit"
+              inputMode="numeric"
+              value={depositPrice}
+              onChange={(event) => setDepositPrice(event.target.value)}
+              placeholder="Kosongkan bila belum ditentukan"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="item-currency">Jenis uang</Label>
+            <Select
+              value={currency}
+              onValueChange={(value) => setCurrency(value as CurrencyKind)}
+            >
+              <SelectTrigger id="item-currency" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {CURRENCY_OPTIONS.map((option) => (
+                  <SelectItem key={option} value={option}>
+                    {CURRENCY_LABELS[option]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="item-min-stock">Ambang stok menipis</Label>
+            <Input
+              id="item-min-stock"
+              inputMode="numeric"
+              value={minStock}
+              onChange={(event) => setMinStock(event.target.value)}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="item-sort">Urutan tampil</Label>
+            <Input
+              id="item-sort"
+              inputMode="numeric"
+              value={sortOrder}
+              onChange={(event) => setSortOrder(event.target.value)}
+            />
+          </div>
+
+          <div className="space-y-2 sm:col-span-2">
+            <Label htmlFor="item-description">Deskripsi</Label>
+            <Textarea
+              id="item-description"
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              placeholder="Catatan singkat tentang barang ini (opsional)."
+              maxLength={500}
+              rows={2}
+            />
+          </div>
+
+          <div className="flex flex-col gap-2 sm:col-span-2">
+            <label className="flex items-center gap-2 text-xs text-foreground">
+              <input
+                type="checkbox"
+                checked={requiresDeposit}
+                onChange={(event) => setRequiresDeposit(event.target.checked)}
+                className="size-4 accent-gold"
+              />
+              Barang wajib setor
+            </label>
+            <label className="flex items-center gap-2 text-xs text-foreground">
+              <input
+                type="checkbox"
+                checked={isActive}
+                onChange={(event) => setIsActive(event.target.checked)}
+                className="size-4 accent-gold"
+              />
+              Tampilkan di katalog (aktif)
+            </label>
+          </div>
+        </div>
+
+        {error ? (
+          <p className="text-xs text-destructive" role="alert">
+            {error}
+          </p>
+        ) : null}
+
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => handleOpenChange(false)}
+            disabled={isPending}
+          >
+            Batal
+          </Button>
+          <Button
+            type="button"
+            onClick={handleSubmit}
+            disabled={isPending}
+            className="bg-gold text-[#0B0614] hover:bg-[#c5a133]"
+          >
+            {isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <PackagePlus className="size-4" />
+            )}
+            {item ? "Simpan perubahan" : "Tambah barang"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -1,0 +1,292 @@
+# Pengujian
+
+## 0. Ringkasan Terakhir
+
+| Perintah | Hasil |
+|---|---|
+| `npm run lint` | Lulus, 0 error |
+| `npm run typecheck` | Lulus |
+| `npm run build` | Lulus, 26 rute + middleware |
+| `npm run test:db` | **93 pemeriksaan lulus**, 0 gagal (offline, PGlite) |
+| `npm run check:supabase` | **Semua lulus** terhadap proyek Supabase nyata |
+| `npm run check:security` | **11/11 lulus** terhadap proyek Supabase nyata |
+| Uji browser (desktop + mobile) | Lulus, 0 console error |
+| Bundle client | Tidak ada secret key; hanya publishable key (memang publik) |
+
+Akun uji yang dipakai tercatat di [`TEST_ACCOUNTS.md`](TEST_ACCOUNTS.md).
+
+## 1. Hasil Otomatis Offline
+
+| Perintah | Hasil |
+|---|---|
+| `npm run lint` | Lulus, 0 error |
+| `npm run typecheck` (`tsc --noEmit`) | Lulus |
+| `npm run build` | Lulus, 26 rute + middleware |
+| `npm run test:db` | **93 pemeriksaan lulus**, 0 gagal |
+
+`npm run test:db` menjalankan PostgreSQL via **PGlite** dengan mock skema `auth`
+Supabase, lalu mengeksekusi seluruh migrasi, seed, bootstrap, dan skenario
+keamanan. Cakupannya:
+
+- 3 rank (Oyabun/Waka/Aniki), 15 permission, 28 pemetaan rank-permission, `org_name`.
+- Trigger `auth.users` → profil `pending` tanpa rank.
+- Oyabun: `is_oyabun`, seluruh permission. Waka: 11 izin operasional. Aniki: 2
+  izin baca, tanpa `members.approve`/`members.manage`/`settings.manage`/`audit.read`.
+- Anggota tidak dapat mengubah `status`, `rank_id`, atau `rejection_reason`
+  miliknya lewat UPDATE langsung; kolom non-sensitif tetap boleh. Oyabun juga
+  diblokir dari mengubah kolom sensitif akunnya sendiri lewat tabel.
+- Username duplikat ditolak trigger dan tidak menyisakan auth user.
+- `created_at` profil tidak dapat diubah; menghapus auth user tidak
+  menghapus/merusak `activity_logs`.
+- Anggota tidak dapat membaca profil anggota lain lewat tabel, tetapi dapat
+  membaca direktori aktif non-sensitif. Pengguna pending tidak melihat direktori.
+- Anggota tidak dapat INSERT `activity_logs`; tanpa `audit.read` melihat 0 baris.
+- Aniki ditolak RPC `approve_member`; Oyabun berhasil.
+- Oyabun tidak dapat mengubah jabatan/status akunnya sendiri.
+- `approve_member`, `reject_member`, `change_member_rank`,
+  `set_member_status` mengubah data + menulis audit log before/after.
+- UPDATE/DELETE/TRUNCATE `activity_logs` diblokir trigger, termasuk sebagai admin.
+- RLS referensi & pengaturan organisasi.
+- `is_username_available` mendeteksi duplikat.
+- `seed.sql` idempoten dan `bootstrap_oyabun.sql` idempoten.
+
+### Fase 2 — Brankas
+
+- Seed 3 kategori dan 54 barang (23 Disnaker, 30 Haram, 1 Jewelry).
+- Harga, jenis uang (`kotor` untuk 4 attachment), dan `NULL` untuk Rolex.
+- Stok awal 0 dan seluruh status `habis`.
+- Aniki dapat membaca katalog, tetapi ditolak `save_category`,
+  `record_stock_movement`, dan INSERT langsung ke `items`.
+- Pengguna pending melihat 0 barang (RLS).
+- Waka memiliki `catalog.manage` + `inventory.manage`, tanpa `audit.read`.
+- Restock menambah stok, menulis `stock_movements` dan `activity_logs`.
+- Koreksi tanpa alasan ditolak; koreksi yang membuat stok negatif ditolak.
+- Ambang minimum mengubah status menjadi `menipis`.
+- Barang/kategori baru dapat dibuat; nama duplikat dalam satu kategori ditolak.
+- UPDATE/DELETE/TRUNCATE `stock_movements` diblokir trigger, termasuk sebagai admin.
+
+> Catatan: PGlite memvalidasi perilaku PostgreSQL, bukan Auth/PostgREST Supabase
+> sungguhan. Karena itu ada dua skrip tambahan yang berjalan terhadap proyek
+> Supabase nyata (bagian 2 dan 3 di bawah).
+
+## 2. Uji Terhadap Proyek Supabase Nyata
+
+`npm run check:supabase` — memverifikasi konfigurasi dan skema:
+
+- Project URL berformat benar, publishable key & secret key terisi.
+- Koneksi Auth (HTTP 200), provider email aktif.
+- `ranks` berisi **Aniki, Oyabun**.
+- `permissions` berisi **15** baris.
+- `organization_settings.org_name` ada.
+- `profiles`, `activity_logs`, dan view `active_member_directory` dapat dibaca.
+- RPC `is_username_available` merespons boolean.
+- Auth Admin API dapat diakses dengan secret key.
+
+`npm run check:security` — memakai akun uji sungguhan (JWT user):
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Aniki ditolak RPC `approve_member` | HTTP 403 |
+| Anggota tidak bisa mengubah `status` sendiri | HTTP 403 |
+| Anggota tidak bisa menaikkan jabatan ke Oyabun | HTTP 403 |
+| Anggota tidak bisa UPDATE `activity_logs` | HTTP 403 |
+| **Oyabun** juga tidak bisa UPDATE `activity_logs` | HTTP 403 |
+| `activity_logs` tidak bisa dihapus | HTTP 403 |
+| Anggota hanya membaca profil sendiri (1 baris) | Lulus |
+| Direktori aktif non-sensitif terbaca | 2 anggota aktif |
+| Aniki tanpa `audit.read` melihat 0 log | Lulus |
+| Aniki tidak bisa mengubah `organization_settings` | Lulus |
+| Oyabun membaca semua profil (3 baris) | Lulus |
+
+## 3. Uji Browser End-to-End
+
+Dijalankan dengan Chromium headless pada `localhost:3000`.
+
+| Skenario | Hasil |
+|---|---|
+| Login Oyabun → `/dashboard` | Lulus |
+| Sidebar Oyabun: Organisasi, Master Data, Audit Log, Pengaturan tampil | Lulus |
+| Login Aniki: menu tersebut tidak tampil | Lulus |
+| Login Waka: Brankas + Kelola Barang tampil; Organisasi/Master/Audit/Pengaturan tidak | Lulus |
+| Aniki buka `/settings`, `/master`, `/audit-log`, `/organization`, `/archives` | Ditolak ke `/no-access` |
+| Waka buka `/audit-log` | Ditolak ke `/no-access` |
+| Pengguna pending buka `/dashboard`, `/organization`, `/treasury`, `/audit-log` | Dialihkan ke `/pending` |
+| Logout dari halaman pending | Kembali ke `/login` |
+| Oyabun setujui pendaftaran dengan jabatan Aniki | Lulus, baris hilang dari tab pending |
+| Oyabun tolak pendaftaran dengan alasan | Lulus |
+| Alasan penolakan tampil di `/pending` | Lulus |
+| Audit log memuat persetujuan & penolakan beserta pelaku | Lulus |
+| Mobile 390px: tombol menu, drawer, tabel → kartu | Lulus |
+| Console error di semua halaman | Tidak ada |
+
+### 3.1 Brankas (Fase 2)
+
+| Skenario | Hasil |
+|---|---|
+| `/brankas`: ringkasan total 54 barang, 24 kartu per halaman | Lulus |
+| `/brankas?kategori=…`: filter kategori Haram menyaring dengan benar | Lulus |
+| `/brankas?q=rolex`: pencarian nama barang | Lulus |
+| `/kelola`: tab Barang, Kategori, Riwayat Stok | Lulus |
+| Restock 50 unit Bulu Ayam dari dialog | Lulus, stok jadi 50 dan status `tersedia` |
+| Tambah barang baru (harga 25.000, ambang 5) | Lulus, tersimpan dan tampil |
+| Tab Riwayat: menampilkan jenis, jumlah `+50`, pelaku, catatan | Lulus |
+| Aniki buka `/kelola` | Ditolak ke `/no-access` |
+| Mobile 390px: tab, filter, dan kartu `/kelola` + `/brankas` | Lulus |
+| Console error di `/brankas` dan `/kelola` | Tidak ada |
+
+---
+
+## 4. Checklist Manual di Supabase
+
+### 2.1 Registrasi & pending
+
+- [ ] Daftar akun baru di `/register`. Jika konfirmasi email aktif, terima pesan
+      "cek email"; jika tidak, langsung ke `/pending`.
+- [ ] Sebagai pengguna pending, buka `/dashboard`, `/organization`,
+      `/treasury`, `/audit-log` lewat URL langsung → selalu dialihkan ke
+      `/pending`.
+- [ ] Halaman `/pending` menampilkan nama IC, username, email, tanggal daftar,
+      status **Menunggu**, dan tombol keluar.
+- [ ] Logout lalu login sebelum disetujui → tetap ke `/pending`.
+
+### 2.2 Bootstrap Oyabun
+
+- [ ] Jalankan `supabase/bootstrap_oyabun.sql` dengan email akun uji.
+- [ ] Logout/login → masuk ke `/dashboard`; sidebar menampilkan **Oyabun**.
+- [ ] Buka `/audit-log` → ada baris `bootstrap.oyabun` dengan pelaku
+      "Sistem / Bootstrap".
+
+### 2.3 Persetujuan anggota (Oyabun)
+
+- [ ] `/organization` → tab **Pendaftaran Menunggu** menampilkan akun pending.
+- [ ] **Setujui** dengan jabatan Aniki → akun pindah ke tab Anggota, status
+      Aktif, rank Aniki.
+- [ ] Akun tersebut login → masuk dashboard, menu Treasury/Inventory terlihat,
+      menu Organization/Master/Settings/Audit tidak terlihat.
+- [ ] **Tolak** akun pending dengan alasan → akun login melihat alasan di
+      `/pending`.
+- [ ] `/audit-log` menampilkan `member.approve` / `member.reject` beserta
+      before/after.
+- [ ] Cari/filter/paginasi tab Anggota berfungsi.
+- [ ] Ubah jabatan Aniki → Oyabun dan status Aktif → Ditangguhkan. Pengguna
+      tersebut langsung ke `/pending` saat membuka halaman internal.
+
+### 2.4 Aniki & anggota biasa
+
+- [ ] Login sebagai Aniki: `/settings`, `/master`, `/audit-log`,
+      `/organization` lewat URL langsung → ditolak di server (`/no-access` atau
+      tanpa menu; `/organization` hanya bila diberi `members.manage`).
+- [ ] Login sebagai anggota aktif tanpa rank: `/treasury` dan `/transactions`
+      → ditolak; dashboard/inventaris/order/setoran/pendapatan/pengumuman →
+      dapat dibuka.
+- [ ] Menu hanya menampilkan halaman yang diizinkan.
+
+### 2.5 Uji RPC langsung (bukan UI)
+
+Jalankan di Supabase SQL Editor. Ganti UUID.
+
+```sql
+-- Ambil UUID untuk pengujian
+select id, email from auth.users;
+select id, name from public.ranks;
+select id, username, status from public.profiles;
+
+-- 1) Aniki mencoba menyetujui anggota -> harus GAGAL "Hanya Oyabun"
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', '<UUID_ANIKI>', 'role', 'authenticated')::text,
+  false
+);
+set role authenticated;
+
+select public.approve_member(
+  '<UUID_PENDING>',
+  (select id from public.ranks where name = 'Aniki')
+);
+
+reset role;
+```
+
+```sql
+-- 2) Anggota mengubah status/rank sendiri -> harus GAGAL
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', '<UUID_ANGGOTA>', 'role', 'authenticated')::text,
+  false
+);
+set role authenticated;
+
+update public.profiles
+set status = 'suspended'
+where id = '<UUID_ANGGOTA>';
+
+update public.profiles
+set rank_id = (select id from public.ranks where name = 'Oyabun')
+where id = '<UUID_ANGGOTA>';
+
+reset role;
+```
+
+```sql
+-- 3) Audit log tidak dapat diubah/dihapus -> harus GAGAL
+update public.activity_logs set action = 'tampered';
+delete from public.activity_logs;
+truncate public.activity_logs;
+```
+
+```sql
+-- 4) Service role / admin pun tidak bisa mengubah log
+-- (trigger tetap berjalan)
+```
+
+Jika `set role authenticated` ditolak oleh SQL Editor, gunakan koneksi Postgres
+langsung atau uji lewat klien Supabase dengan JWT Aniki.
+
+### 2.6 Bundle & keamanan
+
+```powershell
+npm run build
+Select-String -Path .next\static\**\*.js -Pattern "SUPABASE_SERVICE_ROLE_KEY","service_role"
+```
+
+Tidak boleh ada hasil. Pastikan juga:
+- [ ] `.env.local` tidak ter-commit.
+- [ ] Service role key hanya ada di environment server Vercel.
+- [ ] Redirect URL production sudah ditambahkan di Supabase.
+- [ ] RLS aktif pada keenam tabel + view direktori.
+- [ ] `/auth-error` muncul saat profil tidak dapat dibaca (mis. hapus profil
+      sementara di database, lalu buka dashboard → akses ditolak, bukan error
+      mentah).
+
+### 2.7 Responsif & bahasa
+
+- [ ] Desktop: sidebar kiri, logo, info pengguna + jabatan, tombol keluar.
+- [ ] Ponsel (≤ 640px): header + tombol menu, drawer navigasi berfungsi; tabel
+      organisation/audit berubah menjadi kartu.
+- [ ] Semua label, pesan validasi, toast, dan status berbahasa Indonesia.
+- [ ] Kontras teks nyaman dibaca (latar gelap, teks terang, aksen emas).
+- [ ] Tidak ada tombol toggle tema (dark mode saja).
+
+---
+
+## 5. Uji Rate Limit
+
+- [ ] Lakukan 5 login gagal berturut-turut untuk email yang sama → percobaan
+      keenam menampilkan pesan tunggu ±15 menit.
+- [ ] Lakukan 6 registrasi dari IP yang sama dalam satu jam → permintaan
+      berikutnya ditolak.
+- [ ] Catat bahwa batas ini in-memory per instance (bukan rate limit
+      terdistribusi).
+
+---
+
+## 6. Perintah Cepat
+
+```bash
+npm run lint
+npm run typecheck
+npm run build
+npm run test:db
+npm run check:supabase
+npm run check:security
+```

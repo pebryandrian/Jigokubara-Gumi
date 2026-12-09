@@ -1,0 +1,131 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { createServerClient } from "@supabase/ssr";
+import { getSupabaseAnonKey, getSupabaseUrl } from "@/lib/env";
+
+const AUTH_ROUTES = ["/login", "/register", "/pending"];
+const PUBLIC_ROUTES = ["/login", "/register", "/auth-error"];
+const AUTH_CALLBACK_PREFIX = "/auth/";
+
+function isAuthCallback(pathname: string) {
+  return pathname.startsWith(AUTH_CALLBACK_PREFIX);
+}
+
+export async function updateSession(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+
+  let response = NextResponse.next({ request });
+
+  let supabaseUrl: string;
+  let supabaseAnonKey: string;
+
+  try {
+    supabaseUrl = getSupabaseUrl();
+    supabaseAnonKey = getSupabaseAnonKey();
+  } catch {
+    if (pathname === "/login") {
+      return response;
+    }
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    url.search = "?error=konfigurasi";
+    return NextResponse.redirect(url);
+  }
+
+  const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+    cookies: {
+      getAll() {
+        return request.cookies.getAll();
+      },
+      setAll(cookiesToSet) {
+        cookiesToSet.forEach(({ name, value }) => {
+          request.cookies.set(name, value);
+        });
+        response = NextResponse.next({ request });
+        cookiesToSet.forEach(({ name, value, options }) => {
+          response.cookies.set(name, value, options);
+        });
+      },
+    },
+  });
+
+  try {
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser();
+
+    if (userError && userError.name !== "AuthSessionMissingError") {
+      if (pathname === "/auth-error") return response;
+      const url = request.nextUrl.clone();
+      url.pathname = "/auth-error";
+      url.search = "?alasan=sesi";
+      return NextResponse.redirect(url);
+    }
+
+    if (!user) {
+      if (PUBLIC_ROUTES.includes(pathname) || isAuthCallback(pathname)) {
+        return response;
+      }
+
+      const url = request.nextUrl.clone();
+      url.pathname = "/login";
+      url.search = pathname === "/" ? "" : `?next=${encodeURIComponent(pathname)}`;
+      return NextResponse.redirect(url);
+    }
+
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("status")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (profileError) {
+      if (pathname === "/auth-error") return response;
+      const url = request.nextUrl.clone();
+      url.pathname = "/auth-error";
+      url.search = "?alasan=profil";
+      return NextResponse.redirect(url);
+    }
+
+    if (!profile) {
+      if (pathname === "/auth-error") return response;
+      const url = request.nextUrl.clone();
+      url.pathname = "/auth-error";
+      url.search = "?alasan=profil";
+      return NextResponse.redirect(url);
+    }
+
+    const isActive = profile.status === "active";
+
+    if (isActive) {
+      if (AUTH_ROUTES.includes(pathname) || pathname === "/") {
+        const url = request.nextUrl.clone();
+        url.pathname = "/dashboard";
+        url.search = "";
+        return NextResponse.redirect(url);
+      }
+
+      return response;
+    }
+
+    // Pengguna belum aktif: hanya boleh membuka /pending, /auth-error, dan callback auth.
+    const allowedForInactive =
+      pathname === "/pending" || pathname === "/auth-error" || isAuthCallback(pathname);
+
+    if (!allowedForInactive) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/pending";
+      url.search = "";
+      return NextResponse.redirect(url);
+    }
+
+    return response;
+  } catch {
+    if (pathname === "/auth-error") return response;
+
+    const url = request.nextUrl.clone();
+    url.pathname = "/auth-error";
+    url.search = "?alasan=sesi";
+    return NextResponse.redirect(url);
+  }
+}

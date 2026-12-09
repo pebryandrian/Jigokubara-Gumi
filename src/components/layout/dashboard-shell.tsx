@@ -1,0 +1,269 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  Archive,
+  BadgeCheck,
+  Boxes,
+  Building2,
+  ClipboardList,
+  Database,
+  HandCoins,
+  LayoutDashboard,
+  LogOut,
+  Megaphone,
+  Menu,
+  Package,
+  ReceiptText,
+  ScrollText,
+  Settings2,
+  ShoppingBag,
+  Wallet,
+} from "lucide-react";
+import { logoutAction } from "@/app/(auth)/actions";
+import {
+  NAVIGATION,
+  canAccessNavItem,
+  type NavItem,
+} from "@/constants/navigation";
+import { getInitials } from "@/lib/utils";
+import type { PermissionCode } from "@/types";
+import { Logo } from "@/components/layout/logo";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { cn } from "@/lib/utils";
+
+const ICONS = {
+  dashboard: LayoutDashboard,
+  organization: Building2,
+  treasury: Wallet,
+  inventory: Package,
+  kelola: Boxes,
+  orders: ShoppingBag,
+  orderRequests: ClipboardList,
+  deposits: HandCoins,
+  depositReview: BadgeCheck,
+  payroll: ReceiptText,
+  transactions: ReceiptText,
+  master: Database,
+  audit: ScrollText,
+  archives: Archive,
+  announcements: Megaphone,
+  settings: Settings2,
+} satisfies Record<NavItem["icon"], typeof LayoutDashboard>;
+
+interface DashboardShellProps {
+  children: React.ReactNode;
+  user: {
+    icName: string;
+    username: string;
+    rankName: string | null;
+    status: string;
+  };
+  permissions: PermissionCode[];
+  isOyabun: boolean;
+}
+
+export function DashboardShell({
+  children,
+  user,
+  permissions,
+  isOyabun,
+}: DashboardShellProps) {
+  const pathname = usePathname();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const visibleGroups = useMemo(
+    () =>
+      NAVIGATION.map((group) => ({
+        ...group,
+        items: group.items.filter((item) =>
+          canAccessNavItem(item, permissions, isOyabun)
+        ),
+      })).filter((group) => group.items.length > 0),
+    [permissions, isOyabun]
+  );
+
+  const allVisibleItems = useMemo(
+    () => visibleGroups.flatMap((group) => group.items),
+    [visibleGroups]
+  );
+
+  const activeHref = useMemo(() => {
+    return allVisibleItems
+      .filter(
+        (item) =>
+          pathname === item.href || pathname.startsWith(`${item.href}/`)
+      )
+      .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+  }, [allVisibleItems, pathname]);
+
+  const activeLabel =
+    allVisibleItems.find((item) => item.href === activeHref)?.label ??
+    "Dashboard";
+
+  const renderNavigation = (label: string) => (
+    <nav
+      className="min-h-0 flex-1 space-y-6 overflow-y-auto px-3 py-5"
+      aria-label={label}
+    >
+      {visibleGroups.map((group) => (
+        <div key={group.label} className="space-y-1.5">
+          <p className="px-3 font-heading text-[9px] tracking-[0.32em] text-muted-foreground/80 uppercase">
+            {group.label}
+          </p>
+          <div className="space-y-0.5">
+            {group.items.map((item) => {
+              const Icon = ICONS[item.icon];
+              const active = activeHref === item.href;
+
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => setMobileOpen(false)}
+                  className={cn(
+                    "group relative flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                    active
+                      ? "bg-gold/10 text-gold"
+                      : "text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "absolute top-1/2 left-0 h-4 w-0.5 -translate-y-1/2 rounded-full bg-gold transition-opacity",
+                      active ? "opacity-100" : "opacity-0"
+                    )}
+                    aria-hidden="true"
+                  />
+                  <Icon
+                    className={cn(
+                      "size-4 shrink-0",
+                      active
+                        ? "text-gold"
+                        : "text-muted-foreground group-hover:text-foreground"
+                    )}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </nav>
+  );
+
+  const userFooter = (
+    <div className="shrink-0 border-t border-sidebar-border/80 p-3">
+      <div className="mb-3 flex items-center gap-3 rounded-md bg-sidebar-accent/50 px-3 py-2.5">
+        <Avatar className="size-9 border border-gold/25">
+          <AvatarFallback className="bg-gold/10 text-xs font-semibold text-gold">
+            {getInitials(user.icName || user.username)}
+          </AvatarFallback>
+        </Avatar>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xs font-medium text-foreground">
+            {user.icName || `@${user.username}`}
+          </p>
+          <div className="mt-0.5 flex items-center gap-1.5">
+            <p className="truncate text-[10px] text-muted-foreground">
+              @{user.username}
+            </p>
+            <span className="text-muted-foreground/50">·</span>
+            <p className="truncate text-[10px] font-medium text-gold/90">
+              {user.rankName ?? "Anggota"}
+            </p>
+          </div>
+        </div>
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        <StatusBadge status={user.status} className="px-2 py-0" />
+        <form action={logoutAction}>
+          <Button
+            type="submit"
+            variant="ghost"
+            size="sm"
+            className="h-7 gap-1.5 text-[11px] text-muted-foreground hover:text-destructive"
+          >
+            <LogOut className="size-3.5" />
+            Keluar
+          </Button>
+        </form>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-svh lg:grid lg:grid-cols-[276px_1fr]">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[276px] flex-col border-r border-sidebar-border/80 bg-sidebar/95 backdrop-blur lg:flex">
+        <div className="flex h-[76px] shrink-0 items-center border-b border-sidebar-border/80 px-5">
+          <Logo size={40} subtitle="Administrasi Organisasi" />
+        </div>
+        {renderNavigation("Navigasi utama")}
+        {userFooter}
+      </aside>
+
+      <div className="flex min-h-svh flex-col lg:col-start-2">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border/70 bg-background/85 px-4 backdrop-blur-md lg:hidden">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Buka menu navigasi"
+            className="size-9 shrink-0"
+          >
+            <Menu className="size-5" />
+          </Button>
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-heading text-sm font-semibold tracking-wide text-foreground">
+              {activeLabel}
+            </p>
+            <p className="truncate text-[10px] text-muted-foreground">
+              Jigokubara-Gumi
+            </p>
+          </div>
+          <Avatar className="size-8 border border-gold/25">
+            <AvatarFallback className="bg-gold/10 text-[10px] font-semibold text-gold">
+              {getInitials(user.icName || user.username)}
+            </AvatarFallback>
+          </Avatar>
+        </header>
+
+        <main className="relative flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+          <div className="mx-auto w-full max-w-7xl">{children}</div>
+        </main>
+
+        <footer className="border-t border-border/50 px-4 py-4 sm:px-6 lg:px-10">
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-1 text-[10px] text-muted-foreground/70 sm:flex-row sm:items-center sm:justify-between">
+            <p>Jigokubara-Gumi · FiveM Kotakita · Catatan resmi organisasi</p>
+            <p>Fase 2 — Brankas Barang</p>
+          </div>
+        </footer>
+      </div>
+
+      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+        <SheetContent
+          side="left"
+          className="w-[290px] gap-0 border-sidebar-border bg-sidebar p-0 sm:w-[320px]"
+        >
+          <SheetTitle className="sr-only">Menu navigasi</SheetTitle>
+          <SheetDescription className="sr-only">
+            Navigasi halaman Jigokubara-Gumi sesuai izin akun.
+          </SheetDescription>
+          <div className="flex h-[76px] shrink-0 items-center border-b border-sidebar-border/80 px-5">
+            <Logo size={40} subtitle="Administrasi Organisasi" />
+          </div>
+          {renderNavigation("Navigasi utama (ponsel)")}
+          {userFooter}
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+}

@@ -1,1 +1,420 @@
 # Jigokubara-Gumi
+
+Sistem administrasi organisasi roleplay **Jigokubara-Gumi** untuk server
+**FiveM Kotakita**. Aplikasi ini adalah buku catatan resmi yang dapat diaudit;
+seluruh transaksi dan serah terima tetap dilakukan manual di dalam game.
+
+**Status: Fase 2 — Brankas.** Autentikasi, pendaftaran pending, jabatan &
+permission, kerangka layout, manajemen anggota, audit log, serta **katalog
+brankas, stok, dan riwayat stok** sudah berfungsi. Modul treasury, order,
+setoran, dan payroll masih berupa halaman placeholder bertema dan belum
+menyimpan data.
+
+---
+
+## 1. Stack
+
+| Lapisan | Teknologi |
+|---|---|
+| Framework | Next.js 16.5 (App Router, TypeScript strict, Turbopack) |
+| Styling | Tailwind CSS v4 + shadcn/ui (Radix), tema Japanese Dark Luxury |
+| Database & Auth | Supabase (PostgreSQL, Auth, RLS, RPC) via `@supabase/ssr` |
+| Validasi & Form | Zod 4 + react-hook-form |
+| Ikon & Notifikasi | lucide-react, sonner |
+| Deploy | Vercel |
+
+Antarmuka 100% Bahasa Indonesia, dark mode saja, responsif desktop/ponsel.
+
+---
+
+## 2. Struktur Proyek
+
+```
+jigokubara-gumi/
+├── src/middleware.ts                # refresh sesi + proteksi rute (Next 16 masih mendukung)
+├── public/images/                   # logo & pola seigaiha/asanoha
+├── supabase/
+│   ├── migrations/                  # 8 migrasi berurutan
+│   ├── apply_all.sql                # gabungan migrasi untuk SQL Editor
+│   ├── seed.sql                     # seed idempoten (opsional, migrasi sudah seed)
+│   └── bootstrap_oyabun.sql         # jalankan manual untuk Oyabun pertama
+├── scripts/
+│   ├── db-test.mjs                  # uji RLS/RPC/trigger dengan PGlite
+│   └── bootstrap-test.mjs           # uji bootstrap + seed idempoten
+├── docs/
+│   ├── ASSUMPTIONS.md               # asumsi & keputusan
+│   └── TESTING.md                   # checklist pengujian
+└── src/
+    ├── app/
+    │   ├── (auth)/login|register|pending
+    │   ├── (dashboard)/...          # seluruh halaman internal
+    │   ├── auth/callback/           # OAuth / email confirmation
+    │   └── auth-error/              # fail closed
+    ├── components/{ui,layout,auth,organization}
+    ├── constants/                   # navigasi, permission, status
+    ├── hooks/                       # hook client (debounce)
+    ├── lib/{supabase,permissions,validations,...}
+    ├── services/                    # query server (profil, audit)
+    └── types/
+```
+
+Alias `@/*` mengarah ke `src/*`.
+
+---
+
+## 3. Menjalankan Secara Lokal
+
+### Prasyarat
+
+- Node.js **20.9+** (disarankan 22/24)
+- npm
+- Proyek Supabase (cloud atau lokal)
+
+### Instalasi
+
+```bash
+cd jigokubara-gumi
+npm install
+```
+
+Salin environment:
+
+```bash
+# Windows PowerShell
+Copy-Item .env.example .env.local
+
+# macOS / Linux
+cp .env.example .env.local
+```
+
+Isi `.env.local`:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon-key>
+SUPABASE_SERVICE_ROLE_KEY=<service-role-key>
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+NEXT_PUBLIC_ENABLE_DISCORD_AUTH=false
+```
+
+> **Penting:** `SUPABASE_SERVICE_ROLE_KEY` hanya untuk server, tanpa awalan
+> `NEXT_PUBLIC_`. File `.env.local` sudah di-ignore git.
+>
+> Project Supabase baru mungkin hanya menampilkan **Publishable key** dan
+> **Secret key**. Gunakan Publishable key untuk `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+> dan Secret key untuk `SUPABASE_SERVICE_ROLE_KEY`. Keduanya setara dengan
+> `anon`/`service_role` pada format lama.
+
+Jalankan:
+
+```bash
+npm run dev
+```
+
+Buka <http://localhost:3000> → diarahkan ke `/login`.
+
+---
+
+## 4. Menyiapkan Supabase
+
+### 4.1 Buat proyek
+
+1. Buat proyek di <https://supabase.com/dashboard>.
+2. Buka **Project Settings → API / API Keys**.
+3. Salin **Project URL**.
+4. Salin **Publishable key** (atau **anon public** pada format lama) →
+   `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+5. Salin **Secret key** (atau **service_role** pada format lama) →
+   `SUPABASE_SERVICE_ROLE_KEY`. Jangan pernah dibagikan.
+
+### 4.2 Jalankan migrasi
+
+**Opsi A — sekali jalan (paling mudah).** Buka **SQL Editor → New query**, tempel
+seluruh isi `supabase/apply_all.sql`, lalu klik **Run**. File tersebut adalah
+gabungan berurutan dari kelima migrasi dan sudah termasuk seed.
+
+**Opsi B — jalankan migrasi satu per satu.** Jika lebih suka memeriksa tiap
+langkah, jalankan file berikut **berurutan**:
+
+1. `supabase/migrations/20261210000100_schema.sql`
+2. `supabase/migrations/20261210000200_helpers.sql`
+3. `supabase/migrations/20261210000300_rls.sql`
+4. `supabase/migrations/20261210000400_rpc.sql`
+5. `supabase/migrations/20261210000500_seed.sql`
+
+Migrasi terakhir sudah menjalankan seed. `supabase/seed.sql` idempoten dan boleh
+dijalankan ulang bila perlu.
+
+**Opsi C — Supabase CLI.**
+
+```bash
+npx supabase@latest login
+npx supabase@latest link --project-ref <project-ref>
+npx supabase@latest db push
+```
+
+Seed sudah termasuk dalam migrasi `..._seed.sql`. Jika memakai `supabase db
+reset` secara lokal (butuh Docker), seed juga dapat dijalankan manual.
+
+### 4.3 Konfigurasi Auth
+
+Di **Authentication → URL Configuration**:
+
+- **Site URL:** `http://localhost:3000` (produksi: domain Vercel)
+- **Redirect URLs:**
+  - `http://localhost:3000/auth/callback`
+  - `https://<domain-produksi>/auth/callback`
+
+Di **Authentication → Providers → Email**:
+
+- Untuk produksi, aktifkan konfirmasi email dan atur SMTP.
+- Untuk pengembangan cepat, konfirmasi email boleh dinonaktifkan agar
+  registrasi langsung mendapat sesi.
+
+**Discord (opsional):**
+
+1. Aktifkan provider Discord di Supabase dan isi Client ID/Secret dari Discord
+   Developer Portal.
+2. Callback URL Discord: `https://<project-ref>.supabase.co/auth/v1/callback`.
+3. Set `NEXT_PUBLIC_ENABLE_DISCORD_AUTH=true` di environment.
+4. Tanpa flag tersebut, tombol Discord tidak dirender.
+
+### 4.4 Bootstrap Oyabun pertama
+
+Tidak ada akun Oyabun otomatis. Lakukan sekali:
+
+1. Daftarkan akun lewat `/register` dan **konfirmasi emailnya** (atau buat user
+   lewat *Authentication → Users*).
+2. Buka `supabase/bootstrap_oyabun.sql`, ganti:
+   ```sql
+   v_email text := 'email-akun-anda@example.com';
+   ```
+3. Jalankan seluruh isi file di **SQL Editor**.
+4. Logout lalu login kembali. Akun kini `active` dengan rank **Oyabun** dan
+   seluruh permission.
+
+Script bersifat idempoten dan menulis satu baris audit log
+`bootstrap.oyabun` setiap kali dijalankan.
+
+---
+
+## 5. Hak Akses & Permission
+
+### Rak akses
+
+| Rute | Akses |
+|---|---|
+| `/dashboard`, `/brankas`, `/orders`, `/deposits`, `/payroll`, `/announcements` | Anggota aktif |
+| `/kelola` | `catalog.manage` atau `inventory.manage` |
+| `/treasury`, `/transactions` | `treasury.read` |
+| `/orders/requests` | `orders.review` |
+| `/deposits/review` | `deposits.review` |
+| `/organization` | `members.manage` atau Oyabun (aksi tetap hanya Oyabun) |
+| `/master`, `/settings` | Oyabun |
+| `/audit-log` | `audit.read` |
+| `/archives` | `archives.manage` |
+
+Pemeriksaan dilakukan **di middleware (status sesi/profil), layout server, dan
+halaman server**. Menu yang disembunyikan hanya kosmetik; akses langsung ke URL
+tetap ditolak di server. Aksi sensitif diperiksa ulang di RPC database.
+
+### Tiga jabatan (sesuai PRD v2)
+
+| Jabatan | Peran | Permission |
+|---|---|---|
+| **Oyabun** | Pemilik organisasi | Seluruh 15 permission (otomatis) |
+| **Waka** | Pengelola operasional | 11 permission: `inventory.read`, `inventory.manage`, `catalog.manage`, `treasury.read`, `treasury.write`, `orders.review`, `deposits.review`, `deposits.rules`, `payroll.pay`, `archives.manage`, `announcements.manage` |
+| **Aniki** | Anggota | 2 permission: `inventory.read`, `treasury.read` |
+
+Waka **tidak** mendapat `members.approve`, `members.manage`, `settings.manage`,
+`audit.read`. Aniki hanya dapat melihat katalog dan brankas; membuat order,
+mengirim setoran, dan melihat pendapatan sendiri tidak memerlukan permission
+khusus (cukup status aktif).
+
+> Catatan migrasi: pada Fase 1, Aniki memegang 9 izin operasional. Sejak
+> migrasi `0008`, izin tersebut dipindahkan ke jabatan Waka agar sesuai PRD v2.
+
+### Matriks tindakan
+
+| Tindakan | Oyabun | Waka | Aniki |
+|---|---|---|---|
+| Setujui/tolak pendaftaran | Ya | Tidak | Tidak |
+| Ubah jabatan/status anggota | Ya | Tidak | Tidak |
+| Lihat katalog & stok | Ya | Ya | Ya |
+| Tambah/ubah barang & kategori | Ya | Ya | Tidak |
+| Restock & koreksi stok | Ya | Ya | Tidak |
+| Lihat treasury & transaksi | Ya | Ya | Ya |
+| Tinjau order & setoran | Ya | Ya (bukan milik sendiri, fase 3) | Tidak |
+| Bayar pendapatan | Ya | Ya | Tidak |
+| Lihat audit log | Ya | Tidak | Tidak |
+| Ubah pengaturan | Ya | Tidak | Tidak |
+
+---
+
+## 6. Alur Autentikasi
+
+1. **Registrasi** (`/register`): nama IC, username, email, password + konfirmasi.
+   Data disimpan ke `auth.users`; trigger database membuat `profiles` berstatus
+   `pending`, tanpa rank.
+2. **Pending** (`/pending`): menampilkan status, data pendaftaran, dan alasan bila
+   ditolak/ditangguhkan. Hanya halaman ini yang dapat diakses akun nonaktif.
+3. **Login** (`/login`): email + password, opsional Discord. Setelah login:
+   - `active` → `/dashboard`
+   - `pending`/`rejected`/`suspended` → `/pending`
+4. **Proteksi**: middleware dan layout server memeriksa sesi + status profil.
+   Gagal baca = akses ditolak (`/auth-error`, fail closed).
+5. **Logout**: `supabase.auth.signOut()` lalu kembali ke `/login`.
+
+Rate limit dasar: 5 login / 15 menit (IP+email), 5 registrasi / jam (IP).
+Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
+
+---
+
+## 7. Fitur Fase 1
+
+- Tema **Japanese Dark Luxury**: ungu gelap, garis emas, Cinzel + Inter, pola
+  seigaiha/asanoha, status berwarna konsisten, `Money`, `StatusBadge`,
+  `GoldDivider`, `PageHeader`, `EmptyState`.
+- Layout dashboard desktop (sidebar) dan ponsel (sheet/drawer), menu sesuai izin.
+- `/organization`:
+  - Tab **Pendaftaran Menunggu**: setujui dengan memilih jabatan, atau tolak
+    dengan alasan wajib.
+  - Tab **Anggota**: cari, filter status, paginasi, ubah jabatan, ubah status.
+  - Semua aksi lewat RPC atomik dan tercatat di `activity_logs`.
+- `/audit-log`: tabel read-only dengan paginasi, detail before/after, responsif
+  menjadi kartu di ponsel.
+- `/dashboard`: kartu sambutan, jumlah anggota, pendaftaran pending (Oyabun),
+  widget saldo Uang Putih/Merah (null → "Belum ditentukan"), antrean
+  order/setoran dan aktivitas terbaru.
+- Halaman placeholder bertema untuk seluruh modul fase berikutnya.
+- Logo di login, sidebar, dan favicon.
+
+## 7b. Fitur Fase 2 — Brankas
+
+- `/brankas`: katalog barang dengan pencarian, filter kategori, filter status
+  stok (tersedia/menipis/habis), urutan nama/harga/stok, ringkasan jumlah barang
+  dan nilai stok, paginasi, serta tampilan kartu yang responsif.
+- `/kelola`: tiga tab — **Barang**, **Kategori**, dan **Riwayat Stok**.
+  - Tambah/ubah barang: nama, kategori, sub-kategori, satuan, isi paket, harga
+    jual, harga setor, jenis uang (Uang Putih/Uang Merah), ambang stok, deskripsi,
+    penanda wajib setor, dan status aktif.
+  - Tambah/ubah kategori dengan urutan tampil dan status aktif.
+  - Restock dan koreksi stok lewat dialog; koreksi wajib menyertakan alasan.
+  - Riwayat stok menampilkan pelaku, waktu, jumlah bertanda, dan catatan.
+- Stok **dihitung dari riwayat** (`item_stock`), bukan kolom yang bisa diubah.
+- Katalog awal: 3 kategori dan 54 barang sesuai PRD v2 bagian 5.7.
+
+---
+
+## 8. Database
+
+### Tabel
+
+- `ranks` — Oyabun, Waka, Aniki (`is_system`)
+- `permissions` — 15 kode izin
+- `rank_permissions` — pemetaan jabatan ↔ izin
+- `profiles` — profil anggota (`id = auth.users.id`)
+- `activity_logs` — audit insert-only
+- `organization_settings` — key-value JSONB, termasuk `org_name`
+- `categories` — kategori brankas (Disnaker, Barang Haram, Hasil Jewelry)
+- `items` — barang, harga jual/setor, satuan, ambang stok, status aktif
+- `stock_movements` — riwayat stok insert-only (`restock`, `order`, `setoran`, `koreksi`)
+
+View `active_member_directory` menyediakan daftar anggota aktif **tanpa kolom
+sensitif** (`rejection_reason`, `approved_by`, `approved_at`).
+
+View `item_stock` menghitung `physical_stock`, `reserved_stock`,
+`available_stock`, `stock_status`, dan `stock_value` dari riwayat stok.
+
+### Fungsi helper
+
+`is_active_member()`, `is_oyabun()`, `has_permission(code)` — semuanya
+`SECURITY DEFINER` dengan `search_path` terkunci.
+
+### RPC atomik
+
+`approve_member`, `reject_member`, `change_member_rank`, `set_member_status`,
+`save_category`, `save_item`, `record_stock_movement`. Setiap RPC memeriksa izin,
+mengunci baris target bila perlu, dan menulis `activity_logs` dalam transaksi
+yang sama.
+
+### Proteksi
+
+- RLS aktif di semua tabel.
+- Pengguna hanya dapat mengubah kolom non-sensitif miliknya; trigger menolak
+  perubahan `status`/`rank_id`/kolom persetujuan.
+- `activity_logs` tidak dapat di-UPDATE/DELETE/TRUNCATE, bahkan oleh service
+  role (trigger).
+- `stock_movements` juga insert-only; trigger menolak UPDATE/DELETE/TRUNCATE.
+- Trigger `guard_stock_not_negative` mengunci baris barang dan menolak pergerakan
+  yang membuat stok negatif.
+- Tabel `categories`, `items`, dan `stock_movements` tidak memberi grant tulis
+  kepada `authenticated`; semua penulisan lewat RPC.
+- Service role hanya diimpor dari kode server (`import "server-only"`).
+
+---
+
+## 9. Perintah
+
+```bash
+npm run dev        # pengembangan
+npm run lint       # ESLint
+npm run typecheck  # tsc --noEmit
+npm run build      # build produksi
+npm run test:db    # uji migrasi/RLS/RPC/trigger/bootstrap via PGlite
+npm run check:supabase  # cek koneksi, tabel, seed, RPC ke proyek Supabase nyata
+npm run check:security  # uji RLS/RPC memakai akun uji (butuh akun di docs/TEST_ACCOUNTS.md)
+node scripts/build-apply-all.mjs  # gabungkan ulang supabase/apply_all.sql
+```
+
+Hasil verifikasi terakhir: **lint, typecheck, build lulus**, **93 pemeriksaan
+database offline lulus**, serta **`check:supabase` dan `check:security` lulus
+terhadap proyek Supabase nyata** (lihat `docs/TESTING.md`).
+
+---
+
+## 10. Deploy ke Vercel
+
+1. Push proyek ke repository Git.
+2. Import di Vercel; **Root Directory** = `jigokubara-gumi` bila repo memuat
+   folder induk.
+3. Tambahkan environment variables:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY` (server only)
+   - `NEXT_PUBLIC_SITE_URL=https://<domain-vercel>`
+   - `NEXT_PUBLIC_ENABLE_DISCORD_AUTH` (jika dipakai)
+4. Deploy. Framework terdeteksi otomatis (Next.js).
+5. Perbarui **Site URL** dan **Redirect URLs** di Supabase dengan domain Vercel:
+   `https://<domain>/auth/callback`.
+6. Jalankan bootstrap Oyabun di SQL Editor proyek produksi (email produksi).
+
+Jangan pernah menaruh service role key di variabel berawalan `NEXT_PUBLIC_`.
+
+---
+
+## 11. Troubleshooting
+
+| Gejala | Penyebab & solusi |
+|---|---|
+| "Konfigurasi Supabase belum lengkap" | `.env.local` belum diisi / server belum restart. |
+| Login berhasil tapi selalu ke `/pending` | Profil masih `pending`; setujui lewat `/organization` atau bootstrap. |
+| "Profil tidak dapat dibaca" | Trigger `handle_new_user`/migrasi belum berjalan, atau profil dihapus. Periksa tabel `profiles`; jalankan ulang migrasi. |
+| Pendaftaran gagal "Database error saving new user" | Username duplikat atau trigger belum terpasang. Cek pesan di Supabase Auth logs. |
+| Tombol Discord tidak muncul | `NEXT_PUBLIC_ENABLE_DISCORD_AUTH` bukan `true`, atau build env belum di-redeploy. |
+| Link konfirmasi email mengarah ke localhost | Perbarui **Site URL** dan **Redirect URLs** Supabase. |
+| Warning `middleware file convention is deprecated` | Next 16 menyarankan `proxy.ts`; `middleware.ts` tetap berfungsi sesuai spesifikasi. |
+| `activity_logs` tidak bisa dihapus | Memang by design (insert-only). |
+
+---
+
+## 12. Dokumentasi Tambahan
+
+- [`docs/ASSUMPTIONS.md`](docs/ASSUMPTIONS.md) — asumsi, keputusan, batasan.
+- [`docs/TESTING.md`](docs/TESTING.md) — hasil uji otomatis + checklist manual.
+- [`docs/TEST_ACCOUNTS.md`](docs/TEST_ACCOUNTS.md) — akun uji Oyabun/Aniki/Ditolak
+  (hapus sebelum produksi).
+- [`supabase/bootstrap_oyabun.sql`](supabase/bootstrap_oyabun.sql) — bootstrap
+  Oyabun pertama.
+
+Fase 2 belum dikerjakan. Jangan lanjut sebelum diminta.
