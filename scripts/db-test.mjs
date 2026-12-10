@@ -1042,6 +1042,11 @@ check(
   "pengeluaran mengurangi saldo",
   Number(await scalar("select balance from public.treasury_overview where code = 'putih'")) === 70000
 );
+check(
+  "total masuk tidak menghitung penarikan",
+  Number(await scalar("select total_masuk from public.treasury_overview where code = 'putih'")) === 100000,
+  String(await scalar("select total_masuk from public.treasury_overview where code = 'putih'"))
+);
 
 // Pengajuan penarikan oleh Aniki
 await setUser(aniki);

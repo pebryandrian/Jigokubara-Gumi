@@ -2808,7 +2808,10 @@ select
     end
   ), 0)::numeric(14, 2) as balance,
   coalesce(sum(
-    case when t.status = 'disetujui' then t.amount else 0 end
+    case
+      when t.status = 'disetujui' and t.type in ('masuk', 'setoran') then t.amount
+      else 0
+    end
   ), 0)::numeric(14, 2) as total_masuk,
   coalesce(sum(
     case

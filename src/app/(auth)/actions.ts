@@ -46,6 +46,16 @@ function mapAuthError(message: string) {
   if (normalized.includes("rate limit") || normalized.includes("too many")) {
     return "Terlalu banyak percobaan. Coba lagi beberapa saat lagi.";
   }
+  if (
+    normalized.includes("fetch") ||
+    normalized.includes("network") ||
+    normalized.includes("timeout") ||
+    normalized.includes("etimedout") ||
+    normalized.includes("econnreset") ||
+    normalized.includes("failed to fetch")
+  ) {
+    return "Tidak dapat menghubungi server. Periksa koneksi internet lalu coba lagi.";
+  }
   if (normalized.includes("password")) {
     return "Kata sandi tidak memenuhi ketentuan. Gunakan minimal 8 karakter.";
   }
@@ -94,6 +104,12 @@ export async function loginAction(
   });
 
   if (error) {
+    console.error("signInWithPassword gagal:", {
+      name: error.name,
+      status: error.status,
+      message: error.message,
+      code: error.code,
+    });
     return { error: mapAuthError(error.message) };
   }
 
