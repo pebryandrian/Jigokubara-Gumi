@@ -139,7 +139,19 @@ async function attachDepositItems(
 }
 
 const DEPOSIT_COLUMNS =
+  "id, user_id, item_id, rule_id, quantity, unit_price, value, status, period_start, period_end, note, verified_by, verified_at, rejection_reason, payroll_id, batch_id, proof_path, payment_status, created_at";
+
+/** Dipakai bila database belum menjalankan migrasi 0025. */
+const DEPOSIT_COLUMNS_LEGACY =
   "id, user_id, item_id, rule_id, quantity, unit_price, value, status, period_start, period_end, note, verified_by, verified_at, rejection_reason, payroll_id, batch_id, proof_path, created_at";
+
+function isMissingPaymentColumn(message: string | undefined) {
+  if (!message) return false;
+  return (
+    /payment_status/i.test(message) &&
+    /(does not exist|schema cache|could not find)/i.test(message)
+  );
+}
 
 function normalizeDeposit(row: Record<string, unknown>): Deposit {
   return {
@@ -147,6 +159,7 @@ function normalizeDeposit(row: Record<string, unknown>): Deposit {
     unit_price: toNumber(row.unit_price),
     value: toNumber(row.value),
     quantity: Number(row.quantity ?? 0),
+    payment_status: row.payment_status === "lunas" ? "lunas" : "hutang",
   };
 }
 
@@ -183,13 +196,33 @@ export async function listMyDeposits(options?: {
     query = query.eq("status", options.status);
   }
 
-  const { data, error } = await query;
+  const initial = await query;
+  const { data } = initial;
+  let error = initial.error;
+  let rawRows = (data ?? []) as Record<string, unknown>[];
+
+  if (error && isMissingPaymentColumn(error.message)) {
+    let legacy = supabase
+      .from("deposits")
+      .select(DEPOSIT_COLUMNS_LEGACY)
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(options?.limit ?? 40);
+
+    if (options?.status && options.status !== "all") {
+      legacy = legacy.eq("status", options.status);
+    }
+
+    const retry = await legacy;
+    error = retry.error;
+    rawRows = (retry.data ?? []) as unknown as Record<string, unknown>[];
+  }
 
   if (error) {
     return { items: [], error: "Riwayat setoran tidak dapat dimuat." };
   }
 
-  const rows = ((data ?? []) as Record<string, unknown>[]).map(normalizeDeposit);
+  const rows = rawRows.map(normalizeDeposit);
   return { items: await withProofUrls(await attachDepositItems(rows, supabase)) };
 }
 
@@ -287,17 +320,27 @@ export async function listDepositsForReview(options: {
   const perPage = options.perPage ?? 15;
   const from = (page - 1) * perPage;
 
-  let query = supabase
-    .from("deposits")
-    .select(DEPOSIT_COLUMNS, { count: "exact" });
+  const buildQuery = (columns: string) => {
+    let query = supabase.from("deposits").select(columns, { count: "exact" as const });
 
-  if (options.status && options.status !== "all") {
-    query = query.eq("status", options.status);
+    if (options.status && options.status !== "all") {
+      query = query.eq("status", options.status);
+    }
+
+    return query
+      .order("created_at", { ascending: options.status === "menunggu" })
+      .range(from, from + perPage - 1);
+  };
+
+  let result = await buildQuery(DEPOSIT_COLUMNS);
+
+  if (result.error && isMissingPaymentColumn(result.error.message)) {
+    result = (await buildQuery(
+      DEPOSIT_COLUMNS_LEGACY
+    )) as unknown as typeof result;
   }
 
-  const { data, count, error } = await query
-    .order("created_at", { ascending: options.status === "menunggu" })
-    .range(from, from + perPage - 1);
+  const { data, count, error } = result;
 
   if (error) {
     return {
@@ -310,7 +353,9 @@ export async function listDepositsForReview(options: {
     };
   }
 
-  let rows = ((data ?? []) as Record<string, unknown>[]).map(normalizeDeposit);
+  let rows = ((data ?? []) as unknown as Record<string, unknown>[]).map(
+    normalizeDeposit
+  );
   rows = await attachDepositItems(rows, supabase);
 
   const userIds = [...new Set(rows.map((row) => row.user_id))];

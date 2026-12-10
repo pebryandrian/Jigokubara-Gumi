@@ -30,6 +30,7 @@ export const ACTIVITY_ACTION_LABELS: Record<string, string> = {
   "deposit.submit": "Setoran dikirim",
   "deposit.verify": "Setoran diverifikasi",
   "deposit.reject": "Setoran ditolak",
+  "deposit.settle": "Nilai setoran dilunasi",
   "payroll.pay": "Pembayaran pendapatan",
   "announcement.create": "Pengumuman baru",
   "announcement.update": "Perubahan pengumuman",

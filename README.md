@@ -35,7 +35,7 @@ jigokubara-gumi/
 ├── src/middleware.ts                # refresh sesi + proteksi rute (Next 16 masih mendukung)
 ├── public/images/                   # logo & pola seigaiha/asanoha
 ├── supabase/
-│   ├── migrations/                  # 21 migrasi berurutan
+│   ├── migrations/                  # 25 migrasi berurutan
 │   ├── apply_all.sql                # gabungan migrasi untuk SQL Editor
 │   ├── seed.sql                     # seed idempoten (opsional, migrasi sudah seed)
 │   └── bootstrap_oyabun.sql         # jalankan manual untuk Oyabun pertama
@@ -352,6 +352,12 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
     privat `bukti`; Waka melihat pratinjaunya di halaman Persetujuan.
   - Satu kiriman deposit disimpan dengan `batch_id` yang sama untuk semua
     barangnya.
+  - Panel **Pembayaran** ada di kedua mode:
+    - **Withdraw**: pilih **Uang Putih/Uang Merah** lalu **Lunas/Hutang**
+      (uangnya sudah/belum diterima organisasi).
+    - **Deposit**: pilih **Lunas/Hutang** untuk nilai setoran — Lunas berarti
+      uangnya sudah diterima anggota saat serah terima, Hutang berarti nilainya
+      masuk antrean Pendapatan (Payroll).
   - Tab **Riwayat**: gabungan deposit dan withdraw, status, nilai, catatan,
     pratinjau bukti, alasan penolakan, serta tombol **Batalkan** untuk withdraw
     yang masih menunggu.
@@ -364,7 +370,9 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
     sudah diserahkan di dalam game.
   - **Verifikasi Setoran**: tab Menunggu, Diverifikasi, dan Semua.
     **Verifikasi** menambah stok brankas dan pendapatan anggota dalam satu
-    transaksi; **Tolak** mewajibkan alasan tanpa mengubah stok.
+    transaksi; **Tolak** mewajibkan alasan tanpa mengubah stok. Setoran yang
+    sudah diverifikasi diberi badge **Lunas**/**Hutang**; yang masih hutang
+    punya tombol **Tandai lunas** untuk pembayaran tunai di luar Payroll.
   - Hanya tab yang izinnya dimiliki yang dapat dibuka; tab lain ditampilkan
     nonaktif. Keputusan atas permintaan/setoran milik sendiri dinonaktifkan.
 - `/deposits/review` — **dialihkan** ke `/persetujuan?tab=setoran`.
@@ -402,21 +410,25 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
   - **Progres periode berjalan** per barang wajib: target, terverifikasi,
     menunggu, persentase, tenggat, dan status (`Terpenuhi`, `Kurang`, `Belum
     mulai`, `Terlambat`).
-  - Tombol **Lapor** membuka dialog berisi harga setor dan nilai setoran.
-  - Riwayat setoran pribadi beserta alasan penolakan.
+  - Tombol **Lapor** membuka dialog berisi harga setor, nilai setoran, dan
+    pilihan **Lunas/Hutang** untuk nilai setorannya.
+  - Riwayat setoran pribadi beserta alasan penolakan dan status bayarnya.
   - Waka/Oyabun dapat menambah dan mengubah aturan setoran lewat tombol **Atur**.
 - `/persetujuan?tab=setoran` (izin `deposits.review`):
   - Tab **Menunggu**, **Diverifikasi**, dan **Semua** dengan paginasi.
   - **Verifikasi** menambah stok brankas (`stock_movements` tipe `setoran`) dan
     menambah pendapatan anggota dalam satu transaksi.
   - **Tolak** mewajibkan alasan dan tidak mengubah stok maupun pendapatan.
+  - Setoran terverifikasi berlabel **Lunas**/**Hutang**; yang hutang dapat
+    ditandai **Tandai lunas** (bayar tunai di luar Payroll).
   - Setoran milik sendiri ditandai dan tombolnya dinonaktifkan.
 - `/payroll`:
   - Anggota melihat pendapatan belum dibayar, sudah dibayar, dan setoran yang
     masih menunggu verifikasi.
   - Pemegang `payroll.pay` melihat **rekap semua anggota** dengan tombol
-    **Bayar** yang menandai seluruh setoran terverifikasi sebagai dibayar dan
-    mengunci setorannya.
+    **Bayar** yang menandai seluruh setoran terverifikasi **berstatus hutang**
+    sebagai dibayar dan mengunci setorannya. Setoran yang sudah lunas tidak
+    ikut terhitung lagi.
   - Riwayat pembayaran dengan pelaku, waktu, dan catatan.
 - Dashboard: row "Setoran menunggu" (pengelola) atau "Pendapatan saya"
   (anggota) berisi angka nyata.
@@ -465,6 +477,25 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
 - Migrasi `0024` menambah RPC `save_organization_settings` yang hanya boleh
   dipanggil pemegang `settings.manage`, menolak kunci asing, dan menulis audit
   log `settings.update` berisi before/after.
+
+## 7h. Status pembayaran setoran (migrasi 0025)
+
+Setoran menghasilkan nilai yang menjadi hak anggota. Nilai itu kini punya
+status yang sama istilahnya dengan withdraw: **Lunas** atau **Hutang**.
+
+- Anggota memilih status saat mengirim: panel **Pembayaran** di `/order` tab
+  Deposit, dan pilihan yang sama di dialog **Lapor** pada `/deposits`.
+- **Hutang** (bawaan) berarti nilainya belum dibayar → masuk antrean
+  **Pendapatan/Payroll**.
+- **Lunas** berarti uangnya sudah diterima tunai saat serah terima → tidak
+  dihitung di pendapatan belum dibayar dan tidak ikut dibayar Payroll.
+- Setoran terverifikasi menampilkan badge **Lunas**/**Hutang** di
+  `/persetujuan?tab=setoran`; yang masih hutang punya tombol **Tandai lunas**
+  untuk pembayaran tunai di luar Payroll (audit `deposit.settle`).
+- Status lunas **tidak dapat dikembalikan** menjadi hutang lewat UPDATE
+  langsung; trigger `protect_deposit` menolaknya.
+- `pay_payroll` hanya membayar setoran berstatus hutang, dan
+  `earnings_overview`/`unpaid_earnings` mengabaikan yang sudah lunas.
 
 ---
 
@@ -612,5 +643,3 @@ Jangan pernah menaruh service role key di variabel berawalan `NEXT_PUBLIC_`.
   (hapus sebelum produksi).
 - [`supabase/bootstrap_oyabun.sql`](supabase/bootstrap_oyabun.sql) — bootstrap
   Oyabun pertama.
-
-Fase 2 belum dikerjakan. Jangan lanjut sebelum diminta.

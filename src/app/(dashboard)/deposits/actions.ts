@@ -8,6 +8,7 @@ import {
   depositRuleSchema,
   payPayrollSchema,
   ruleIdSchema,
+  settleDepositsSchema,
   submitDepositSchema,
   submitDepositsSchema,
   verifyDepositsSchema,
@@ -28,8 +29,14 @@ function mapRpcError(message: string) {
   if (normalized.includes("izin")) {
     return "Kamu tidak memiliki izin untuk tindakan ini.";
   }
+  if (normalized.includes("pembayaran setoran sendiri")) {
+    return "Kamu tidak dapat menandai pembayaran setoran milikmu sendiri.";
+  }
   if (normalized.includes("setoran sendiri")) {
     return "Kamu tidak dapat memverifikasi setoran milikmu sendiri.";
+  }
+  if (normalized.includes("setelah setoran diverifikasi")) {
+    return "Pembayaran hanya dapat ditandai lunas setelah setoran diverifikasi.";
   }
   if (normalized.includes("sudah diproses")) {
     return "Setoran ini sudah diproses. Muat ulang halaman.";
@@ -161,6 +168,7 @@ export async function submitDepositAction(input: {
   item_id: string;
   quantity: number;
   note?: string;
+  payment_status?: "lunas" | "hutang";
 }): Promise<DepositActionResult> {
   const current = await getCurrentUserWithPermissions();
 
@@ -181,6 +189,7 @@ export async function submitDepositAction(input: {
     p_item_id: parsed.data.item_id,
     p_quantity: parsed.data.quantity,
     p_note: parsed.data.note ?? null,
+    p_payment_status: parsed.data.payment_status,
   });
 
   if (error) return { error: mapRpcError(error.message) };
@@ -189,7 +198,10 @@ export async function submitDepositAction(input: {
   return {
     ok: true,
     id: typeof data === "string" ? data : undefined,
-    message: "Terkirim dan menunggu verifikasi.",
+    message:
+      parsed.data.payment_status === "lunas"
+        ? "Terkirim dan menunggu verifikasi. Nilainya ditandai sudah dibayar."
+        : "Terkirim dan menunggu verifikasi. Nilainya masuk antrean pendapatan.",
   };
 }
 
@@ -197,6 +209,7 @@ export async function submitDepositsAction(input: {
   items: { item_id: string; quantity: number }[];
   note?: string;
   proof_path?: string;
+  payment_status?: "lunas" | "hutang";
 }): Promise<DepositActionResult> {
   const current = await getCurrentUserWithPermissions();
 
@@ -228,6 +241,7 @@ export async function submitDepositsAction(input: {
     p_items: parsed.data.items,
     p_note: parsed.data.note ?? null,
     p_proof_path: parsed.data.proof_path ?? null,
+    p_payment_status: parsed.data.payment_status,
   });
 
   if (error) return { error: mapRpcError(error.message) };
@@ -236,7 +250,42 @@ export async function submitDepositsAction(input: {
   return {
     ok: true,
     id: typeof data === "string" ? data : undefined,
-    message: "Deposit dikirim dan menunggu verifikasi.",
+    message:
+      parsed.data.payment_status === "lunas"
+        ? "Deposit dikirim dan menunggu verifikasi. Nilainya ditandai sudah dibayar."
+        : "Deposit dikirim dan menunggu verifikasi. Nilainya masuk antrean pendapatan.",
+  };
+}
+
+export async function settleDepositsAction(input: {
+  deposit_ids: string[];
+}): Promise<DepositActionResult> {
+  const denied = await ensurePermission("deposits.review");
+  if (denied) return denied;
+
+  const parsed = settleDepositsSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Data tidak valid." };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("settle_deposit_payment", {
+    p_deposit_ids: parsed.data.deposit_ids,
+  });
+
+  if (error) return { error: mapRpcError(error.message) };
+
+  revalidateDeposits();
+
+  const count = typeof data === "number" ? data : 0;
+
+  if (count === 0) {
+    return { error: "Setoran ini sudah lunas. Muat ulang halaman." };
+  }
+
+  return {
+    ok: true,
+    message: `${count} setoran ditandai lunas.`,
   };
 }
 

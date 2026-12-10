@@ -73,6 +73,7 @@ export function DepositDialog({
   const [open, setOpen] = useState(false);
   const [quantity, setQuantity] = useState(initialQuantity);
   const [note, setNote] = useState("");
+  const [payment, setPayment] = useState<"lunas" | "hutang">("hutang");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -87,6 +88,7 @@ export function DepositDialog({
     if (!next) {
       setError(null);
       setNote("");
+      setPayment("hutang");
       setQuantity(initialQuantity);
     }
   }
@@ -104,6 +106,7 @@ export function DepositDialog({
         item_id: item.id,
         quantity: parsed,
         note: note.trim() || undefined,
+        payment_status: payment,
       });
 
       if (result.error) {
@@ -158,6 +161,41 @@ export function DepositDialog({
             maxLength={300}
             rows={2}
           />
+        </div>
+
+        <div className="space-y-1.5">
+          <Label>Pembayaran nilai</Label>
+          <div className="flex rounded-md border border-border bg-secondary/60 p-0.5">
+            <button
+              type="button"
+              onClick={() => setPayment("lunas")}
+              aria-pressed={payment === "lunas"}
+              className={`flex-1 rounded px-2 py-1 text-[11px] font-medium transition-colors ${
+                payment === "lunas"
+                  ? "bg-status-approved/20 text-status-approved"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Lunas
+            </button>
+            <button
+              type="button"
+              onClick={() => setPayment("hutang")}
+              aria-pressed={payment === "hutang"}
+              className={`flex-1 rounded px-2 py-1 text-[11px] font-medium transition-colors ${
+                payment === "hutang"
+                  ? "bg-status-pending/20 text-status-pending"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Hutang
+            </button>
+          </div>
+          <p className="text-[10px] leading-relaxed text-muted-foreground">
+            {payment === "hutang"
+              ? "Nilai setoran belum dibayar. Masuk antrean Pendapatan (Payroll)."
+              : "Uangnya sudah kamu terima saat serah terima, jadi tidak masuk antrean Pendapatan."}
+          </p>
         </div>
 
         <div className="space-y-1.5 rounded-md border border-border/70 bg-background/40 px-3 py-2 text-xs">

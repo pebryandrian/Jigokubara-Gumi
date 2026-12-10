@@ -1732,6 +1732,185 @@ check(
 await reset();
 
 // ------------------------------------------------------------
+// Fase 9 — Status pembayaran setoran (lunas/hutang)
+// ------------------------------------------------------------
+await setUser(aniki);
+const cashBatchId = await scalar(
+  "select public.submit_deposits($1::jsonb, 'Dibayar tunai saat serah terima', null, 'lunas')",
+  [JSON.stringify([{ item_id: buluId, quantity: 4 }])]
+);
+const cashDepositId = await scalar(
+  "select id from public.deposits where batch_id = $1",
+  [cashBatchId]
+);
+await reset();
+check(
+  "setoran dapat dikirim sebagai lunas",
+  (await scalar(
+    "select payment_status::text from public.deposits where id = $1",
+    [cashDepositId]
+  )) === "lunas"
+);
+
+await setUser(waka);
+await db.query("select public.verify_deposit($1, true, null)", [cashDepositId]);
+await reset();
+check(
+  "setoran lunas tidak menambah pendapatan belum dibayar",
+  Number(await scalar("select public.unpaid_earnings($1)", [aniki])) === 0
+);
+
+await setUser(aniki);
+const debtBatchId = await scalar(
+  "select public.submit_deposits($1::jsonb, 'Belum dibayar, masuk antrean payroll', null, 'hutang')",
+  [JSON.stringify([{ item_id: buluId, quantity: 2 }])]
+);
+const debtDepositId = await scalar(
+  "select id from public.deposits where batch_id = $1",
+  [debtBatchId]
+);
+await reset();
+check(
+  "setoran hutang tercatat sebagai hutang",
+  (await scalar(
+    "select payment_status::text from public.deposits where id = $1",
+    [debtDepositId]
+  )) === "hutang"
+);
+
+await setUser(waka);
+await db.query("select public.verify_deposit($1, true, null)", [debtDepositId]);
+await reset();
+check(
+  "setoran hutang menambah pendapatan belum dibayar",
+  Number(await scalar("select public.unpaid_earnings($1)", [aniki])) === 4000
+);
+
+// Waka menandai lunas tanpa lewat payroll
+await setUser(waka);
+const settledCount = await scalar(
+  "select public.settle_deposit_payment(array[$1]::uuid[])",
+  [debtDepositId]
+);
+await reset();
+check("peninjau dapat menandai setoran lunas", Number(settledCount) === 1);
+check(
+  "setoran yang ditandai lunas berubah statusnya",
+  (await scalar(
+    "select payment_status::text from public.deposits where id = $1",
+    [debtDepositId]
+  )) === "lunas" &&
+    Number(await scalar("select public.unpaid_earnings($1)", [aniki])) === 0
+);
+check(
+  "pelunasan setoran menulis audit log",
+  (await scalar(
+    "select count(*)::int from public.activity_logs where action = 'deposit.settle' and entity_id = $1",
+    [debtDepositId]
+  )) === 1
+);
+
+await setUser(waka);
+check(
+  "menandai lunas dua kali tidak mengubah apa pun",
+  Number(
+    await scalar("select public.settle_deposit_payment(array[$1]::uuid[])", [
+      debtDepositId,
+    ])
+  ) === 0
+);
+await reset();
+
+await expectError(
+  "setoran lunas tidak dapat dikembalikan menjadi hutang",
+  () =>
+    db.query(
+      "update public.deposits set payment_status = 'hutang' where id = $1",
+      [debtDepositId]
+    ),
+  "tidak dapat diubah menjadi hutang"
+);
+
+// Setoran yang belum diverifikasi belum boleh dilunasi
+await setUser(aniki);
+const pendingDepositId = await scalar(
+  "select public.submit_deposit($1, 1, 'Belum diverifikasi', 'hutang')",
+  [buluId]
+);
+await reset();
+await setUser(waka);
+await expectError(
+  "setoran belum diverifikasi tidak dapat dilunasi",
+  () =>
+    db.query("select public.settle_deposit_payment(array[$1]::uuid[])", [
+      pendingDepositId,
+    ]),
+  "setelah setoran diverifikasi"
+);
+await reset();
+
+// Peninjau tidak dapat menandai lunas setorannya sendiri
+await setUser(waka);
+const ownDepositId = await scalar(
+  "select public.submit_deposit($1, 1, 'Setoran Waka', 'hutang')",
+  [buluId]
+);
+await reset();
+await setUser(oyabun);
+await db.query("select public.verify_deposit($1, true, null)", [ownDepositId]);
+await reset();
+await setUser(waka);
+await expectError(
+  "tidak dapat menandai pembayaran setoran sendiri",
+  () =>
+    db.query("select public.settle_deposit_payment(array[$1]::uuid[])", [
+      ownDepositId,
+    ]),
+  "pembayaran setoran sendiri"
+);
+await reset();
+
+await setUser(aniki);
+await expectError(
+  "status pembayaran setoran divalidasi",
+  () =>
+    db.query(
+      "select public.submit_deposits($1::jsonb, 'Status aneh', null, 'gratis')",
+      [JSON.stringify([{ item_id: buluId, quantity: 1 }])]
+    ),
+  "Status pembayaran tidak valid"
+);
+await reset();
+
+// Payroll hanya membayar setoran berstatus hutang
+await setUser(aniki);
+const payrollOnlyId = await scalar(
+  "select public.submit_deposit($1, 1, 'Untuk uji payroll', 'hutang')",
+  [buluId]
+);
+await reset();
+await setUser(oyabun);
+await db.query("select public.verify_deposit($1, true, null)", [payrollOnlyId]);
+await reset();
+await setUser(oyabun);
+const mixedPayrollId = await scalar(
+  "select public.pay_payroll($1, 'Uji hanya hutang', null)",
+  [aniki]
+);
+await reset();
+check(
+  "payroll mengabaikan setoran yang sudah lunas",
+  (await scalar(
+    "select deposit_count from public.payrolls where id = $1",
+    [mixedPayrollId]
+  )) === 1 &&
+    (await scalar(
+      "select payment_status::text from public.deposits where id = $1",
+      [payrollOnlyId]
+    )) === "lunas"
+);
+
+// ------------------------------------------------------------
 // Fase 7 — Pengumuman & Arsip
 // ------------------------------------------------------------
 await setUser(waka);

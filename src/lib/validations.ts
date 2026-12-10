@@ -246,6 +246,7 @@ export const submitDepositSchema = z.object({
     .min(1, "Jumlah minimal 1.")
     .max(9999, "Jumlah terlalu besar."),
   note: z.string().trim().max(300).optional(),
+  payment_status: z.enum(["lunas", "hutang"]).default("hutang"),
 });
 
 export const submitDepositsSchema = z.object({
@@ -259,6 +260,14 @@ export const submitDepositsSchema = z.object({
     .min(5, "Catatan wajib diisi minimal 5 karakter.")
     .max(300, "Catatan maksimal 300 karakter."),
   proof_path: z.string().trim().max(300).optional(),
+  payment_status: z.enum(["lunas", "hutang"]).default("hutang"),
+});
+
+export const settleDepositsSchema = z.object({
+  deposit_ids: z
+    .array(z.string().uuid("Setoran tidak valid."))
+    .min(1, "Pilih minimal satu setoran.")
+    .max(20, "Maksimal 20 setoran sekali proses."),
 });
 
 export const verifyDepositSchema = z.object({

@@ -7,7 +7,7 @@
 | `npm run lint` | Lulus, 0 error |
 | `npm run typecheck` | Lulus |
 | `npm run build` | Lulus, 30 rute + middleware |
-| `npm run test:db` | **237 pemeriksaan lulus**, 0 gagal (offline, PGlite) |
+| `npm run test:db` | **250 pemeriksaan lulus**, 0 gagal (offline, PGlite) |
 | `npm run check:supabase` | **Semua lulus** terhadap proyek Supabase nyata |
 | `npm run check:security` | **11/11 lulus** terhadap proyek Supabase nyata |
 | Uji browser (desktop + mobile) | Lulus, 0 console error |
@@ -22,7 +22,7 @@ Akun uji yang dipakai tercatat di [`TEST_ACCOUNTS.md`](TEST_ACCOUNTS.md).
 | `npm run lint` | Lulus, 0 error |
 | `npm run typecheck` (`tsc --noEmit`) | Lulus |
 | `npm run build` | Lulus, 30 rute + middleware |
-| `npm run test:db` | **237 pemeriksaan lulus**, 0 gagal |
+| `npm run test:db` | **250 pemeriksaan lulus**, 0 gagal |
 
 `npm run test:db` menjalankan PostgreSQL via **PGlite** dengan mock skema `auth`
 Supabase, lalu mengeksekusi seluruh migrasi, seed, bootstrap, dan skenario
@@ -157,6 +157,20 @@ keamanan. Cakupannya:
 - Nama organisasi terlalu pendek dan URL logo tanpa skema ditolak.
 - Setiap perubahan menulis audit log `settings.update`.
 - Anggota biasa tetap dapat membaca pengaturan (dipakai shell).
+
+### Status pembayaran setoran (migrasi 0025)
+
+- Setoran dapat dikirim sebagai `lunas` atau `hutang`; nilai lain ditolak.
+- Setoran **lunas** tidak menambah `unpaid_earnings` setelah diverifikasi.
+- Setoran **hutang** menambah `unpaid_earnings`; peninjau dapat menandainya
+  lunas lewat `settle_deposit_payment`.
+- Pelunasan menulis audit log `deposit.settle`; pelunasan kedua kali
+  mengembalikan `0`.
+- Setoran lunas tidak dapat dikembalikan menjadi hutang lewat UPDATE langsung.
+- Setoran yang belum diverifikasi belum boleh dilunasi.
+- Peninjau tidak dapat menandai lunas setorannya sendiri.
+- `pay_payroll` hanya membayar setoran berstatus hutang.
+- Anggota tetap hanya melihat baris `earnings_overview` miliknya.
 
 > Catatan: PGlite memvalidasi perilaku PostgreSQL, bukan Auth/PostgREST Supabase
 > sungguhan. Karena itu ada dua skrip tambahan yang berjalan terhadap proyek
@@ -326,6 +340,22 @@ Dijalankan dengan Chromium headless pada `localhost:3000`.
 | Sidebar/footer memakai nama organisasi dari database | Lulus |
 | Simpan pengaturan memberi umpan balik jelas | Lulus |
 | Mobile 390px `/master` (3 tab) dan `/settings` | Lulus, `scrollWidth=390` |
+| Respons HTTP ≥ 400 selama alur | Tidak ada |
+| Console error selama alur | Tidak ada |
+
+### 3.6 Status pembayaran setoran
+
+| Skenario | Hasil |
+|---|---|
+| Panel **Pembayaran** muncul di `/order` tab Deposit | Lulus |
+| Pilihan Lunas/Hutang ada dan **Hutang** jadi bawaan deposit | Lulus |
+| Keterangan berubah saat memilih Lunas ("tidak masuk antrean Pendapatan") | Lulus |
+| Dialog **Lapor** di `/deposits` punya pilihan pembayaran nilai | Lulus |
+| Riwayat setoran menyebut `· lunas` / `· hutang` | Lulus |
+| Badge Lunas/Hutang tampil di `/persetujuan?tab=setoran` | Lulus |
+| Tombol **Tandai lunas** muncul untuk setoran hutang terverifikasi | Lulus |
+| Dialog konfirmasi pelunasan terbuka dan memberi umpan balik | Lulus (DB live belum dimigrasi → pesan "jalankan apply_all.sql") |
+| Mobile 390px `/order?tab=deposit` dan `/deposits` | Lulus, `scrollWidth=390` |
 | Respons HTTP ≥ 400 selama alur | Tidak ada |
 | Console error selama alur | Tidak ada |
 

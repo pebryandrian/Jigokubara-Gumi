@@ -339,6 +339,7 @@ export interface Deposit {
   payroll_id: string | null;
   batch_id: string | null;
   proof_path: string | null;
+  payment_status: OrderPaymentStatus;
   created_at: string;
   item_name?: string | null;
   item_image?: string | null;

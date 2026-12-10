@@ -7,6 +7,7 @@ import {
 } from "@/services/deposits";
 import { Pagination } from "@/components/layout/pagination";
 import { DepositReviewActions } from "@/components/deposits/deposit-review-actions";
+import { DepositSettleAction } from "@/components/deposits/deposit-settle-action";
 import { ItemThumb } from "@/components/inventory/item-thumb";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -159,6 +160,8 @@ export async function DepositReviewQueue({
             const rejectionReason =
               group.find((row) => row.rejection_reason)?.rejection_reason ?? null;
             const batchId = first.batch_id;
+            const isPaid =
+              Boolean(first.payroll_id) || first.payment_status === "lunas";
 
             return (
               <Card key={group.map((row) => row.id).join("-")} className="surface-panel border-gold/12">
@@ -193,6 +196,18 @@ export async function DepositReviewQueue({
                                   : "Ditolak"
                             }
                           />
+                          {first.status === "diverifikasi" ? (
+                            <Badge
+                              variant="outline"
+                              className={
+                                isPaid
+                                  ? "border-status-approved/30 bg-status-approved/10 text-[9px] text-status-approved"
+                                  : "border-status-pending/30 bg-status-pending/10 text-[9px] text-status-pending"
+                              }
+                            >
+                              {isPaid ? "Lunas" : "Hutang"}
+                            </Badge>
+                          ) : null}
                           {isBatch ? (
                             <Badge
                               variant="outline"
@@ -229,11 +244,21 @@ export async function DepositReviewQueue({
                           summary={summary}
                           isSelf={isSelf}
                         />
-                      ) : (
-                        <span className="text-[11px] text-muted-foreground">
-                          {first.payroll_id ? "Sudah dibayar" : "Belum dibayar"}
-                        </span>
-                      )}
+                      ) : first.status === "diverifikasi" ? (
+                        isPaid ? (
+                          <span className="inline-flex items-center gap-1 text-[11px] text-status-approved">
+                            <BadgeCheck className="size-3.5" />
+                            Sudah dibayar
+                          </span>
+                        ) : (
+                          <DepositSettleAction
+                            depositIds={group.map((row) => row.id)}
+                            memberName={memberName}
+                            totalValue={totalValue}
+                            isSelf={isSelf}
+                          />
+                        )
+                      ) : null}
                     </div>
                   </div>
 

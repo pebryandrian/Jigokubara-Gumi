@@ -87,8 +87,9 @@ export function DepositWithdrawForm({
 
   const [search, setSearch] = useState("");
   const [selection, setSelection] = useState<Record<string, Selection>>({});
-  const [paymentStatus, setPaymentStatus] =
-    useState<OrderPaymentStatus>("lunas");
+  const [paymentStatus, setPaymentStatus] = useState<OrderPaymentStatus>(
+    mode === "deposit" ? "hutang" : "lunas"
+  );
   const [note, setNote] = useState("");
   const [proof, setProof] = useState<File | null>(null);
   const [proofPreview, setProofPreview] = useState<string | null>(null);
@@ -211,7 +212,7 @@ export function DepositWithdrawForm({
   function clearAll() {
     setSelection({});
     setNote("");
-    setPaymentStatus("lunas");
+    setPaymentStatus(mode === "deposit" ? "hutang" : "lunas");
     setProof(null);
     if (proofPreview) URL.revokeObjectURL(proofPreview);
     setProofPreview(null);
@@ -331,6 +332,7 @@ export function DepositWithdrawForm({
               })),
               note: note.trim(),
               proof_path: proofPath,
+              payment_status: paymentStatus,
             })
           : await createOrderAction({
               items: selectedItems.map(({ item, quantity, currency }) => ({
@@ -737,96 +739,104 @@ export function DepositWithdrawForm({
           ) : null}
         </div>
 
-        {mode === "withdraw" ? (
-          <div className="space-y-2 rounded-lg border border-border bg-background/50 px-3 py-2">
-            <p className="text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
-              Pembayaran
-            </p>
+        <div className="space-y-2 rounded-lg border border-border bg-background/50 px-3 py-2">
+          <p className="text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+            Pembayaran
+          </p>
 
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] text-muted-foreground">
-                Jenis uang
-              </span>
-              <div className="flex rounded-md border border-border bg-secondary/60 p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setAllCurrency("bersih")}
-                  disabled={selectedCount === 0}
-                  aria-pressed={uniformCurrency === "bersih"}
-                  className={`rounded px-2 py-0.5 text-[10px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-                    uniformCurrency === "bersih"
-                      ? "bg-gold/20 text-gold"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  Uang Putih
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAllCurrency("kotor")}
-                  disabled={selectedCount === 0}
-                  aria-pressed={uniformCurrency === "kotor"}
-                  className={`rounded px-2 py-0.5 text-[10px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-                    uniformCurrency === "kotor"
-                      ? "bg-rose-400/20 text-rose-300"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  Uang Merah
-                </button>
+          {mode === "withdraw" ? (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] text-muted-foreground">
+                  Jenis uang
+                </span>
+                <div className="flex rounded-md border border-border bg-secondary/60 p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setAllCurrency("bersih")}
+                    disabled={selectedCount === 0}
+                    aria-pressed={uniformCurrency === "bersih"}
+                    className={`rounded px-2 py-0.5 text-[10px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                      uniformCurrency === "bersih"
+                        ? "bg-gold/20 text-gold"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    Uang Putih
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAllCurrency("kotor")}
+                    disabled={selectedCount === 0}
+                    aria-pressed={uniformCurrency === "kotor"}
+                    className={`rounded px-2 py-0.5 text-[10px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                      uniformCurrency === "kotor"
+                        ? "bg-rose-400/20 text-rose-300"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    Uang Merah
+                  </button>
+                </div>
               </div>
+
+              {uniformCurrency === "campur" ? (
+                <p className="text-[10px] text-status-pending">
+                  Campuran: sebagian dibayar Uang Putih, sebagian Uang Merah.
+                </p>
+              ) : null}
+              {currencyGaps > 0 ? (
+                <p className="text-[10px] text-muted-foreground">
+                  {currencyGaps} barang tetap memakai harga{" "}
+                  {uniformCurrency === "kotor" ? "Uang Putih" : "Uang Merah"}{" "}
+                  karena harganya belum diatur.
+                </p>
+              ) : null}
+            </>
+          ) : null}
+
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] text-muted-foreground">
+              {mode === "withdraw" ? "Status" : "Nilai setoran"}
+            </span>
+            <div className="flex rounded-md border border-border bg-secondary/60 p-0.5">
+              <button
+                type="button"
+                onClick={() => setPaymentStatus("lunas")}
+                aria-pressed={paymentStatus === "lunas"}
+                className={`rounded px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                  paymentStatus === "lunas"
+                    ? "bg-status-approved/20 text-status-approved"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Lunas
+              </button>
+              <button
+                type="button"
+                onClick={() => setPaymentStatus("hutang")}
+                aria-pressed={paymentStatus === "hutang"}
+                className={`rounded px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                  paymentStatus === "hutang"
+                    ? "bg-status-pending/20 text-status-pending"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Hutang
+              </button>
             </div>
-
-            {uniformCurrency === "campur" ? (
-              <p className="text-[10px] text-status-pending">
-                Campuran: sebagian dibayar Uang Putih, sebagian Uang Merah.
-              </p>
-            ) : null}
-            {currencyGaps > 0 ? (
-              <p className="text-[10px] text-muted-foreground">
-                {currencyGaps} barang tetap memakai harga{" "}
-                {uniformCurrency === "kotor" ? "Uang Putih" : "Uang Merah"}{" "}
-                karena harganya belum diatur.
-              </p>
-            ) : null}
-
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] text-muted-foreground">Status</span>
-              <div className="flex rounded-md border border-border bg-secondary/60 p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setPaymentStatus("lunas")}
-                  aria-pressed={paymentStatus === "lunas"}
-                  className={`rounded px-2 py-0.5 text-[10px] font-medium transition-colors ${
-                    paymentStatus === "lunas"
-                      ? "bg-status-approved/20 text-status-approved"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  Lunas
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPaymentStatus("hutang")}
-                  aria-pressed={paymentStatus === "hutang"}
-                  className={`rounded px-2 py-0.5 text-[10px] font-medium transition-colors ${
-                    paymentStatus === "hutang"
-                      ? "bg-status-pending/20 text-status-pending"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  Hutang
-                </button>
-              </div>
-            </div>
-
-            <p className="text-[10px] text-muted-foreground">
-              {paymentStatus === "hutang"
-                ? "Belum dibayar. Waka menandai lunas setelah uang diterima."
-                : "Dibayar saat barang diambil."}
-            </p>
           </div>
-        ) : null}
+
+          <p className="text-[10px] leading-relaxed text-muted-foreground">
+            {mode === "withdraw"
+              ? paymentStatus === "hutang"
+                ? "Belum dibayar. Waka menandai lunas setelah uang diterima."
+                : "Dibayar saat barang diambil."
+              : paymentStatus === "hutang"
+                ? "Nilai setoran belum dibayar. Masuk antrean Pendapatan (Payroll)."
+                : "Uangnya sudah kamu terima saat menyerahkan barang, jadi tidak masuk antrean Pendapatan."}
+          </p>
+        </div>
 
         <div className="space-y-1.5">
           <Label htmlFor={`${mode}-note`} className="text-[11px]">

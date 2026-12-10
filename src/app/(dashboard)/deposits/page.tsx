@@ -363,7 +363,12 @@ export default async function DepositsPage() {
                         {formatDateTime(deposit.created_at)} · periode{" "}
                         {formatDate(deposit.period_start)}–
                         {formatDate(deposit.period_end)}
-                        {deposit.payroll_id ? " · sudah dibayar" : ""}
+                        {deposit.status === "diverifikasi"
+                          ? deposit.payroll_id ||
+                            deposit.payment_status === "lunas"
+                            ? " · lunas"
+                            : " · hutang"
+                          : ""}
                       </p>
                       {deposit.rejection_reason ? (
                         <p className="mt-1 text-[11px] text-status-rejected">
