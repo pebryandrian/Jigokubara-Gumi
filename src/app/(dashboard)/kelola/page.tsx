@@ -36,7 +36,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatDateTime } from "@/lib/utils";
+import { formatDateTime, formatNumber } from "@/lib/utils";
 import {
   ITEM_UNIT_LABELS,
   STOCK_MOVEMENT_LABELS,
@@ -299,13 +299,13 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                             )}
                           </TableCell>
                           <TableCell className="tnum text-right text-xs font-semibold text-foreground">
-                            {item.physical_stock}{" "}
+                            {formatNumber(item.physical_stock)}{" "}
                             <span className="text-[10px] font-normal text-muted-foreground">
                               {ITEM_UNIT_LABELS[item.unit]}
                             </span>
                             {item.pack_size > 1 ? (
                               <p className="text-[9px] font-normal text-muted-foreground">
-                                = {item.physical_pcs} pcs
+                                = {formatNumber(item.physical_pcs)} pcs
                               </p>
                             ) : null}
                           </TableCell>
@@ -391,12 +391,12 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                         <span className="text-muted-foreground">
                           Stok{" "}
                           <span className="tnum font-medium text-foreground">
-                            {item.physical_stock} {ITEM_UNIT_LABELS[item.unit]}
+                            {formatNumber(item.physical_stock)} {ITEM_UNIT_LABELS[item.unit]}
                           </span>
                           {item.pack_size > 1
-                            ? ` (${item.physical_pcs} pcs)`
+                            ? ` (${formatNumber(item.physical_pcs)} pcs)`
                             : ""}{" "}
-                          · min {item.min_stock}
+                          · min {formatNumber(item.min_stock)}
                         </span>
                         <Money
                           value={

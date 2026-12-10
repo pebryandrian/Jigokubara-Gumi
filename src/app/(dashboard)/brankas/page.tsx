@@ -29,6 +29,7 @@ import {
   ITEM_UNIT_LABELS,
   type StockStatus,
 } from "@/types";
+import { formatNumber } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Brankas" };
 
@@ -327,21 +328,21 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
                           Stok
                         </p>
                         <p className="tnum text-xl leading-tight font-semibold text-foreground">
-                          {item.available_pcs}{" "}
+                          {formatNumber(item.available_pcs)}{" "}
                           <span className="text-[11px] font-normal text-muted-foreground">
                             Pcs
                           </span>
                         </p>
                         {item.pack_size > 1 ? (
                           <p className="text-[10px] text-muted-foreground">
-                            = {item.available_stock}{" "}
+                            = {formatNumber(item.available_stock)}{" "}
                             {ITEM_UNIT_LABELS[item.unit].toLowerCase()}
                           </p>
                         ) : null}
                       </div>
                       <div className="text-right">
                         <p className="text-[10px] text-muted-foreground">
-                          Min. {item.min_stock}
+                          Min. {formatNumber(item.min_stock)}
                         </p>
                         {!item.is_sellable ? (
                           <span className="mt-1 inline-block rounded border border-gold/25 bg-gold/8 px-1.5 py-0.5 text-[9px] tracking-wide text-gold uppercase">

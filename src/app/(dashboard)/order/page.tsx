@@ -220,9 +220,9 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
 
       {tab === "deposit" ? (
         <>
-          <div className="flex items-start gap-3 rounded-lg border border-gold/20 bg-gold/5 px-4 py-3">
+          <div className="flex items-start gap-3 rounded-lg border border-gold/30 bg-[#1a1029] px-4 py-3">
             <ArrowDownToLine className="mt-0.5 size-4 shrink-0 text-gold" />
-            <p className="text-xs leading-relaxed text-muted-foreground">
+            <p className="text-xs leading-relaxed text-foreground/85">
               Barang Disnaker dan Barang Haram tidak dijual di kantor. Centang
               barang, isi jumlah, lalu kirim satu kali untuk beberapa barang
               sekaligus.
@@ -241,9 +241,9 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
 
       {tab === "withdraw" ? (
         <>
-          <div className="flex items-start gap-3 rounded-lg border border-gold/20 bg-gold/5 px-4 py-3">
+          <div className="flex items-start gap-3 rounded-lg border border-gold/30 bg-[#1a1029] px-4 py-3">
             <ArrowUpFromLine className="mt-0.5 size-4 shrink-0 text-gold" />
-            <p className="text-xs leading-relaxed text-muted-foreground">
+            <p className="text-xs leading-relaxed text-foreground/85">
               Prepare, Attachment, dan Alat Rampok/Heist dijual di kantor. Stok
               dicadangkan saat dikirim, lalu Waka menyetujui withdraw.
             </p>

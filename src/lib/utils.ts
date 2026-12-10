@@ -45,3 +45,11 @@ export function truncate(value: string, maxLength = 80) {
   if (value.length <= maxLength) return value
   return `${value.slice(0, maxLength - 1)}…`
 }
+
+/** Angka dengan pemisah ribuan gaya Indonesia, mis. 5500 → "5.500". */
+export function formatNumber(value: number) {
+  if (!Number.isFinite(value)) return "0"
+  return new Intl.NumberFormat("id-ID", {
+    maximumFractionDigits: 0,
+  }).format(value)
+}

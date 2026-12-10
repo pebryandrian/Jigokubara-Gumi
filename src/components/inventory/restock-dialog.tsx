@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ITEM_UNIT_LABELS, type ItemUnit } from "@/types";
+import { formatNumber } from "@/lib/utils";
 
 interface RestockDialogProps {
   item: {
@@ -110,7 +111,7 @@ export function RestockDialog({ item, trigger }: RestockDialogProps) {
             <span className="font-medium text-foreground">{item.name}</span> —
             stok saat ini{" "}
             <span className="tnum font-medium text-foreground">
-              {item.physical_stock} {ITEM_UNIT_LABELS[item.unit]}
+              {formatNumber(item.physical_stock)} {ITEM_UNIT_LABELS[item.unit]}
             </span>
             .
           </DialogDescription>
@@ -180,7 +181,7 @@ export function RestockDialog({ item, trigger }: RestockDialogProps) {
         <div className="flex items-center justify-between rounded-md border border-border/70 bg-background/40 px-3 py-2 text-xs">
           <span className="text-muted-foreground">Stok setelah dicatat</span>
           <span className="tnum font-semibold text-foreground">
-            {preview} {ITEM_UNIT_LABELS[item.unit]}
+            {formatNumber(preview)} {ITEM_UNIT_LABELS[item.unit]}
           </span>
         </div>
 

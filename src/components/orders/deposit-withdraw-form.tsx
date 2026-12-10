@@ -26,6 +26,7 @@ import { Money } from "@/components/ui/money";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ITEM_UNIT_LABELS, type CurrencyKind, type ItemStock } from "@/types";
+import { formatNumber } from "@/lib/utils";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const ACCEPTED = ["image/png", "image/jpeg", "image/webp"];
@@ -267,7 +268,7 @@ export function DepositWithdrawForm({
 
     if (overStock) {
       setError(
-        `Jumlah ${overStock.item.name} melebihi stok tersedia (${overStock.item.available_stock} ${ITEM_UNIT_LABELS[overStock.item.unit]}).`
+        `Jumlah ${overStock.item.name} melebihi stok tersedia (${formatNumber(overStock.item.available_stock)} ${ITEM_UNIT_LABELS[overStock.item.unit]}).`
       );
       return;
     }
@@ -337,18 +338,31 @@ export function DepositWithdrawForm({
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder={`Cari barang untuk ${copy.verb}…`}
-            className="h-9 pl-9"
+            className="h-9 border-border bg-card pl-9"
             aria-label="Cari barang"
           />
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-border/70">
+        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-[0_18px_50px_-34px_rgba(0,0,0,0.95)]">
+          {/* Kepala kolom: memperjelas arti tiap angka. */}
+          <div className="hidden items-center gap-2.5 border-b border-border bg-secondary/60 px-3 py-1.5 text-[9px] tracking-[0.14em] text-muted-foreground uppercase sm:flex">
+            <span className="size-[18px] shrink-0" />
+            <span className="size-8 shrink-0" />
+            <span className="min-w-0 flex-1">Barang</span>
+            <span className="w-20 shrink-0 text-right">Stok</span>
+            <span className="w-[86px] shrink-0 text-right sm:w-[150px]">
+              {copy.priceLabel}
+            </span>
+            <span className="w-14 shrink-0 text-center sm:w-16">Jumlah</span>
+            <span className="w-20 shrink-0 text-right">Subtotal</span>
+          </div>
+
           {visible.length === 0 ? (
             <div className="px-4 py-10 text-center text-xs text-muted-foreground">
               Tidak ada barang yang cocok dengan “{search}”.
             </div>
           ) : (
-            <ul className="max-h-[26rem] divide-y divide-border/50 overflow-y-auto lg:max-h-[calc(100vh-22rem)]">
+            <ul className="max-h-[26rem] divide-y divide-border overflow-y-auto lg:max-h-[calc(100vh-22rem)]">
               {visible.map((item) => {
                 const active = Boolean(selection[item.id]);
                 const current = selection[item.id];
@@ -378,8 +392,10 @@ export function DepositWithdrawForm({
                   <li
                     key={item.id}
                     className={`transition-colors ${
-                      active ? "bg-gold/[0.06]" : "hover:bg-background/40"
-                    } ${disabled ? "opacity-50" : ""}`}
+                      active
+                        ? "bg-gold/[0.12] shadow-[inset_2px_0_0_0_var(--gold)]"
+                        : "hover:bg-accent/70"
+                    } ${disabled ? "opacity-60" : ""}`}
                   >
                     <div className="flex items-center gap-2.5 px-3 py-2">
                       <button
@@ -395,7 +411,7 @@ export function DepositWithdrawForm({
                         className={`flex size-[18px] shrink-0 items-center justify-center rounded border transition-colors ${
                           active
                             ? "border-gold bg-gold text-[#0B0614]"
-                            : "border-border/80 bg-background/40 text-transparent hover:border-gold/50"
+                            : "border-muted-foreground/45 bg-secondary text-transparent hover:border-gold hover:bg-gold/15"
                         } disabled:cursor-not-allowed`}
                       >
                         <Check className="size-3" strokeWidth={3} />
@@ -416,12 +432,14 @@ export function DepositWithdrawForm({
                           {soldOut
                             ? "Stok habis"
                             : noDepositPrice
-                              ? "Harga deposit belum diatur"
+                              ? "Harga belum diatur"
                               : item.category_name ?? "Tanpa kategori"}
                           {!soldOut && !noDepositPrice ? (
                             <span className="sm:hidden">
                               {" · "}
-                              <span className="tnum">{item.available_pcs}</span>{" "}
+                              <span className="tnum">
+                                {formatNumber(item.available_pcs)}
+                              </span>{" "}
                               pcs
                             </span>
                           ) : null}
@@ -430,7 +448,7 @@ export function DepositWithdrawForm({
 
                       <div className="hidden w-20 shrink-0 text-right sm:block">
                         <span className="tnum text-[11px] font-medium text-foreground">
-                          {item.available_pcs}
+                          {formatNumber(item.available_pcs)}
                         </span>
                         <span className="ml-0.5 text-[9px] text-muted-foreground">
                           pcs
@@ -512,7 +530,7 @@ export function DepositWithdrawForm({
                               setQuantity(item, event.target.value)
                             }
                             aria-label={`Jumlah ${item.name}`}
-                            className={`h-7 border-border/70 bg-background/60 px-1 text-center text-[11px] ${
+                            className={`h-7 border-border bg-secondary px-1 text-center text-[11px] ${
                               overStock ? "border-destructive" : ""
                             }`}
                           />
@@ -540,7 +558,7 @@ export function DepositWithdrawForm({
 
                     {overStock ? (
                       <p className="px-3 pb-2 pl-[3.25rem] text-[10px] text-destructive">
-                        Melebihi stok ({item.available_stock}{" "}
+                        Melebihi stok ({formatNumber(item.available_stock)}{" "}
                         {ITEM_UNIT_LABELS[item.unit]}).
                       </p>
                     ) : null}
@@ -558,11 +576,15 @@ export function DepositWithdrawForm({
       </div>
 
       {/* ---------- Panel ringkasan ---------- */}
-      <div className="space-y-3 rounded-xl border border-gold/20 bg-gold/[0.04] p-4 lg:sticky lg:top-20">
+      <div className="surface-panel space-y-3 rounded-xl p-4 lg:sticky lg:top-20">
         <div className="flex items-center justify-between gap-2">
           <Badge
             variant="outline"
-            className="border-gold/30 bg-gold/10 text-[10px] text-gold"
+            className={`text-[10px] ${
+              selectedCount > 0
+                ? "border-gold/45 bg-gold/15 text-gold"
+                : "border-border text-muted-foreground"
+            }`}
           >
             {selectedCount} barang dipilih
           </Badge>
@@ -579,7 +601,7 @@ export function DepositWithdrawForm({
         </div>
 
         {selectedCount > 0 ? (
-          <ul className="space-y-1 border-y border-border/60 py-2">
+          <ul className="space-y-1 border-y border-border py-2">
             {selectedItems.map(({ item, quantity, currency }) => {
               const price = priceOf(item, mode, currency);
               return (
@@ -587,14 +609,17 @@ export function DepositWithdrawForm({
                   key={item.id}
                   className="flex items-center justify-between gap-2 text-[10px]"
                 >
-                  <span className="min-w-0 truncate text-muted-foreground">
-                    {quantity}× {item.name}
+                  <span className="min-w-0 truncate text-foreground">
+                    <span className="tnum text-muted-foreground">
+                      {quantity}×
+                    </span>{" "}
+                    {item.name}
                     {mode === "withdraw" ? (
                       <span
                         className={
                           currency === "kotor"
                             ? "ml-1 text-rose-300"
-                            : "ml-1 text-gold/80"
+                            : "ml-1 text-gold"
                         }
                       >
                         ({currency === "kotor" ? "Merah" : "Putih"})
@@ -616,12 +641,12 @@ export function DepositWithdrawForm({
             })}
           </ul>
         ) : (
-          <p className="border-y border-border/60 py-3 text-[11px] leading-relaxed text-muted-foreground">
+          <p className="border-y border-border py-3 text-[11px] leading-relaxed text-muted-foreground">
             Belum ada barang dipilih. Centang barang di daftar sebelah.
           </p>
         )}
 
-        <div className="space-y-1">
+        <div className="space-y-1 rounded-lg border border-border bg-background/50 px-3 py-2">
           {totals.bersih > 0 ? (
             <div className="flex items-center justify-between text-[11px]">
               <span className="text-muted-foreground">Uang Putih</span>
@@ -669,7 +694,7 @@ export function DepositWithdrawForm({
           <Label className="text-[11px]">Bukti screenshot (opsional)</Label>
 
           {proofPreview ? (
-            <div className="relative overflow-hidden rounded-lg border border-border/70 bg-background/40">
+            <div className="relative overflow-hidden rounded-lg border border-border bg-background/60">
               <Image
                 src={proofPreview}
                 alt="Pratinjau bukti"
@@ -684,7 +709,7 @@ export function DepositWithdrawForm({
                   handleFile(null);
                   if (fileInput.current) fileInput.current.value = "";
                 }}
-                className="absolute top-1.5 right-1.5 inline-flex size-5 items-center justify-center rounded-full border border-border/70 bg-background/90 text-muted-foreground hover:text-destructive"
+                className="absolute top-1.5 right-1.5 inline-flex size-5 items-center justify-center rounded-full border border-border bg-background text-muted-foreground hover:text-destructive"
                 aria-label="Hapus bukti"
               >
                 <X className="size-3" />
@@ -693,7 +718,7 @@ export function DepositWithdrawForm({
           ) : (
             <label
               htmlFor={`${mode}-proof`}
-              className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border/80 bg-background/30 px-3 py-4 text-center transition-colors hover:border-gold/40"
+              className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-muted-foreground/35 bg-background/40 px-3 py-4 text-center transition-colors hover:border-gold/60 hover:bg-gold/[0.06]"
             >
               <ImagePlus className="size-4 text-gold/70" />
               <span className="text-[10px] text-foreground">
@@ -725,7 +750,7 @@ export function DepositWithdrawForm({
           type="button"
           onClick={handleSubmit}
           disabled={isPending || selectedCount === 0}
-          className="h-9 w-full gap-1.5 bg-gold text-[#0B0614] hover:bg-[#c5a133] disabled:bg-muted disabled:text-muted-foreground"
+          className="h-9 w-full gap-1.5 bg-gold text-[#0B0614] hover:bg-[#c5a133] disabled:border disabled:border-border disabled:bg-secondary disabled:text-muted-foreground"
         >
           {isPending ? (
             <Loader2 className="size-4 animate-spin" />
