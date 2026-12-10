@@ -148,6 +148,9 @@ if (url) {
     ["item_stock", "View item_stock"],
     ["orders", "Tabel orders"],
     ["order_items", "Tabel order_items"],
+    ["treasury_accounts", "Tabel treasury_accounts"],
+    ["treasury_transactions", "Tabel treasury_transactions"],
+    ["treasury_overview", "View treasury_overview"],
   ]) {
     try {
       const { response } = await getJson(`/rest/v1/${table}?select=id&limit=1`, secret);
@@ -211,6 +214,41 @@ if (url) {
     );
   } catch (error) {
     check("View item_stock menghitung status stok", false, error.message);
+  }
+
+  try {
+    const { response, body } = await getJson(
+      "/rest/v1/treasury_accounts?select=code,name&order=sort_order.asc",
+      secret
+    );
+    const codes = Array.isArray(body) ? body.map((row) => row.code) : [];
+    check(
+      "Seed 2 akun saldo treasury",
+      response.ok &&
+        codes.length === 2 &&
+        codes.includes("putih") &&
+        codes.includes("merah"),
+      `HTTP ${response.status}, akun=${codes.join(", ")}`
+    );
+  } catch (error) {
+    check("Seed 2 akun saldo treasury", false, error.message);
+  }
+
+  try {
+    const { response, body } = await getJson(
+      "/rest/v1/treasury_overview?select=code,balance",
+      secret
+    );
+    check(
+      "View treasury_overview mengembalikan saldo numerik",
+      response.ok &&
+        Array.isArray(body) &&
+        body.length === 2 &&
+        body.every((row) => Number.isFinite(Number(row.balance))),
+      `HTTP ${response.status}`
+    );
+  } catch (error) {
+    check("View treasury_overview mengembalikan saldo numerik", false, error.message);
   }
 
   try {

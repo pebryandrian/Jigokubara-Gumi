@@ -17,6 +17,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireActiveMember } from "@/lib/permissions";
 import { countProfilesByStatus } from "@/services/profiles";
 import { countOrdersByStatus } from "@/services/orders";
+import { getTreasuryTotals } from "@/services/treasury";
 import { getActivityActionLabel } from "@/constants/audit";
 import { formatDate, formatDateTime, getInitials } from "@/lib/utils";
 import { PageHeader } from "@/components/layout/page-header";
@@ -45,9 +46,12 @@ export default async function DashboardPage() {
 
   const canReviewOrders =
     current.isOyabun || current.permissions.includes("orders.review");
+  const canReadTreasury =
+    current.isOyabun || current.permissions.includes("treasury.read");
   const pendingOrders = canReviewOrders
     ? await countOrdersByStatus("menunggu")
     : null;
+  const treasury = canReadTreasury ? await getTreasuryTotals() : null;
 
   let recentLogs: ActivityLog[] = [];
   if (canReadAudit) {
@@ -204,11 +208,13 @@ export default async function DashboardPage() {
             label: "Uang Putih",
             description: "Akun Disnaker / halal",
             tone: "from-emerald-400/10",
+            value: treasury?.putih ?? null,
           },
           {
             label: "Uang Merah",
             description: "Akun haram",
             tone: "from-rose-400/10",
+            value: treasury?.merah ?? null,
           },
         ].map((account) => (
           <Card key={account.label} className="surface-panel relative overflow-hidden border-gold/15">
@@ -227,24 +233,35 @@ export default async function DashboardPage() {
                   </p>
                 </div>
               </div>
-              <Badge
-                variant="outline"
-                className="border-border/70 text-[9px] tracking-[0.16em] text-muted-foreground uppercase"
-              >
-                Fase 2
-              </Badge>
+              {treasury ? (
+                <Button asChild variant="ghost" size="sm" className="h-7 text-[10px]">
+                  <Link href="/treasury" className="gap-1 text-gold/90">
+                    Brankas
+                    <ArrowUpRight className="size-3" />
+                  </Link>
+                </Button>
+              ) : (
+                <Badge
+                  variant="outline"
+                  className="border-border/70 text-[9px] tracking-[0.16em] text-muted-foreground uppercase"
+                >
+                  Tanpa akses
+                </Badge>
+              )}
             </CardHeader>
             <CardContent className="relative space-y-1">
               <p className="text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
                 Saldo tercatat
               </p>
               <Money
-                value={null}
+                value={account.value}
                 mutedClassName="text-base"
                 className="text-2xl font-semibold text-foreground"
               />
               <p className="pt-1 text-[11px] leading-relaxed text-muted-foreground">
-                Widget saldo akan terhubung ke brankas pada fase treasury.
+                {treasury
+                  ? "Dihitung dari transaksi yang sudah disetujui."
+                  : "Akunmu tidak memiliki izin membaca saldo brankas."}
               </p>
             </CardContent>
           </Card>
@@ -329,7 +346,12 @@ export default async function DashboardPage() {
                   value: pendingOrders === null ? "—" : String(pendingOrders),
                   href: canReviewOrders ? "/permintaan" : "/order",
                 },
-                { icon: HandCoins, label: "Setoran menunggu", value: "—", href: null },
+                {
+                  icon: HandCoins,
+                  label: "Penarikan menunggu",
+                  value: treasury ? String(treasury.pending) : "—",
+                  href: canReadTreasury ? "/treasury" : null,
+                },
               ].map((item) => {
                 const content = (
                   <div className="flex items-center justify-between rounded-md border border-border/60 bg-background/25 px-3 py-2">
@@ -356,7 +378,7 @@ export default async function DashboardPage() {
                 );
               })}
               <p className="text-[10px] leading-relaxed text-muted-foreground">
-                Angka setoran akan terisi otomatis setelah modul setoran aktif.
+                Setoran wajib akan aktif pada fase berikutnya.
               </p>
             </CardContent>
           </Card>

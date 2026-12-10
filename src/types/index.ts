@@ -204,3 +204,69 @@ export interface Order {
   } | null;
   processor_name?: string | null;
 }
+
+// ------------------------------------------------------------
+// Fase 4 — Treasury
+// ------------------------------------------------------------
+export type TreasuryAccountCode = "putih" | "merah";
+
+export type TreasuryTransactionType =
+  | "masuk"
+  | "keluar"
+  | "setoran"
+  | "penarikan";
+
+export type TreasuryTransactionStatus = "menunggu" | "disetujui" | "ditolak";
+
+export const TREASURY_TYPE_LABELS: Record<TreasuryTransactionType, string> = {
+  masuk: "Pemasukan",
+  keluar: "Pengeluaran",
+  setoran: "Setoran",
+  penarikan: "Penarikan",
+};
+
+export const TREASURY_STATUS_LABELS: Record<
+  TreasuryTransactionStatus,
+  string
+> = {
+  menunggu: "Menunggu",
+  disetujui: "Disetujui",
+  ditolak: "Ditolak",
+};
+
+export const TREASURY_ACCOUNT_LABELS: Record<TreasuryAccountCode, string> = {
+  putih: "Uang Putih",
+  merah: "Uang Merah",
+};
+
+export interface TreasuryAccount {
+  id: string;
+  code: TreasuryAccountCode;
+  name: string;
+  description: string | null;
+  sort_order: number;
+  balance: number;
+  total_masuk: number;
+  total_keluar: number;
+  pending_count: number;
+}
+
+export interface TreasuryTransaction {
+  id: string;
+  account_id: string;
+  type: TreasuryTransactionType;
+  status: TreasuryTransactionStatus;
+  amount: number;
+  description: string;
+  reference: string | null;
+  created_by: string | null;
+  decided_by: string | null;
+  decided_at: string | null;
+  rejection_reason: string | null;
+  created_at: string;
+  updated_at: string;
+  account_code?: TreasuryAccountCode | null;
+  account_name?: string | null;
+  creator_name?: string | null;
+  decider_name?: string | null;
+}

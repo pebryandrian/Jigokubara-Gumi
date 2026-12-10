@@ -382,6 +382,122 @@ const firstItem = await fetch(`${url}/rest/v1/items?select=id,category_id&limit=
   report("Order tidak bisa diubah lewat tabel", !r.ok, `HTTP ${r.status}`);
 }
 
+// ------------------------------------------------------------
+// Fase 4 — Treasury
+// ------------------------------------------------------------
+const accounts = await fetch(
+  `${url}/rest/v1/treasury_accounts?select=id,code`,
+  { headers: admin }
+).then((res) => res.json());
+const putih = accounts.find((row) => row.code === "putih");
+
+// 25. Dua akun saldo tersedia
+{
+  report(
+    "Dua akun saldo tersedia",
+    Array.isArray(accounts) && accounts.length === 2,
+    accounts.map((row) => row.code).join(", ")
+  );
+}
+
+// 26. Aniki membaca saldo tetapi tidak boleh mencatat transaksi
+{
+  const read = await request("/rest/v1/treasury_transactions?select=id&limit=1", {
+    token: aniki.access_token,
+  });
+  report("Aniki membaca riwayat keuangan", read.ok, `HTTP ${read.status}`);
+
+  const write = await request("/rest/v1/rpc/record_treasury_transaction", {
+    token: aniki.access_token,
+    method: "POST",
+    body: {
+      p_account_id: putih?.id,
+      p_type: "masuk",
+      p_amount: 1000,
+      p_description: "Coba oleh Aniki",
+      p_reference: null,
+    },
+  });
+  report("Aniki ditolak mencatat transaksi", !write.ok, `HTTP ${write.status}`);
+}
+
+// 27. Aniki tidak bisa menyetujui penarikan
+{
+  const r = await request("/rest/v1/rpc/decide_withdrawal", {
+    token: aniki.access_token,
+    method: "POST",
+    body: {
+      p_transaction_id: "00000000-0000-0000-0000-000000000000",
+      p_approve: true,
+      p_reason: null,
+    },
+  });
+  report("Aniki ditolak menyetujui penarikan", !r.ok, `HTTP ${r.status}`);
+}
+
+// 28. Transaksi keuangan tidak bisa diubah langsung
+{
+  const r = await request(
+    "/rest/v1/treasury_transactions?id=neq.00000000-0000-0000-0000-000000000000",
+    {
+      token: oyabun.access_token,
+      method: "PATCH",
+      body: { amount: 1 },
+    }
+  );
+  report(
+    "Transaksi keuangan tidak bisa diubah lewat tabel",
+    !r.ok,
+    `HTTP ${r.status}`
+  );
+}
+
+// 29. Transaksi keuangan tidak bisa dihapus
+{
+  const r = await request(
+    "/rest/v1/treasury_transactions?id=neq.00000000-0000-0000-0000-000000000000",
+    {
+      token: oyabun.access_token,
+      method: "DELETE",
+    }
+  );
+  report("Transaksi keuangan tidak bisa dihapus", !r.ok, `HTTP ${r.status}`);
+}
+
+// 30. Pengguna ditolak tidak melihat saldo
+{
+  const rejected = await login("aniki.test@jigokubara.test", "Aniki#2026!Test");
+  const r = await request("/rest/v1/treasury_transactions?select=id&limit=1", {
+    token: rejected.access_token,
+  });
+  const rows = Array.isArray(r.data) ? r.data : [];
+  report(
+    "Pengguna ditolak melihat 0 transaksi",
+    r.ok && rows.length === 0,
+    `baris=${rows.length}`
+  );
+}
+
+// 31. View saldo mengembalikan dua akun terpisah
+{
+  const overview = await request(
+    "/rest/v1/treasury_overview?select=code,balance",
+    { token: oyabun.access_token }
+  );
+  const rows = Array.isArray(overview.data) ? overview.data : [];
+  const putihRow = rows.find((row) => row.code === "putih");
+  const merahRow = rows.find((row) => row.code === "merah");
+  report(
+    "View saldo memuat Uang Putih & Uang Merah",
+    overview.ok &&
+      Boolean(putihRow) &&
+      Boolean(merahRow) &&
+      Number.isFinite(Number(putihRow?.balance)) &&
+      Number.isFinite(Number(merahRow?.balance)),
+    `putih=${putihRow?.balance}, merah=${merahRow?.balance}`
+  );
+}
+
 console.log("=== Uji keamanan pada proyek Supabase nyata ===\n");
 console.log(results.join("\n"));
 console.log("");

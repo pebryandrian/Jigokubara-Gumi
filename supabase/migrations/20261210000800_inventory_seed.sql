@@ -67,17 +67,27 @@ where r.name = 'Waka'
 on conflict do nothing;
 
 -- ------------------------------------------------------------
--- Kategori awal
+-- Kategori awal (lima kategori brankas)
 -- ------------------------------------------------------------
 insert into public.categories (name, description, sort_order)
 values
-  ('Disnaker', 'Barang hasil kerja legal yang diperdagangkan brankas.', 1),
-  ('Barang Haram', 'Barang terlarang dan perlengkapan operasi.', 2),
-  ('Hasil Jewelry', 'Barang bernilai tinggi hasil rampasan.', 3)
+  ('Disnaker', 'Barang halal hasil kerja legal.', 1),
+  ('Barang Haram', 'Narkotika, bahan olahan, dan barang selundupan.', 2),
+  (
+    'Prepare',
+    'Perlengkapan senjata: senjata, amunisi, dan vest/armor.',
+    3
+  ),
+  ('Attachment', 'Attachment dan aksesori senjata.', 4),
+  (
+    'Alat Rampok/Heist',
+    'Peralatan untuk aksi perampokan dan heist.',
+    5
+  )
 on conflict do nothing;
 
 -- ------------------------------------------------------------
--- Katalog awal sesuai PRD v2 bagian 5.7 (54 item)
+-- Katalog awal (54 item) sesuai keputusan kategori terbaru
 -- ------------------------------------------------------------
 with data (
   category_name, name, subcategory, unit, pack_contents,
@@ -109,7 +119,7 @@ with data (
     ('Disnaker', 'Kulit Rusa', null, 'paket', '16 Pcs', 15000, null, 'bersih', 22),
     ('Disnaker', 'Pupuk', null, 'pcs', null, 1000, null, 'bersih', 23),
 
-    -- Barang Haram (30)
+    -- Barang Haram (12)
     ('Barang Haram', 'Bibit jamur', 'Narkotika & Olahan', 'pcs', null, null, null, 'bersih', 1),
     ('Barang Haram', 'Jamur Mentah', 'Narkotika & Olahan', 'pcs', null, null, null, 'bersih', 2),
     ('Barang Haram', 'Paketan Jamur', 'Narkotika & Olahan', 'paket', null, null, null, 'bersih', 3),
@@ -121,28 +131,32 @@ with data (
     ('Barang Haram', 'Paketan Borax', 'Narkotika & Olahan', 'paket', null, null, null, 'bersih', 9),
     ('Barang Haram', 'Kulit Jadi', 'Bahan Olahan', 'pcs', null, null, null, 'bersih', 10),
     ('Barang Haram', 'Kulit Singa Mentah', 'Bahan Olahan', 'pcs', null, null, null, 'bersih', 11),
-    ('Barang Haram', 'PYTHON', 'Senjata', 'pcs', null, null, null, 'bersih', 12),
-    ('Barang Haram', 'SMG MK2', 'Senjata', 'pcs', null, null, null, 'bersih', 13),
-    ('Barang Haram', 'COMBAT', 'Senjata', 'pcs', null, null, null, 'bersih', 14),
-    ('Barang Haram', 'Medium Armor', 'Armor', 'pcs', null, null, null, 'bersih', 15),
-    ('Barang Haram', 'Small Armor', 'Armor', 'pcs', null, null, null, 'bersih', 16),
-    ('Barang Haram', 'Light Armor', 'Armor', 'pcs', null, null, null, 'bersih', 17),
-    ('Barang Haram', 'Peluru .50 BMG', 'Amunisi', 'pcs', null, null, null, 'bersih', 18),
-    ('Barang Haram', 'Peluru 7.62x39', 'Amunisi', 'pcs', null, null, null, 'bersih', 19),
-    ('Barang Haram', 'Peluru .44 Magnum', 'Amunisi', 'pcs', null, null, null, 'bersih', 20),
-    ('Barang Haram', 'Peluru 9mm', 'Amunisi', 'pcs', null, null, null, 'bersih', 21),
-    ('Barang Haram', 'Peluru .22 Long Rifle', 'Amunisi', 'pcs', null, null, null, 'bersih', 22),
-    ('Barang Haram', 'Thermite', 'Perlengkapan / Heist', 'pcs', null, null, null, 'bersih', 23),
-    ('Barang Haram', 'USB Virus', 'Perlengkapan / Heist', 'pcs', null, null, null, 'bersih', 24),
-    ('Barang Haram', 'Alat Peretas', 'Perlengkapan / Heist', 'pcs', null, null, null, 'bersih', 25),
-    ('Barang Haram', 'Lockpick', 'Perlengkapan / Heist', 'pcs', null, null, null, 'bersih', 26),
-    ('Barang Haram', 'EXTENDED PISTOL', 'Attachment Senjata', 'pcs', null, 80000, null, 'kotor', 27),
-    ('Barang Haram', 'EXTENDED SMG', 'Attachment Senjata', 'pcs', null, 80000, null, 'kotor', 28),
-    ('Barang Haram', 'SUPRESOR SMG', 'Attachment Senjata', 'pcs', null, 70000, null, 'kotor', 29),
-    ('Barang Haram', 'COMPENSATOR PYTHON', 'Attachment Senjata', 'pcs', null, 120000, null, 'kotor', 30),
+    ('Barang Haram', 'Rolex', 'Hasil Jewelry', 'pcs', null, null, null, 'bersih', 12),
 
-    -- Hasil Jewelry (1)
-    ('Hasil Jewelry', 'Rolex', null, 'pcs', null, null, null, 'bersih', 1)
+    -- Prepare (11): senjata, armor/vest, amunisi
+    ('Prepare', 'PYTHON', 'Senjata', 'pcs', null, null, null, 'bersih', 1),
+    ('Prepare', 'SMG MK2', 'Senjata', 'pcs', null, null, null, 'bersih', 2),
+    ('Prepare', 'COMBAT', 'Senjata', 'pcs', null, null, null, 'bersih', 3),
+    ('Prepare', 'Medium Armor', 'Armor', 'pcs', null, null, null, 'bersih', 4),
+    ('Prepare', 'Small Armor', 'Armor', 'pcs', null, null, null, 'bersih', 5),
+    ('Prepare', 'Light Armor', 'Armor', 'pcs', null, null, null, 'bersih', 6),
+    ('Prepare', 'Peluru .50 BMG', 'Amunisi', 'pcs', null, null, null, 'bersih', 7),
+    ('Prepare', 'Peluru 7.62x39', 'Amunisi', 'pcs', null, null, null, 'bersih', 8),
+    ('Prepare', 'Peluru .44 Magnum', 'Amunisi', 'pcs', null, null, null, 'bersih', 9),
+    ('Prepare', 'Peluru 9mm', 'Amunisi', 'pcs', null, null, null, 'bersih', 10),
+    ('Prepare', 'Peluru .22 Long Rifle', 'Amunisi', 'pcs', null, null, null, 'bersih', 11),
+
+    -- Attachment (4)
+    ('Attachment', 'EXTENDED PISTOL', null, 'pcs', null, 80000, null, 'kotor', 1),
+    ('Attachment', 'EXTENDED SMG', null, 'pcs', null, 80000, null, 'kotor', 2),
+    ('Attachment', 'SUPRESOR SMG', null, 'pcs', null, 70000, null, 'kotor', 3),
+    ('Attachment', 'COMPENSATOR PYTHON', null, 'pcs', null, 120000, null, 'kotor', 4),
+
+    -- Alat Rampok/Heist (4)
+    ('Alat Rampok/Heist', 'Thermite', null, 'pcs', null, null, null, 'bersih', 1),
+    ('Alat Rampok/Heist', 'USB Virus', null, 'pcs', null, null, null, 'bersih', 2),
+    ('Alat Rampok/Heist', 'Alat Peretas', null, 'pcs', null, null, null, 'bersih', 3),
+    ('Alat Rampok/Heist', 'Lockpick', null, 'pcs', null, null, null, 'bersih', 4)
 )
 insert into public.items (
   category_id, name, subcategory, unit, pack_contents,
@@ -155,10 +169,11 @@ select
 from data d
 join public.categories c on lower(btrim(c.name)) = lower(btrim(d.category_name))
 where not exists (
+  -- Cek nama secara global, bukan per kategori: item yang sudah dipindah
+  -- ke kategori lain tidak boleh di-seed ulang sebagai duplikat.
   select 1
   from public.items i
-  where i.category_id = c.id
-    and lower(btrim(i.name)) = lower(btrim(d.name))
+  where lower(btrim(i.name)) = lower(btrim(d.name))
 );
 
 notify pgrst, 'reload schema';

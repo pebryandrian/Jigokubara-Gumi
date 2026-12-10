@@ -6,8 +6,8 @@
 |---|---|
 | `npm run lint` | Lulus, 0 error |
 | `npm run typecheck` | Lulus |
-| `npm run build` | Lulus, 28 rute + middleware |
-| `npm run test:db` | **118 pemeriksaan lulus**, 0 gagal (offline, PGlite) |
+| `npm run build` | Lulus, 30 rute + middleware |
+| `npm run test:db` | **141 pemeriksaan lulus**, 0 gagal (offline, PGlite) |
 | `npm run check:supabase` | **Semua lulus** terhadap proyek Supabase nyata |
 | `npm run check:security` | **11/11 lulus** terhadap proyek Supabase nyata |
 | Uji browser (desktop + mobile) | Lulus, 0 console error |
@@ -21,8 +21,8 @@ Akun uji yang dipakai tercatat di [`TEST_ACCOUNTS.md`](TEST_ACCOUNTS.md).
 |---|---|
 | `npm run lint` | Lulus, 0 error |
 | `npm run typecheck` (`tsc --noEmit`) | Lulus |
-| `npm run build` | Lulus, 28 rute + middleware |
-| `npm run test:db` | **118 pemeriksaan lulus**, 0 gagal |
+| `npm run build` | Lulus, 30 rute + middleware |
+| `npm run test:db` | **141 pemeriksaan lulus**, 0 gagal |
 
 `npm run test:db` menjalankan PostgreSQL via **PGlite** dengan mock skema `auth`
 Supabase, lalu mengeksekusi seluruh migrasi, seed, bootstrap, dan skenario
@@ -81,6 +81,21 @@ keamanan. Cakupannya:
 - Anggota hanya melihat order sendiri; Waka melihat seluruh order.
 - Harga snapshot tersimpan di `order_items`.
 
+### Fase 4 — Treasury
+
+- 2 akun saldo tersedia; saldo awal 0.
+- Aniki tanpa `treasury.write` ditolak mencatat transaksi.
+- Pemasukan menambah saldo dan langsung berstatus `disetujui`.
+- Pemasukan Uang Putih tidak mengubah Uang Merah (dan sebaliknya).
+- Pengeluaran melebihi saldo ditolak.
+- Pengajuan penarikan berstatus `menunggu` dan **belum** mengurangi saldo.
+- Aniki ditolak menyetujui penarikan (hanya Oyabun).
+- Persetujuan Oyabun mengurangi saldo tepat satu kali.
+- Penolakan penarikan tidak mengubah saldo.
+- Pengaju dapat membatalkan pengajuannya sendiri.
+- Nominal transaksi tidak bisa diubah; transaksi tidak bisa dihapus.
+- Pengguna pending tidak melihat transaksi keuangan.
+
 > Catatan: PGlite memvalidasi perilaku PostgreSQL, bukan Auth/PostgREST Supabase
 > sungguhan. Karena itu ada dua skrip tambahan yang berjalan terhadap proyek
 > Supabase nyata (bagian 2 dan 3 di bawah).
@@ -91,10 +106,15 @@ keamanan. Cakupannya:
 
 - Project URL berformat benar, publishable key & secret key terisi.
 - Koneksi Auth (HTTP 200), provider email aktif.
-- `ranks` berisi **Aniki, Oyabun**.
+- `ranks` berisi **Aniki, Oyabun, Waka**.
 - `permissions` berisi **15** baris.
 - `organization_settings.org_name` ada.
 - `profiles`, `activity_logs`, dan view `active_member_directory` dapat dibaca.
+- `categories`, `items`, `stock_movements`, view `item_stock` dapat dibaca.
+- 5 kategori brankas dan 54 barang katalog.
+- `orders`, `order_items` dapat dibaca.
+- `treasury_accounts`, `treasury_transactions`, view `treasury_overview` dapat dibaca.
+- 2 akun saldo (`putih`, `merah`) dengan saldo numerik.
 - RPC `is_username_available` merespons boolean.
 - Auth Admin API dapat diakses dengan secret key.
 
@@ -113,6 +133,16 @@ keamanan. Cakupannya:
 | Aniki tanpa `audit.read` melihat 0 log | Lulus |
 | Aniki tidak bisa mengubah `organization_settings` | Lulus |
 | Oyabun membaca semua profil (3 baris) | Lulus |
+| Aniki membaca katalog tetapi ditolak `record_stock_movement` | HTTP 403 |
+| Aniki ditolak `save_category` dan INSERT `items` langsung | HTTP 403 |
+| `stock_movements` tidak bisa UPDATE/DELETE, bahkan oleh Oyabun | HTTP 403 |
+| Aniki ditolak `decide_order` dan INSERT `orders` langsung | HTTP 403 |
+| Order hanya terlihat oleh pemiliknya; Waka melihat semua | Lulus |
+| Aniki membaca treasury tetapi ditolak mencatat transaksi | HTTP 403 |
+| Aniki ditolak menyetujui penarikan | HTTP 403 |
+| `treasury_transactions` tidak bisa UPDATE/DELETE | HTTP 403 |
+| Pengguna ditolak melihat 0 transaksi keuangan | Lulus |
+| View saldo memuat Uang Putih & Uang Merah | Lulus |
 
 ## 3. Uji Browser End-to-End
 

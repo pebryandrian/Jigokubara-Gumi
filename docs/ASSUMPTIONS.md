@@ -244,12 +244,32 @@ paling aman untuk keamanan dan operasional organisasi.
     Attachment dan Alat Rampok/Heist diminta, item tersebut tetap dipertahankan
     (total 54 barang).
 
-## Fase 4 dan seterusnya (belum dikerjakan)
+## Fase 4 — Treasury (keputusan)
 
-59. Saldo Uang Putih/Merah, transaksi, penarikan, setoran, payroll, arsip, dan
-    pengumuman masih placeholder bertema. Widget dashboard menampilkan
-    "Belum ditentukan"/empty state, bukan data palsu.
-60. Semua operasi multi-data (verifikasi setoran, payroll, approval penarikan)
-    wajib memakai RPC atomik dengan `SELECT ... FOR UPDATE`, mengikuti pola order.
-61. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
+59. **Saldo tidak disimpan di kolom.** `treasury_overview` menghitung saldo dari
+    transaksi berstatus `disetujui`, sehingga tidak mungkin melenceng dari buku
+    besar. Ini menggantikan kolom `balance` yang bisa diubah manual.
+60. **Pemasukan/pengeluaran/setoran langsung disetujui**, karena dicatat oleh
+    pemegang `treasury.write` sebagai bukti transaksi yang sudah terjadi di game.
+    Hanya **penarikan** yang butuh persetujuan Oyabun, sesuai PRD.
+61. **Penarikan menunggu tidak mengurangi saldo.** Saldo berkurang tepat satu
+    kali saat Oyabun menyetujui; penolakan tidak mengubah saldo.
+62. **Pengaju boleh membatalkan pengajuannya sendiri**, sehingga tidak ada
+    pengajuan menggantung. Oyabun juga dapat membatalkan.
+63. **Transaksi keuangan immutable.** Trigger menolak perubahan `account_id`,
+    `type`, `amount`, `description`, `reference`, `created_by`, `created_at`,
+    serta seluruh DELETE/TRUNCATE. Koreksi dilakukan dengan transaksi baru.
+64. **`created_by`/`decided_by` tanpa FK**, agar riwayat keuangan tetap utuh
+    bila akun anggota dihapus.
+65. **Aniki memegang `treasury.read`** sehingga dapat melihat saldo, tetapi
+    tidak dapat mencatat transaksi (`treasury.write` hanya Oyabun dan Waka).
+
+## Fase 5 dan seterusnya (belum dikerjakan)
+
+66. Setoran wajib dan payroll masih placeholder bertema. Widget dashboard
+    menampilkan empty state, bukan data palsu.
+67. Semua operasi multi-data (verifikasi setoran, payroll) wajib memakai RPC
+    atomik dengan `SELECT ... FOR UPDATE`, mengikuti pola order dan treasury.
+68. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
     sehingga fitur ini ditunda tanpa rencana.
+69. Arsip dan pengumuman masih placeholder; keduanya berprioritas P2 di PRD.

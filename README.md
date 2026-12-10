@@ -4,11 +4,12 @@ Sistem administrasi organisasi roleplay **Jigokubara-Gumi** untuk server
 **FiveM Kotakita**. Aplikasi ini adalah buku catatan resmi yang dapat diaudit;
 seluruh transaksi dan serah terima tetap dilakukan manual di dalam game.
 
-**Status: Fase 3 — Order.** Autentikasi, pendaftaran pending, jabatan &
+**Status: Fase 4 — Treasury.** Autentikasi, pendaftaran pending, jabatan &
 permission, kerangka layout, manajemen anggota, audit log, **katalog brankas,
-stok, riwayat stok**, serta **order dengan reservasi stok dan persetujuan Waka**
-sudah berfungsi. Modul treasury, setoran, dan payroll masih berupa halaman
-placeholder bertema dan belum menyimpan data.
+stok, riwayat stok**, **order dengan reservasi stok dan persetujuan Waka**, serta
+**brankas uang dua saldo dengan penarikan berpersetujuan Oyabun** sudah
+berfungsi. Modul setoran wajib dan payroll masih berupa halaman placeholder
+bertema dan belum menyimpan data.
 
 ---
 
@@ -34,7 +35,7 @@ jigokubara-gumi/
 ├── src/middleware.ts                # refresh sesi + proteksi rute (Next 16 masih mendukung)
 ├── public/images/                   # logo & pola seigaiha/asanoha
 ├── supabase/
-│   ├── migrations/                  # 10 migrasi berurutan
+│   ├── migrations/                  # 13 migrasi berurutan
 │   ├── apply_all.sql                # gabungan migrasi untuk SQL Editor
 │   ├── seed.sql                     # seed idempoten (opsional, migrasi sudah seed)
 │   └── bootstrap_oyabun.sql         # jalankan manual untuk Oyabun pertama
@@ -246,7 +247,10 @@ khusus (cukup status aktif).
 | Ajukan order | Ya | Ya | Ya |
 | ACC/tolak/selesaikan order | Ya | Ya (bukan milik sendiri) | Tidak |
 | Lihat treasury & transaksi | Ya | Ya | Ya |
-| Tinjau setoran | Ya | Ya (bukan milik sendiri, fase 4) | Tidak |
+| Catat pemasukan/pengeluaran/setoran | Ya | Ya | Tidak |
+| Ajukan penarikan | Ya | Ya | Ya |
+| Setujui/tolak penarikan | Ya | Tidak | Tidak |
+| Tinjau setoran | Ya | Ya (bukan milik sendiri, fase 5) | Tidak |
 | Bayar pendapatan | Ya | Ya | Tidak |
 | Lihat audit log | Ya | Tidak | Tidak |
 | Ubah pengaturan | Ya | Tidak | Tidak |
@@ -327,6 +331,23 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
   tidak mengubah order lama.
 - Rate limit 10 order per menit per pengguna (in-memory per instance).
 
+## 7d. Fitur Fase 4 — Treasury
+
+- `/treasury`: dua kartu saldo (**Uang Putih** dan **Uang Merah**) beserta total
+  masuk, total keluar, dan jumlah penarikan yang menunggu.
+  - **Catat Transaksi** (izin `treasury.write`): pemasukan, setoran anggota, dan
+    pengeluaran. Pratinjau saldo setelah dicatat; pengeluaran melebihi saldo
+    ditolak.
+  - **Ajukan Penarikan** (semua anggota aktif): berstatus menunggu sampai
+    Oyabun memutuskan.
+  - Panel **Penarikan Menunggu** dengan tombol Setujui/Tolak khusus Oyabun;
+    pengaju dapat membatalkan pengajuannya sendiri.
+  - Delapan transaksi terbaru lintas akun.
+- `/transactions`: buku besar lengkap dengan filter akun, jenis, dan status,
+  paginasi, pencarian pelaku, dan alasan penolakan.
+- Dashboard: kartu Uang Putih/Uang Merah kini menampilkan saldo nyata dan row
+  "Penarikan menunggu" berisi angka asli.
+
 ---
 
 ## 8. Database
@@ -344,6 +365,8 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
 - `stock_movements` — riwayat stok insert-only (`restock`, `order`, `setoran`, `koreksi`)
 - `orders` — order anggota (`menunggu`, `disetujui`, `ditolak`, `selesai`, `dibatalkan`)
 - `order_items` — rincian barang per order dengan snapshot nama, satuan, harga
+- `treasury_accounts` — dua akun saldo: `putih` dan `merah`
+- `treasury_transactions` — buku besar pemasukan, pengeluaran, setoran, penarikan
 
 View `active_member_directory` menyediakan daftar anggota aktif **tanpa kolom
 sensitif** (`rejection_reason`, `approved_by`, `approved_at`).
@@ -351,6 +374,10 @@ sensitif** (`rejection_reason`, `approved_by`, `approved_at`).
 View `item_stock` menghitung `physical_stock`, `reserved_stock`,
 `available_stock`, `stock_status`, dan `stock_value` dari riwayat stok.
 `reserved_stock` berasal dari `order_items` pada order berstatus `menunggu`.
+
+View `treasury_overview` menghitung `balance`, `total_masuk`, `total_keluar`,
+dan `pending_count` per akun. Saldo **tidak** disimpan di kolom; selalu dihitung
+dari transaksi berstatus `disetujui`.
 
 ### Fungsi helper
 
@@ -361,9 +388,10 @@ View `item_stock` menghitung `physical_stock`, `reserved_stock`,
 
 `approve_member`, `reject_member`, `change_member_rank`, `set_member_status`,
 `save_category`, `save_item`, `record_stock_movement`, `create_order`,
-`decide_order`, `complete_order`, `cancel_order`. Setiap RPC memeriksa izin,
-mengunci baris target bila perlu, dan menulis `activity_logs` dalam transaksi
-yang sama.
+`decide_order`, `complete_order`, `cancel_order`, `record_treasury_transaction`,
+`request_withdrawal`, `decide_withdrawal`, `cancel_withdrawal`. Setiap RPC
+memeriksa izin, mengunci baris target bila perlu, dan menulis `activity_logs`
+dalam transaksi yang sama.
 
 ### Proteksi
 
@@ -375,10 +403,16 @@ yang sama.
 - `stock_movements` juga insert-only; trigger menolak UPDATE/DELETE/TRUNCATE.
 - Trigger `guard_stock_not_negative` mengunci baris barang dan menolak pergerakan
   yang membuat stok negatif **atau** turun di bawah stok yang dicadangkan.
-- Tabel `categories`, `items`, `stock_movements`, `orders`, dan `order_items`
-  tidak memberi grant tulis kepada `authenticated`; semua penulisan lewat RPC.
+- Tabel `categories`, `items`, `stock_movements`, `orders`, `order_items`,
+  `treasury_accounts`, dan `treasury_transactions` tidak memberi grant tulis
+  kepada `authenticated`; semua penulisan lewat RPC.
 - Order hanya terlihat oleh pemiliknya, kecuali pemegang `orders.review`.
 - Waka/Oyabun tidak dapat meng-ACC order miliknya sendiri (dicek di RPC).
+- Transaksi keuangan tidak dapat diubah atau dihapus; trigger menolak UPDATE
+  pada kolom inti dan seluruh DELETE/TRUNCATE.
+- Hanya Oyabun yang dapat menyetujui/menolak penarikan (dicek di RPC).
+- Saldo hanya berubah dari transaksi `disetujui`, dan pengeluaran melebihi saldo
+  ditolak dengan pesan yang jelas.
 - Service role hanya diimpor dari kode server (`import "server-only"`).
 
 ---
@@ -396,7 +430,7 @@ npm run check:security  # uji RLS/RPC memakai akun uji (butuh akun di docs/TEST_
 node scripts/build-apply-all.mjs  # gabungkan ulang supabase/apply_all.sql
 ```
 
-Hasil verifikasi terakhir: **lint, typecheck, build lulus**, **118 pemeriksaan
+Hasil verifikasi terakhir: **lint, typecheck, build lulus**, **141 pemeriksaan
 database offline lulus**, serta **`check:supabase` dan `check:security` lulus
 terhadap proyek Supabase nyata** (lihat `docs/TESTING.md`).
 

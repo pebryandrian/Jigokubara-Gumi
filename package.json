@@ -11,7 +11,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test:db": "node scripts/db-test.mjs && node scripts/bootstrap-test.mjs",
+    "test:db": "node scripts/db-test.mjs && node scripts/bootstrap-test.mjs && node scripts/repair-test.mjs",
     "check:supabase": "node scripts/check-supabase.mjs",
     "check:security": "node scripts/check-security.mjs"
   },

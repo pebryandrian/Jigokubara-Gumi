@@ -170,3 +170,46 @@ export const orderIdSchema = z.object({
 
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 export type DecideOrderInput = z.infer<typeof decideOrderSchema>;
+
+// ------------------------------------------------------------
+// Fase 4 — Treasury
+// ------------------------------------------------------------
+const treasuryAmount = z.coerce
+  .number()
+  .positive("Nominal harus lebih dari nol.")
+  .max(99_999_999_999, "Nominal melebihi batas wajar.");
+
+export const treasuryTransactionSchema = z.object({
+  account_id: z.string().uuid("Akun saldo tidak valid."),
+  type: z.enum(["masuk", "keluar", "setoran"]),
+  amount: treasuryAmount,
+  description: z
+    .string()
+    .trim()
+    .min(3, "Keterangan wajib diisi minimal 3 karakter.")
+    .max(300, "Keterangan maksimal 300 karakter."),
+  reference: z.string().trim().max(120).optional(),
+});
+
+export const withdrawalSchema = z.object({
+  account_id: z.string().uuid("Akun saldo tidak valid."),
+  amount: treasuryAmount,
+  description: z
+    .string()
+    .trim()
+    .min(3, "Keperluan penarikan wajib diisi minimal 3 karakter.")
+    .max(300, "Keperluan maksimal 300 karakter."),
+});
+
+export const decideWithdrawalSchema = z.object({
+  transaction_id: z.string().uuid("Pengajuan tidak valid."),
+  approve: z.boolean(),
+  reason: z.string().trim().max(500).optional(),
+});
+
+export const transactionIdSchema = z.object({
+  transaction_id: z.string().uuid("Transaksi tidak valid."),
+});
+
+export type TreasuryTransactionInput = z.infer<typeof treasuryTransactionSchema>;
+export type WithdrawalInput = z.infer<typeof withdrawalSchema>;

@@ -1601,17 +1601,27 @@ where r.name = 'Waka'
 on conflict do nothing;
 
 -- ------------------------------------------------------------
--- Kategori awal
+-- Kategori awal (lima kategori brankas)
 -- ------------------------------------------------------------
 insert into public.categories (name, description, sort_order)
 values
-  ('Disnaker', 'Barang hasil kerja legal yang diperdagangkan brankas.', 1),
-  ('Barang Haram', 'Barang terlarang dan perlengkapan operasi.', 2),
-  ('Hasil Jewelry', 'Barang bernilai tinggi hasil rampasan.', 3)
+  ('Disnaker', 'Barang halal hasil kerja legal.', 1),
+  ('Barang Haram', 'Narkotika, bahan olahan, dan barang selundupan.', 2),
+  (
+    'Prepare',
+    'Perlengkapan senjata: senjata, amunisi, dan vest/armor.',
+    3
+  ),
+  ('Attachment', 'Attachment dan aksesori senjata.', 4),
+  (
+    'Alat Rampok/Heist',
+    'Peralatan untuk aksi perampokan dan heist.',
+    5
+  )
 on conflict do nothing;
 
 -- ------------------------------------------------------------
--- Katalog awal sesuai PRD v2 bagian 5.7 (54 item)
+-- Katalog awal (54 item) sesuai keputusan kategori terbaru
 -- ------------------------------------------------------------
 with data (
   category_name, name, subcategory, unit, pack_contents,
@@ -1643,7 +1653,7 @@ with data (
     ('Disnaker', 'Kulit Rusa', null, 'paket', '16 Pcs', 15000, null, 'bersih', 22),
     ('Disnaker', 'Pupuk', null, 'pcs', null, 1000, null, 'bersih', 23),
 
-    -- Barang Haram (30)
+    -- Barang Haram (12)
     ('Barang Haram', 'Bibit jamur', 'Narkotika & Olahan', 'pcs', null, null, null, 'bersih', 1),
     ('Barang Haram', 'Jamur Mentah', 'Narkotika & Olahan', 'pcs', null, null, null, 'bersih', 2),
     ('Barang Haram', 'Paketan Jamur', 'Narkotika & Olahan', 'paket', null, null, null, 'bersih', 3),
@@ -1655,28 +1665,32 @@ with data (
     ('Barang Haram', 'Paketan Borax', 'Narkotika & Olahan', 'paket', null, null, null, 'bersih', 9),
     ('Barang Haram', 'Kulit Jadi', 'Bahan Olahan', 'pcs', null, null, null, 'bersih', 10),
     ('Barang Haram', 'Kulit Singa Mentah', 'Bahan Olahan', 'pcs', null, null, null, 'bersih', 11),
-    ('Barang Haram', 'PYTHON', 'Senjata', 'pcs', null, null, null, 'bersih', 12),
-    ('Barang Haram', 'SMG MK2', 'Senjata', 'pcs', null, null, null, 'bersih', 13),
-    ('Barang Haram', 'COMBAT', 'Senjata', 'pcs', null, null, null, 'bersih', 14),
-    ('Barang Haram', 'Medium Armor', 'Armor', 'pcs', null, null, null, 'bersih', 15),
-    ('Barang Haram', 'Small Armor', 'Armor', 'pcs', null, null, null, 'bersih', 16),
-    ('Barang Haram', 'Light Armor', 'Armor', 'pcs', null, null, null, 'bersih', 17),
-    ('Barang Haram', 'Peluru .50 BMG', 'Amunisi', 'pcs', null, null, null, 'bersih', 18),
-    ('Barang Haram', 'Peluru 7.62x39', 'Amunisi', 'pcs', null, null, null, 'bersih', 19),
-    ('Barang Haram', 'Peluru .44 Magnum', 'Amunisi', 'pcs', null, null, null, 'bersih', 20),
-    ('Barang Haram', 'Peluru 9mm', 'Amunisi', 'pcs', null, null, null, 'bersih', 21),
-    ('Barang Haram', 'Peluru .22 Long Rifle', 'Amunisi', 'pcs', null, null, null, 'bersih', 22),
-    ('Barang Haram', 'Thermite', 'Perlengkapan / Heist', 'pcs', null, null, null, 'bersih', 23),
-    ('Barang Haram', 'USB Virus', 'Perlengkapan / Heist', 'pcs', null, null, null, 'bersih', 24),
-    ('Barang Haram', 'Alat Peretas', 'Perlengkapan / Heist', 'pcs', null, null, null, 'bersih', 25),
-    ('Barang Haram', 'Lockpick', 'Perlengkapan / Heist', 'pcs', null, null, null, 'bersih', 26),
-    ('Barang Haram', 'EXTENDED PISTOL', 'Attachment Senjata', 'pcs', null, 80000, null, 'kotor', 27),
-    ('Barang Haram', 'EXTENDED SMG', 'Attachment Senjata', 'pcs', null, 80000, null, 'kotor', 28),
-    ('Barang Haram', 'SUPRESOR SMG', 'Attachment Senjata', 'pcs', null, 70000, null, 'kotor', 29),
-    ('Barang Haram', 'COMPENSATOR PYTHON', 'Attachment Senjata', 'pcs', null, 120000, null, 'kotor', 30),
+    ('Barang Haram', 'Rolex', 'Hasil Jewelry', 'pcs', null, null, null, 'bersih', 12),
 
-    -- Hasil Jewelry (1)
-    ('Hasil Jewelry', 'Rolex', null, 'pcs', null, null, null, 'bersih', 1)
+    -- Prepare (11): senjata, armor/vest, amunisi
+    ('Prepare', 'PYTHON', 'Senjata', 'pcs', null, null, null, 'bersih', 1),
+    ('Prepare', 'SMG MK2', 'Senjata', 'pcs', null, null, null, 'bersih', 2),
+    ('Prepare', 'COMBAT', 'Senjata', 'pcs', null, null, null, 'bersih', 3),
+    ('Prepare', 'Medium Armor', 'Armor', 'pcs', null, null, null, 'bersih', 4),
+    ('Prepare', 'Small Armor', 'Armor', 'pcs', null, null, null, 'bersih', 5),
+    ('Prepare', 'Light Armor', 'Armor', 'pcs', null, null, null, 'bersih', 6),
+    ('Prepare', 'Peluru .50 BMG', 'Amunisi', 'pcs', null, null, null, 'bersih', 7),
+    ('Prepare', 'Peluru 7.62x39', 'Amunisi', 'pcs', null, null, null, 'bersih', 8),
+    ('Prepare', 'Peluru .44 Magnum', 'Amunisi', 'pcs', null, null, null, 'bersih', 9),
+    ('Prepare', 'Peluru 9mm', 'Amunisi', 'pcs', null, null, null, 'bersih', 10),
+    ('Prepare', 'Peluru .22 Long Rifle', 'Amunisi', 'pcs', null, null, null, 'bersih', 11),
+
+    -- Attachment (4)
+    ('Attachment', 'EXTENDED PISTOL', null, 'pcs', null, 80000, null, 'kotor', 1),
+    ('Attachment', 'EXTENDED SMG', null, 'pcs', null, 80000, null, 'kotor', 2),
+    ('Attachment', 'SUPRESOR SMG', null, 'pcs', null, 70000, null, 'kotor', 3),
+    ('Attachment', 'COMPENSATOR PYTHON', null, 'pcs', null, 120000, null, 'kotor', 4),
+
+    -- Alat Rampok/Heist (4)
+    ('Alat Rampok/Heist', 'Thermite', null, 'pcs', null, null, null, 'bersih', 1),
+    ('Alat Rampok/Heist', 'USB Virus', null, 'pcs', null, null, null, 'bersih', 2),
+    ('Alat Rampok/Heist', 'Alat Peretas', null, 'pcs', null, null, null, 'bersih', 3),
+    ('Alat Rampok/Heist', 'Lockpick', null, 'pcs', null, null, null, 'bersih', 4)
 )
 insert into public.items (
   category_id, name, subcategory, unit, pack_contents,
@@ -1689,10 +1703,11 @@ select
 from data d
 join public.categories c on lower(btrim(c.name)) = lower(btrim(d.category_name))
 where not exists (
+  -- Cek nama secara global, bukan per kategori: item yang sudah dipindah
+  -- ke kategori lain tidak boleh di-seed ulang sebagai duplikat.
   select 1
   from public.items i
-  where i.category_id = c.id
-    and lower(btrim(i.name)) = lower(btrim(d.name))
+  where lower(btrim(i.name)) = lower(btrim(d.name))
 );
 
 notify pgrst, 'reload schema';
@@ -2331,26 +2346,28 @@ notify pgrst, 'reload schema';
 -- Jigokubara-Gumi — Fase 3
 -- 0011: Penyesuaian kategori brankas menjadi lima
 -- Disnaker, Barang Haram, Prepare, Attachment, Alat Rampok/Heist
+--
+-- Migrasi ini sekaligus menjadi perbaikan untuk basis data lama:
+-- 1. menghapus item duplikat yang tidak punya riwayat,
+-- 2. memindahkan item ke kategori yang benar,
+-- 3. menghapus kategori "Hasil Jewelry" yang tidak dipakai lagi.
 -- Idempoten: aman dijalankan berulang.
 -- ============================================================
 
 -- ------------------------------------------------------------
--- 1. Kategori baru
+-- 1. Kategori final
 -- ------------------------------------------------------------
 insert into public.categories (name, description, sort_order, is_active)
 values
+  ('Disnaker', 'Barang halal hasil kerja legal.', 1, true),
+  ('Barang Haram', 'Narkotika, bahan olahan, dan barang selundupan.', 2, true),
   (
     'Prepare',
     'Perlengkapan senjata: senjata, amunisi, dan vest/armor.',
     3,
     true
   ),
-  (
-    'Attachment',
-    'Attachment dan aksesori senjata.',
-    4,
-    true
-  ),
+  ('Attachment', 'Attachment dan aksesori senjata.', 4, true),
   (
     'Alat Rampok/Heist',
     'Peralatan untuk aksi perampokan dan heist.',
@@ -2359,9 +2376,6 @@ values
   )
 on conflict do nothing;
 
--- ------------------------------------------------------------
--- 2. Urutan kategori final
--- ------------------------------------------------------------
 update public.categories set sort_order = 1 where lower(btrim(name)) = 'disnaker';
 update public.categories set sort_order = 2 where lower(btrim(name)) = 'barang haram';
 update public.categories set sort_order = 3 where lower(btrim(name)) = 'prepare';
@@ -2379,9 +2393,44 @@ where lower(btrim(name)) = 'barang haram'
   and (description is null or btrim(description) = '');
 
 -- ------------------------------------------------------------
--- 3. Pindahkan item ke kategori yang benar
+-- 2. Bersihkan duplikat dari seed lama
+-- Item dengan nama sama dipertahankan satu: yang punya riwayat
+-- stok/order lebih banyak, lalu yang paling lama dibuat.
+-- Duplikat hanya dihapus bila belum punya riwayat apa pun.
 -- ------------------------------------------------------------
--- Prepare: senjata, amunisi, dan armor/vest
+with ranked as (
+  select
+    i.id,
+    row_number() over (
+      partition by lower(btrim(i.name))
+      order by
+        (select count(*) from public.stock_movements m where m.item_id = i.id) desc,
+        (select count(*) from public.order_items oi where oi.item_id = i.id) desc,
+        i.created_at asc,
+        i.id asc
+    ) as rn
+  from public.items i
+),
+losers as (
+  select r.id
+  from ranked r
+  where r.rn > 1
+    and not exists (
+      select 1 from public.stock_movements m where m.item_id = r.id
+    )
+    and not exists (
+      select 1 from public.order_items oi where oi.item_id = r.id
+    )
+)
+delete from public.items i
+using losers l
+where i.id = l.id;
+
+-- ------------------------------------------------------------
+-- 3. Pindahkan item ke kategori final
+-- Guard NOT EXISTS mencegah bentrok bila nama sudah ada di
+-- kategori tujuan (mis. sisa duplikat yang punya riwayat).
+-- ------------------------------------------------------------
 update public.items i
 set category_id = c.id
 from public.categories c
@@ -2398,8 +2447,62 @@ where c.name = 'Prepare'
     'Peluru .44 Magnum',
     'Peluru 9mm',
     'Peluru .22 Long Rifle'
+  )
+  and not exists (
+    select 1
+    from public.items x
+    where x.category_id = c.id
+      and x.id <> i.id
+      and lower(btrim(x.name)) = lower(btrim(i.name))
   );
 
+update public.items i
+set category_id = c.id
+from public.categories c
+where c.name = 'Attachment'
+  and i.name in (
+    'EXTENDED PISTOL',
+    'EXTENDED SMG',
+    'SUPRESOR SMG',
+    'COMPENSATOR PYTHON'
+  )
+  and not exists (
+    select 1
+    from public.items x
+    where x.category_id = c.id
+      and x.id <> i.id
+      and lower(btrim(x.name)) = lower(btrim(i.name))
+  );
+
+update public.items i
+set category_id = c.id
+from public.categories c
+where c.name = 'Alat Rampok/Heist'
+  and i.name in ('Thermite', 'USB Virus', 'Alat Peretas', 'Lockpick')
+  and not exists (
+    select 1
+    from public.items x
+    where x.category_id = c.id
+      and x.id <> i.id
+      and lower(btrim(x.name)) = lower(btrim(i.name))
+  );
+
+update public.items i
+set category_id = c.id
+from public.categories c
+where c.name = 'Barang Haram'
+  and i.name = 'Rolex'
+  and not exists (
+    select 1
+    from public.items x
+    where x.category_id = c.id
+      and x.id <> i.id
+      and lower(btrim(x.name)) = lower(btrim(i.name))
+  );
+
+-- ------------------------------------------------------------
+-- 4. Rapikan sub-kategori dan urutan tampil
+-- ------------------------------------------------------------
 update public.items
 set subcategory = 'Senjata',
     sort_order = case name
@@ -2438,18 +2541,6 @@ where name in (
   'Peluru .22 Long Rifle'
 );
 
--- Attachment
-update public.items i
-set category_id = c.id
-from public.categories c
-where c.name = 'Attachment'
-  and i.name in (
-    'EXTENDED PISTOL',
-    'EXTENDED SMG',
-    'SUPRESOR SMG',
-    'COMPENSATOR PYTHON'
-  );
-
 update public.items
 set subcategory = null,
     sort_order = case name
@@ -2466,13 +2557,6 @@ where name in (
   'COMPENSATOR PYTHON'
 );
 
--- Alat Rampok/Heist
-update public.items i
-set category_id = c.id
-from public.categories c
-where c.name = 'Alat Rampok/Heist'
-  and i.name in ('Thermite', 'USB Virus', 'Alat Peretas', 'Lockpick');
-
 update public.items
 set subcategory = null,
     sort_order = case name
@@ -2484,16 +2568,6 @@ set subcategory = null,
     end
 where name in ('Thermite', 'USB Virus', 'Alat Peretas', 'Lockpick');
 
--- Rolex pindah ke Barang Haram (kategori Hasil Jewelry dihapus)
-update public.items i
-set category_id = c.id,
-    subcategory = 'Hasil Jewelry',
-    sort_order = 12
-from public.categories c
-where c.name = 'Barang Haram'
-  and i.name = 'Rolex';
-
--- Pastikan sub-kategori Barang Haram rapi
 update public.items
 set subcategory = 'Narkotika & Olahan'
 where name in (
@@ -2512,8 +2586,13 @@ update public.items
 set subcategory = 'Bahan Olahan'
 where name in ('Kulit Jadi', 'Kulit Singa Mentah');
 
+update public.items
+set subcategory = 'Hasil Jewelry',
+    sort_order = 12
+where name = 'Rolex';
+
 -- ------------------------------------------------------------
--- 4. Hapus kategori yang tidak dipakai lagi
+-- 5. Hapus kategori yang tidak dipakai lagi
 -- ------------------------------------------------------------
 delete from public.categories c
 where lower(btrim(c.name)) = 'hasil jewelry'
@@ -2523,3 +2602,632 @@ where lower(btrim(c.name)) = 'hasil jewelry'
 
 notify pgrst, 'reload schema';
 -- <<<<<<<<<< 20261210001100_categories.sql <<<<<<<<<<
+
+-- >>>>>>>>>> 20261210001200_treasury.sql >>>>>>>>>>
+-- ============================================================
+-- Jigokubara-Gumi — Fase 4 (Treasury)
+-- 0012: Dua saldo, buku besar transaksi, dan RLS
+-- ============================================================
+
+do $$
+begin
+  create type public.treasury_account_code as enum ('putih', 'merah');
+exception
+  when duplicate_object then null;
+end
+$$;
+
+do $$
+begin
+  create type public.treasury_transaction_type as enum (
+    'masuk', 'keluar', 'setoran', 'penarikan'
+  );
+exception
+  when duplicate_object then null;
+end
+$$;
+
+do $$
+begin
+  create type public.treasury_transaction_status as enum (
+    'menunggu', 'disetujui', 'ditolak'
+  );
+exception
+  when duplicate_object then null;
+end
+$$;
+
+-- ------------------------------------------------------------
+-- Akun saldo: Uang Putih dan Uang Merah
+-- ------------------------------------------------------------
+create table if not exists public.treasury_accounts (
+  id uuid primary key default gen_random_uuid(),
+  code public.treasury_account_code not null unique,
+  name text not null,
+  description text,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+drop trigger if exists treasury_accounts_set_updated_at on public.treasury_accounts;
+create trigger treasury_accounts_set_updated_at
+before update on public.treasury_accounts
+for each row execute function public.set_updated_at();
+
+insert into public.treasury_accounts (code, name, description, sort_order)
+values
+  ('putih', 'Uang Putih', 'Saldo dari kegiatan Disnaker/halal.', 1),
+  ('merah', 'Uang Merah', 'Saldo dari kegiatan haram.', 2)
+on conflict (code) do nothing;
+
+-- ------------------------------------------------------------
+-- Buku besar transaksi
+-- Saldo TIDAK disimpan di kolom; selalu dihitung dari transaksi
+-- berstatus disetujui agar tidak bisa melenceng.
+-- ------------------------------------------------------------
+create table if not exists public.treasury_transactions (
+  id uuid primary key default gen_random_uuid(),
+  account_id uuid not null
+    references public.treasury_accounts (id) on delete restrict,
+  type public.treasury_transaction_type not null,
+  status public.treasury_transaction_status not null default 'menunggu',
+  amount numeric(14, 2) not null check (amount > 0),
+  description text not null
+    check (char_length(btrim(description)) between 3 and 300),
+  reference text,
+  -- Tanpa FK: riwayat keuangan harus tetap utuh bila akun dihapus.
+  created_by uuid,
+  decided_by uuid,
+  decided_at timestamptz,
+  rejection_reason text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists treasury_transactions_account_idx
+  on public.treasury_transactions (account_id, created_at desc);
+
+create index if not exists treasury_transactions_status_idx
+  on public.treasury_transactions (status, created_at desc);
+
+create index if not exists treasury_transactions_type_idx
+  on public.treasury_transactions (type, created_at desc);
+
+drop trigger if exists treasury_transactions_set_updated_at
+  on public.treasury_transactions;
+create trigger treasury_transactions_set_updated_at
+before update on public.treasury_transactions
+for each row execute function public.set_updated_at();
+
+-- ------------------------------------------------------------
+-- Saldo akun
+-- ------------------------------------------------------------
+create or replace function public.treasury_balance(p_account_id uuid)
+returns numeric
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select coalesce(
+    sum(
+      case
+        when t.type in ('masuk', 'setoran') then t.amount
+        else -t.amount
+      end
+    ),
+    0
+  )::numeric(14, 2)
+  from public.treasury_transactions t
+  where t.account_id = p_account_id
+    and t.status = 'disetujui';
+$$;
+
+revoke all on function public.treasury_balance(uuid) from public, anon;
+grant execute on function public.treasury_balance(uuid) to authenticated;
+
+-- ------------------------------------------------------------
+-- Guard: kolom inti transaksi tidak boleh diubah, status hanya
+-- boleh berpindah dari menunggu ke disetujui/ditolak.
+-- ------------------------------------------------------------
+create or replace function public.protect_treasury_transaction()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if new.account_id is distinct from old.account_id
+     or new.type is distinct from old.type
+     or new.amount is distinct from old.amount
+     or new.description is distinct from old.description
+     or new.reference is distinct from old.reference
+     or new.created_by is distinct from old.created_by
+     or new.created_at is distinct from old.created_at then
+    raise exception 'Transaksi keuangan tidak boleh diubah. Buat transaksi koreksi baru.'
+      using errcode = '42501';
+  end if;
+
+  if old.status <> 'menunggu' and new.status is distinct from old.status then
+    raise exception 'Transaksi yang sudah diputuskan tidak dapat diubah statusnya.'
+      using errcode = '42501';
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists treasury_transactions_protect
+  on public.treasury_transactions;
+create trigger treasury_transactions_protect
+before update on public.treasury_transactions
+for each row execute function public.protect_treasury_transaction();
+
+create or replace function public.prevent_treasury_delete()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  raise exception 'Riwayat transaksi keuangan tidak dapat dihapus.'
+    using errcode = '42501';
+end;
+$$;
+
+drop trigger if exists treasury_transactions_block_delete
+  on public.treasury_transactions;
+create trigger treasury_transactions_block_delete
+before delete on public.treasury_transactions
+for each row execute function public.prevent_treasury_delete();
+
+drop trigger if exists treasury_transactions_block_truncate
+  on public.treasury_transactions;
+create trigger treasury_transactions_block_truncate
+before truncate on public.treasury_transactions
+for each statement execute function public.prevent_treasury_delete();
+
+-- ------------------------------------------------------------
+-- Ringkasan saldo per akun
+-- ------------------------------------------------------------
+drop view if exists public.treasury_overview;
+create view public.treasury_overview
+with (security_invoker = true) as
+select
+  a.id,
+  a.code,
+  a.name,
+  a.description,
+  a.sort_order,
+  coalesce(sum(
+    case
+      when t.status = 'disetujui' and t.type in ('masuk', 'setoran') then t.amount
+      when t.status = 'disetujui' and t.type in ('keluar', 'penarikan') then -t.amount
+      else 0
+    end
+  ), 0)::numeric(14, 2) as balance,
+  coalesce(sum(
+    case when t.status = 'disetujui' then t.amount else 0 end
+  ), 0)::numeric(14, 2) as total_masuk,
+  coalesce(sum(
+    case
+      when t.status = 'disetujui' and t.type in ('keluar', 'penarikan') then t.amount
+      else 0
+    end
+  ), 0)::numeric(14, 2) as total_keluar,
+  count(*) filter (where t.status = 'menunggu')::integer as pending_count
+from public.treasury_accounts a
+left join public.treasury_transactions t on t.account_id = a.id
+group by a.id;
+
+revoke all on public.treasury_overview from public, anon;
+grant select on public.treasury_overview to authenticated, service_role;
+
+-- ------------------------------------------------------------
+-- RLS
+-- ------------------------------------------------------------
+alter table public.treasury_accounts enable row level security;
+alter table public.treasury_transactions enable row level security;
+
+revoke all on public.treasury_accounts from anon;
+revoke all on public.treasury_transactions from anon;
+
+grant select on public.treasury_accounts to authenticated;
+grant select on public.treasury_transactions to authenticated;
+
+grant all privileges on public.treasury_accounts to service_role;
+grant all privileges on public.treasury_transactions to service_role;
+
+drop policy if exists "treasury_accounts_select" on public.treasury_accounts;
+create policy "treasury_accounts_select"
+on public.treasury_accounts for select
+to authenticated
+using (public.has_permission('treasury.read'));
+
+drop policy if exists "treasury_transactions_select" on public.treasury_transactions;
+create policy "treasury_transactions_select"
+on public.treasury_transactions for select
+to authenticated
+using (public.has_permission('treasury.read'));
+
+-- Tanpa policy INSERT/UPDATE/DELETE: penulisan hanya lewat RPC 0013.
+
+notify pgrst, 'reload schema';
+-- <<<<<<<<<< 20261210001200_treasury.sql <<<<<<<<<<
+
+-- >>>>>>>>>> 20261210001300_treasury_rpc.sql >>>>>>>>>>
+-- ============================================================
+-- Jigokubara-Gumi — Fase 4 (Treasury)
+-- 0013: RPC atomik keuangan
+-- ============================================================
+
+-- ------------------------------------------------------------
+-- record_treasury_transaction
+-- Pemasukan, pengeluaran, dan setoran langsung disetujui.
+-- ------------------------------------------------------------
+create or replace function public.record_treasury_transaction(
+  p_account_id uuid,
+  p_type public.treasury_transaction_type,
+  p_amount numeric,
+  p_description text,
+  p_reference text default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_description text := btrim(coalesce(p_description, ''));
+  v_account public.treasury_accounts;
+  v_balance numeric(14, 2);
+  v_id uuid;
+begin
+  if v_actor is null or not public.has_permission('treasury.write') then
+    raise exception 'Kamu tidak memiliki izin mencatat transaksi keuangan.'
+      using errcode = '42501';
+  end if;
+
+  if p_type = 'penarikan' then
+    raise exception 'Penarikan harus diajukan lewat menu Ajukan Penarikan.'
+      using errcode = '22023';
+  end if;
+
+  if p_amount is null or p_amount <= 0 then
+    raise exception 'Nominal harus lebih dari nol.'
+      using errcode = '22023';
+  end if;
+
+  if p_amount > 99999999999 then
+    raise exception 'Nominal melebihi batas wajar.'
+      using errcode = '22023';
+  end if;
+
+  if char_length(v_description) < 3 then
+    raise exception 'Keterangan transaksi wajib diisi minimal 3 karakter.'
+      using errcode = '22023';
+  end if;
+
+  select * into v_account
+  from public.treasury_accounts
+  where id = p_account_id
+  for update;
+
+  if not found then
+    raise exception 'Akun saldo tidak ditemukan.'
+      using errcode = 'P0002';
+  end if;
+
+  if p_type = 'keluar' then
+    v_balance := public.treasury_balance(p_account_id);
+
+    if v_balance < p_amount then
+      raise exception 'Saldo % tidak mencukupi: tersedia %, diminta %.',
+        v_account.name, v_balance, p_amount
+        using errcode = '23514';
+    end if;
+  end if;
+
+  insert into public.treasury_transactions (
+    account_id, type, status, amount, description, reference,
+    created_by, decided_by, decided_at
+  )
+  values (
+    p_account_id, p_type, 'disetujui', p_amount, v_description,
+    nullif(btrim(coalesce(p_reference, '')), ''),
+    v_actor, v_actor, now()
+  )
+  returning id into v_id;
+
+  insert into public.activity_logs (actor_id, action, entity, entity_id, before, after)
+  values (
+    v_actor,
+    'treasury.' || p_type::text,
+    'treasury_transactions',
+    v_id,
+    null,
+    jsonb_build_object(
+      'account', v_account.code::text,
+      'type', p_type::text,
+      'amount', p_amount,
+      'balance_after', public.treasury_balance(p_account_id),
+      'description', v_description
+    )
+  );
+
+  return v_id;
+end;
+$$;
+
+revoke all on function public.record_treasury_transaction(
+  uuid, public.treasury_transaction_type, numeric, text, text
+) from public, anon;
+grant execute on function public.record_treasury_transaction(
+  uuid, public.treasury_transaction_type, numeric, text, text
+) to authenticated;
+
+-- ------------------------------------------------------------
+-- request_withdrawal — pengajuan penarikan (menunggu Oyabun)
+-- ------------------------------------------------------------
+create or replace function public.request_withdrawal(
+  p_account_id uuid,
+  p_amount numeric,
+  p_description text
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_description text := btrim(coalesce(p_description, ''));
+  v_account public.treasury_accounts;
+  v_balance numeric(14, 2);
+  v_id uuid;
+begin
+  if v_actor is null or not public.is_active_member() then
+    raise exception 'Hanya anggota aktif yang dapat mengajukan penarikan.'
+      using errcode = '42501';
+  end if;
+
+  if p_amount is null or p_amount <= 0 then
+    raise exception 'Nominal harus lebih dari nol.'
+      using errcode = '22023';
+  end if;
+
+  if char_length(v_description) < 3 then
+    raise exception 'Keperluan penarikan wajib diisi minimal 3 karakter.'
+      using errcode = '22023';
+  end if;
+
+  select * into v_account
+  from public.treasury_accounts
+  where id = p_account_id;
+
+  if not found then
+    raise exception 'Akun saldo tidak ditemukan.'
+      using errcode = 'P0002';
+  end if;
+
+  v_balance := public.treasury_balance(p_account_id);
+
+  if v_balance < p_amount then
+    raise exception 'Saldo % tidak mencukupi: tersedia %, diminta %.',
+      v_account.name, v_balance, p_amount
+      using errcode = '23514';
+  end if;
+
+  insert into public.treasury_transactions (
+    account_id, type, status, amount, description, created_by
+  )
+  values (p_account_id, 'penarikan', 'menunggu', p_amount, v_description, v_actor)
+  returning id into v_id;
+
+  insert into public.activity_logs (actor_id, action, entity, entity_id, before, after)
+  values (
+    v_actor,
+    'treasury.penarikan_request',
+    'treasury_transactions',
+    v_id,
+    null,
+    jsonb_build_object(
+      'account', v_account.code::text,
+      'amount', p_amount,
+      'status', 'menunggu',
+      'description', v_description
+    )
+  );
+
+  return v_id;
+end;
+$$;
+
+revoke all on function public.request_withdrawal(uuid, numeric, text)
+  from public, anon;
+grant execute on function public.request_withdrawal(uuid, numeric, text)
+  to authenticated;
+
+-- ------------------------------------------------------------
+-- decide_withdrawal — hanya Oyabun
+-- ------------------------------------------------------------
+create or replace function public.decide_withdrawal(
+  p_transaction_id uuid,
+  p_approve boolean,
+  p_reason text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_trx public.treasury_transactions;
+  v_account public.treasury_accounts;
+  v_balance numeric(14, 2);
+  v_reason text := btrim(coalesce(p_reason, ''));
+  v_before jsonb;
+  v_after jsonb;
+begin
+  if v_actor is null or not public.is_oyabun() then
+    raise exception 'Hanya Oyabun yang dapat menyetujui atau menolak penarikan.'
+      using errcode = '42501';
+  end if;
+
+  select * into v_trx
+  from public.treasury_transactions
+  where id = p_transaction_id
+  for update;
+
+  if not found then
+    raise exception 'Pengajuan penarikan tidak ditemukan.'
+      using errcode = 'P0002';
+  end if;
+
+  if v_trx.type <> 'penarikan' then
+    raise exception 'Transaksi ini bukan pengajuan penarikan.'
+      using errcode = '22023';
+  end if;
+
+  if v_trx.status <> 'menunggu' then
+    raise exception 'Pengajuan ini sudah diputuskan sebelumnya.'
+      using errcode = '22023';
+  end if;
+
+  select * into v_account
+  from public.treasury_accounts
+  where id = v_trx.account_id;
+
+  v_before := to_jsonb(v_trx);
+
+  if p_approve then
+    v_balance := public.treasury_balance(v_trx.account_id);
+
+    if v_balance < v_trx.amount then
+      raise exception 'Saldo % tidak mencukupi: tersedia %, diminta %.',
+        v_account.name, v_balance, v_trx.amount
+        using errcode = '23514';
+    end if;
+
+    update public.treasury_transactions
+    set status = 'disetujui',
+        decided_by = v_actor,
+        decided_at = now(),
+        rejection_reason = null
+    where id = p_transaction_id;
+  else
+    if char_length(v_reason) < 5 then
+      raise exception 'Alasan penolakan wajib diisi minimal 5 karakter.'
+        using errcode = '22023';
+    end if;
+
+    update public.treasury_transactions
+    set status = 'ditolak',
+        decided_by = v_actor,
+        decided_at = now(),
+        rejection_reason = left(v_reason, 500)
+    where id = p_transaction_id;
+  end if;
+
+  select to_jsonb(t) into v_after
+  from public.treasury_transactions t
+  where t.id = p_transaction_id;
+
+  insert into public.activity_logs (actor_id, action, entity, entity_id, before, after)
+  values (
+    v_actor,
+    case
+      when p_approve then 'treasury.penarikan_approve'
+      else 'treasury.penarikan_reject'
+    end,
+    'treasury_transactions',
+    p_transaction_id,
+    v_before,
+    v_after
+  );
+end;
+$$;
+
+revoke all on function public.decide_withdrawal(uuid, boolean, text)
+  from public, anon;
+grant execute on function public.decide_withdrawal(uuid, boolean, text)
+  to authenticated;
+
+-- ------------------------------------------------------------
+-- cancel_withdrawal — pemilik membatalkan pengajuan
+-- ------------------------------------------------------------
+create or replace function public.cancel_withdrawal(p_transaction_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_trx public.treasury_transactions;
+  v_before jsonb;
+  v_after jsonb;
+begin
+  if v_actor is null then
+    raise exception 'Sesi tidak valid.'
+      using errcode = '42501';
+  end if;
+
+  select * into v_trx
+  from public.treasury_transactions
+  where id = p_transaction_id
+  for update;
+
+  if not found then
+    raise exception 'Pengajuan penarikan tidak ditemukan.'
+      using errcode = 'P0002';
+  end if;
+
+  if v_trx.type <> 'penarikan' then
+    raise exception 'Transaksi ini bukan pengajuan penarikan.'
+      using errcode = '22023';
+  end if;
+
+  if v_trx.created_by <> v_actor and not public.is_oyabun() then
+    raise exception 'Hanya pengaju atau Oyabun yang dapat membatalkan penarikan.'
+      using errcode = '42501';
+  end if;
+
+  if v_trx.status <> 'menunggu' then
+    raise exception 'Hanya pengajuan yang masih menunggu dapat dibatalkan.'
+      using errcode = '22023';
+  end if;
+
+  v_before := to_jsonb(v_trx);
+
+  update public.treasury_transactions
+  set status = 'ditolak',
+      decided_by = v_actor,
+      decided_at = now(),
+      rejection_reason = 'Dibatalkan oleh pengaju.'
+  where id = p_transaction_id;
+
+  select to_jsonb(t) into v_after
+  from public.treasury_transactions t
+  where t.id = p_transaction_id;
+
+  insert into public.activity_logs (actor_id, action, entity, entity_id, before, after)
+  values (
+    v_actor,
+    'treasury.penarikan_cancel',
+    'treasury_transactions',
+    p_transaction_id,
+    v_before,
+    v_after
+  );
+end;
+$$;
+
+revoke all on function public.cancel_withdrawal(uuid) from public, anon;
+grant execute on function public.cancel_withdrawal(uuid) to authenticated;
+
+notify pgrst, 'reload schema';
+-- <<<<<<<<<< 20261210001300_treasury_rpc.sql <<<<<<<<<<

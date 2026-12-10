@@ -969,6 +969,253 @@ const allOrders = await db.query("select count(*)::int as n from public.orders")
 check("Waka melihat seluruh order", (allOrders.rows[0]?.n ?? 0) >= 4);
 await reset();
 
+// ============================================================
+// FASE 4 — Treasury
+// ============================================================
+await reset();
+check(
+  "2 akun saldo tersedia",
+  (await scalar("select count(*)::int from public.treasury_accounts")) === 2
+);
+check(
+  "saldo awal Uang Putih 0",
+  Number(await scalar("select balance from public.treasury_overview where code = 'putih'")) === 0
+);
+
+const putihId = await scalar(
+  "select id from public.treasury_accounts where code = 'putih'"
+);
+const merahId = await scalar(
+  "select id from public.treasury_accounts where code = 'merah'"
+);
+
+await setUser(aniki);
+await expectError(
+  "Aniki tanpa treasury.write tidak bisa mencatat transaksi",
+  () =>
+    db.query(
+      "select public.record_treasury_transaction($1, 'masuk', 1000, 'Coba Aniki', null)",
+      [putihId]
+    ),
+  "tidak memiliki izin"
+);
+await reset();
+
+await setUser(waka);
+await db.query(
+  "select public.record_treasury_transaction($1, 'masuk', 100000, 'Penjualan Disnaker', null)",
+  [putihId]
+);
+await reset();
+check(
+  "pemasukan menambah saldo",
+  Number(await scalar("select balance from public.treasury_overview where code = 'putih'")) === 100000
+);
+check(
+  "pemasukan Uang Putih tidak mengubah Uang Merah",
+  Number(await scalar("select balance from public.treasury_overview where code = 'merah'")) === 0
+);
+check(
+  "pemasukan langsung berstatus disetujui",
+  (await scalar(`
+    select status::text from public.treasury_transactions
+    where account_id = $1 order by created_at desc limit 1
+  `, [putihId])) === "disetujui"
+);
+
+await setUser(waka);
+await expectError(
+  "pengeluaran melebihi saldo ditolak",
+  () =>
+    db.query(
+      "select public.record_treasury_transaction($1, 'keluar', 500000, 'Beli stok besar', null)",
+      [putihId]
+    ),
+  "tidak mencukupi"
+);
+await db.query(
+  "select public.record_treasury_transaction($1, 'keluar', 30000, 'Beli amunisi', null)",
+  [putihId]
+);
+await reset();
+check(
+  "pengeluaran mengurangi saldo",
+  Number(await scalar("select balance from public.treasury_overview where code = 'putih'")) === 70000
+);
+
+// Pengajuan penarikan oleh Aniki
+await setUser(aniki);
+const withdrawalId = await scalar(
+  "select public.request_withdrawal($1, 20000, 'Kebutuhan operasi malam')",
+  [putihId]
+);
+await reset();
+check(
+  "pengajuan penarikan berstatus menunggu",
+  (await scalar(
+    "select status::text from public.treasury_transactions where id = $1",
+    [withdrawalId]
+  )) === "menunggu"
+);
+check(
+  "penarikan menunggu belum mengurangi saldo",
+  Number(await scalar("select balance from public.treasury_overview where code = 'putih'")) === 70000
+);
+
+await setUser(aniki);
+await expectError(
+  "Aniki tidak bisa menyetujui penarikan",
+  () => db.query("select public.decide_withdrawal($1, true, null)", [withdrawalId]),
+  "hanya oyabun"
+);
+await reset();
+
+await setUser(oyabun);
+await expectError(
+  "tolak penarikan tanpa alasan ditolak",
+  () => db.query("select public.decide_withdrawal($1, false, 'no')", [withdrawalId]),
+  "alasan"
+);
+await db.query("select public.decide_withdrawal($1, true, null)", [withdrawalId]);
+await reset();
+check(
+  "persetujuan Oyabun mengurangi saldo tepat sekali",
+  Number(await scalar("select balance from public.treasury_overview where code = 'putih'")) === 50000
+);
+check(
+  "penarikan disetujui tercatat di audit log",
+  (await scalar(
+    "select count(*)::int from public.activity_logs where action = 'treasury.penarikan_approve' and entity_id = $1",
+    [withdrawalId]
+  )) === 1
+);
+
+// Penolakan tidak mengubah saldo
+await setUser(aniki);
+const rejectedWithdrawal = await scalar(
+  "select public.request_withdrawal($1, 10000, 'Beli perlengkapan cadangan')",
+  [putihId]
+);
+await setUser(oyabun);
+await db.query(
+  "select public.decide_withdrawal($1, false, 'Dana dialokasikan untuk setoran wajib.')",
+  [rejectedWithdrawal]
+);
+await reset();
+check(
+  "penolakan penarikan tidak mengubah saldo",
+  Number(await scalar("select balance from public.treasury_overview where code = 'putih'")) === 50000 &&
+    (await scalar(
+      "select status::text from public.treasury_transactions where id = $1",
+      [rejectedWithdrawal]
+    )) === "ditolak"
+);
+
+// Pembatalan oleh pengaju
+await setUser(aniki);
+const cancelTrx = await scalar(
+  "select public.request_withdrawal($1, 5000, 'Uji pembatalan pengajuan')",
+  [putihId]
+);
+await db.query("select public.cancel_withdrawal($1)", [cancelTrx]);
+await reset();
+check(
+  "pengaju dapat membatalkan penarikan",
+  (await scalar(
+    "select status::text from public.treasury_transactions where id = $1",
+    [cancelTrx]
+  )) === "ditolak"
+);
+
+// Setoran menambah saldo akun lain
+await setUser(waka);
+await db.query(
+  "select public.record_treasury_transaction($1, 'setoran', 40000, 'Setoran anggota haram', 'Kaito')",
+  [merahId]
+);
+await reset();
+check(
+  "setoran Uang Merah hanya menambah akun Merah",
+  Number(await scalar("select balance from public.treasury_overview where code = 'merah'")) === 40000 &&
+    Number(await scalar("select balance from public.treasury_overview where code = 'putih'")) === 50000
+);
+
+// Integritas riwayat
+await expectError(
+  "nominal transaksi tidak bisa diubah",
+  () =>
+    db.query(
+      "update public.treasury_transactions set amount = 1 where account_id = $1",
+      [putihId]
+    ),
+  "tidak boleh diubah"
+);
+await expectError(
+  "transaksi keuangan tidak bisa dihapus",
+  () => db.query("delete from public.treasury_transactions"),
+  "tidak dapat dihapus"
+);
+
+// RLS: tanpa treasury.read tidak melihat saldo
+await setUser(stillPending);
+check(
+  "pengguna pending tidak melihat transaksi keuangan",
+  (await scalar("select count(*)::int from public.treasury_transactions")) === 0
+);
+await reset();
+
+// ============================================================
+// Idempotensi bundel migrasi
+// Regresi: seed ulang sempat membuat item duplikat lalu gagal
+// memindahkannya ke kategori baru.
+// ============================================================
+const itemsBeforeRerun = await scalar("select count(*)::int from public.items");
+const categoriesBeforeRerun = await scalar(
+  "select count(*)::int from public.categories"
+);
+
+for (const file of files) {
+  await db.exec(fs.readFileSync(path.join(migrationDir, file), "utf8"));
+}
+
+check(
+  "migrasi dapat dijalankan ulang tanpa menambah barang",
+  (await scalar("select count(*)::int from public.items")) === itemsBeforeRerun
+);
+check(
+  "migrasi dapat dijalankan ulang tanpa menambah kategori",
+  (await scalar("select count(*)::int from public.categories")) ===
+    categoriesBeforeRerun
+);
+check(
+  "tidak ada nama barang duplikat",
+  (await scalar(`
+    select count(*)::int from (
+      select lower(btrim(name))
+      from public.items
+      group by 1
+      having count(*) > 1
+    ) dup
+  `)) === 0
+);
+check(
+  "kategori Hasil Jewelry tidak kembali",
+  (await scalar(
+    "select count(*)::int from public.categories where lower(btrim(name)) = 'hasil jewelry'"
+  )) === 0
+);
+check(
+  "Rolex tetap satu dan berada di Barang Haram",
+  (await scalar(
+    "select count(*)::int from public.items where lower(btrim(name)) = 'rolex'"
+  )) === 1 &&
+    (await scalar(`
+      select c.name
+      from public.items i join public.categories c on c.id = i.category_id
+      where lower(btrim(i.name)) = 'rolex'
+    `)) === "Barang Haram"
+);
+
 // ------------------------------------------------------------
 // Hapus akun tetap mempertahankan audit log (tanpa FK actor_id)
 // ------------------------------------------------------------
