@@ -76,8 +76,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: "depositReview",
         permission: "deposits.review",
       },
-      { href: "/payroll", label: "Pendapatan", icon: "payroll" },
-    ],
+      { href: "/payroll", label: "Pendapatan", icon: "payroll" },    ],
   },
   {
     label: "Keuangan",

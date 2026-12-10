@@ -213,3 +213,50 @@ export const transactionIdSchema = z.object({
 
 export type TreasuryTransactionInput = z.infer<typeof treasuryTransactionSchema>;
 export type WithdrawalInput = z.infer<typeof withdrawalSchema>;
+
+// ------------------------------------------------------------
+// Fase 5 — Setoran Wajib & Payroll
+// ------------------------------------------------------------
+export const depositRuleSchema = z.object({
+  item_id: z.string().uuid("Barang tidak valid."),
+  target_quantity: z.coerce
+    .number()
+    .int("Target harus bilangan bulat.")
+    .min(1, "Target minimal 1.")
+    .max(9999, "Target terlalu besar."),
+  period: z.enum(["harian", "mingguan"]),
+  is_active: z.boolean().default(true),
+  note: z.string().trim().max(300).optional(),
+});
+
+export const submitDepositSchema = z.object({
+  item_id: z.string().uuid("Barang tidak valid."),
+  quantity: z.coerce
+    .number()
+    .int("Jumlah harus bilangan bulat.")
+    .min(1, "Jumlah minimal 1.")
+    .max(9999, "Jumlah terlalu besar."),
+  note: z.string().trim().max(300).optional(),
+});
+
+export const verifyDepositSchema = z.object({
+  deposit_id: z.string().uuid("Setoran tidak valid."),
+  approve: z.boolean(),
+  reason: z.string().trim().max(500).optional(),
+});
+
+export const depositIdSchema = z.object({
+  deposit_id: z.string().uuid("Setoran tidak valid."),
+});
+
+export const ruleIdSchema = z.object({
+  rule_id: z.string().uuid("Aturan tidak valid."),
+});
+
+export const payPayrollSchema = z.object({
+  user_id: z.string().uuid("Anggota tidak valid."),
+  note: z.string().trim().max(300).optional(),
+});
+
+export type DepositRuleInput = z.infer<typeof depositRuleSchema>;
+export type SubmitDepositInput = z.infer<typeof submitDepositSchema>;

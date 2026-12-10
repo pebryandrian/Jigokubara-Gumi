@@ -7,7 +7,7 @@
 | `npm run lint` | Lulus, 0 error |
 | `npm run typecheck` | Lulus |
 | `npm run build` | Lulus, 30 rute + middleware |
-| `npm run test:db` | **141 pemeriksaan lulus**, 0 gagal (offline, PGlite) |
+| `npm run test:db` | **185 pemeriksaan lulus**, 0 gagal (offline, PGlite) |
 | `npm run check:supabase` | **Semua lulus** terhadap proyek Supabase nyata |
 | `npm run check:security` | **11/11 lulus** terhadap proyek Supabase nyata |
 | Uji browser (desktop + mobile) | Lulus, 0 console error |
@@ -22,7 +22,7 @@ Akun uji yang dipakai tercatat di [`TEST_ACCOUNTS.md`](TEST_ACCOUNTS.md).
 | `npm run lint` | Lulus, 0 error |
 | `npm run typecheck` (`tsc --noEmit`) | Lulus |
 | `npm run build` | Lulus, 30 rute + middleware |
-| `npm run test:db` | **141 pemeriksaan lulus**, 0 gagal |
+| `npm run test:db` | **185 pemeriksaan lulus**, 0 gagal |
 
 `npm run test:db` menjalankan PostgreSQL via **PGlite** dengan mock skema `auth`
 Supabase, lalu mengeksekusi seluruh migrasi, seed, bootstrap, dan skenario
@@ -95,6 +95,25 @@ keamanan. Cakupannya:
 - Pengaju dapat membatalkan pengajuannya sendiri.
 - Nominal transaksi tidak bisa diubah; transaksi tidak bisa dihapus.
 - Pengguna pending tidak melihat transaksi keuangan.
+
+### Fase 5 — Setoran Wajib & Payroll
+
+- Aniki ditolak mengatur aturan setoran (butuh `deposits.rules`).
+- Aturan setoran dibuat dan menulis audit log.
+- Setoran baru berstatus `menunggu`, stok dan pendapatan **belum** berubah.
+- Nilai setoran = jumlah × harga setor (snapshot).
+- Anggota tidak dapat memverifikasi setorannya sendiri.
+- Verifikasi menambah stok fisik dan pendapatan anggota.
+- Pergerakan stok `setoran` tercatat dengan `reference_id = deposit_id`.
+- Penolakan setoran tidak mengubah stok maupun pendapatan.
+- Pemegang `payroll.pay` tidak dapat membayar pendapatannya sendiri.
+- Aniki ditolak membayar payroll.
+- Payroll mencatat total, jumlah setoran, pelaku, dan mengunci setorannya.
+- Setoran yang sudah dibayar tidak dapat dibayar ulang.
+- Jumlah setoran tidak bisa diubah; setoran tidak bisa dihapus.
+- Barang tanpa harga setor tidak dapat disetor.
+- Anggota hanya melihat setoran dan baris pendapatannya sendiri.
+- Waka melihat rekap pendapatan seluruh anggota.
 
 > Catatan: PGlite memvalidasi perilaku PostgreSQL, bukan Auth/PostgREST Supabase
 > sungguhan. Karena itu ada dua skrip tambahan yang berjalan terhadap proyek

@@ -548,6 +548,18 @@ check(
   `)) === 3
 );
 check(
+  "harga setor awal terisi dari harga jual",
+  (await scalar(
+    "select count(*)::int from public.items where sell_price is not null and deposit_price is null"
+  )) === 0
+);
+check(
+  "barang tanpa harga jual tetap tanpa harga setor",
+  (await scalar(
+    "select deposit_price from public.items where name = 'Rolex'"
+  )) === null
+);
+check(
   "harga Bulu Ayam 15.000",
   Number(
     await scalar("select sell_price from public.items where name = 'Bulu Ayam'")
@@ -1170,10 +1182,250 @@ check(
 await reset();
 
 // ============================================================
+// FASE 5 — Setoran Wajib & Payroll
+// ============================================================
+await reset();
+await db.query(
+  "update public.items set deposit_price = 2000 where name = 'Bulu Ayam'"
+);
+const buluId = await scalar("select id from public.items where name = 'Bulu Ayam'");
+
+// Aniki tidak boleh mengatur aturan setoran
+await setUser(aniki);
+await expectError(
+  "Aniki ditolak mengatur aturan setoran",
+  () =>
+    db.query(
+      "select public.save_deposit_rule($1, 20, 'mingguan', true, null)",
+      [buluId]
+    ),
+  "izin"
+);
+await reset();
+
+// Waka menetapkan aturan
+await setUser(waka);
+const ruleId = await scalar(
+  "select public.save_deposit_rule($1, 20, 'mingguan', true, 'Setoran mingguan wajib')",
+  [buluId]
+);
+await reset();
+check("aturan setoran dibuat", typeof ruleId === "string");
+check(
+  "aturan setoran menulis audit log",
+  (await scalar(
+    "select count(*)::int from public.activity_logs where action = 'deposit_rule.create'"
+  )) === 1
+);
+
+// Anggota mengirim setoran
+const stockBeforeDeposit = await scalar(
+  "select physical_stock from public.item_stock where id = $1",
+  [buluId]
+);
+await setUser(aniki);
+const depositId = await scalar(
+  "select public.submit_deposit($1, 15, 'Sudah diserahkan ke brankas')",
+  [buluId]
+);
+await reset();
+check("setoran berhasil dikirim", typeof depositId === "string");
+check(
+  "setoran berstatus menunggu",
+  (await scalar(
+    "select status::text from public.deposits where id = $1",
+    [depositId]
+  )) === "menunggu"
+);
+check(
+  "nilai setoran = 15 x 2.000",
+  Number(await scalar("select value from public.deposits where id = $1", [depositId])) === 30000
+);
+check(
+  "setoran belum menambah stok",
+  (await scalar("select physical_stock from public.item_stock where id = $1", [buluId])) ===
+    stockBeforeDeposit
+);
+check(
+  "setoran belum menambah pendapatan",
+  Number(await scalar("select public.unpaid_earnings($1)", [aniki])) === 0
+);
+
+// Tidak boleh verifikasi sendiri
+await expectError(
+  "anggota tidak bisa verifikasi setoran sendiri",
+  () => db.query("select public.verify_deposit($1, true, null)", [depositId]),
+  "izin"
+);
+
+// Waka memverifikasi
+await setUser(waka);
+await db.query("select public.verify_deposit($1, true, null)", [depositId]);
+await reset();
+check(
+  "verifikasi menambah stok",
+  (await scalar("select physical_stock from public.item_stock where id = $1", [buluId])) ===
+    stockBeforeDeposit + 15
+);
+check(
+  "verifikasi menambah pendapatan",
+  Number(await scalar("select public.unpaid_earnings($1)", [aniki])) === 30000
+);
+check(
+  "pergerakan stok setoran tercatat",
+  (await scalar(
+    "select count(*)::int from public.stock_movements where movement_type = 'setoran' and reference_id = $1",
+    [depositId]
+  )) === 1
+);
+
+// Setoran ditolak tidak menambah stok/pendapatan
+const stockAfterVerify = stockBeforeDeposit + 15;
+await setUser(aniki);
+const rejectId = await scalar(
+  "select public.submit_deposit($1, 5, 'Setoran kedua')",
+  [buluId]
+);
+await setUser(waka);
+await expectError(
+  "tolak setoran tanpa alasan ditolak",
+  () => db.query("select public.verify_deposit($1, false, 'no')", [rejectId]),
+  "alasan"
+);
+await db.query(
+  "select public.verify_deposit($1, false, 'Barang tidak ditemukan di brankas.')",
+  [rejectId]
+);
+await reset();
+check(
+  "setoran ditolak tidak mengubah stok",
+  (await scalar("select physical_stock from public.item_stock where id = $1", [buluId])) ===
+    stockAfterVerify
+);
+check(
+  "setoran ditolak tidak menambah pendapatan",
+  Number(await scalar("select public.unpaid_earnings($1)", [aniki])) === 30000
+);
+
+// Waka tidak bisa membayar pendapatan sendiri
+await setUser(waka);
+await expectError(
+  "tidak bisa membayar pendapatan sendiri",
+  () => db.query("select public.pay_payroll($1, null, null)", [waka]),
+  "sendiri"
+);
+await reset();
+
+// Aniki tidak boleh membayar payroll
+await setUser(aniki);
+await expectError(
+  "Aniki ditolak membayar payroll",
+  () => db.query("select public.pay_payroll($1, null, null)", [aniki]),
+  "izin"
+);
+await reset();
+
+// Oyabun membayar pendapatan Aniki
+await setUser(oyabun);
+const payrollId = await scalar(
+  "select public.pay_payroll($1, 'Dibayar tunai di markas', null)",
+  [aniki]
+);
+await reset();
+check("payroll dibuat", typeof payrollId === "string");
+check(
+  "total payroll 30.000 untuk 1 setoran",
+  Number(await scalar("select total_amount from public.payrolls where id = $1", [payrollId])) === 30000 &&
+    (await scalar("select deposit_count from public.payrolls where id = $1", [payrollId])) === 1
+);
+check(
+  "setoran terkunci ke payroll",
+  (await scalar("select payroll_id from public.deposits where id = $1", [depositId])) === payrollId
+);
+check(
+  "pendapatan belum dibayar menjadi nol",
+  Number(await scalar("select public.unpaid_earnings($1)", [aniki])) === 0
+);
+check(
+  "payroll menulis audit log",
+  (await scalar(
+    "select count(*)::int from public.activity_logs where action = 'payroll.pay' and entity_id = $1",
+    [payrollId]
+  )) === 1
+);
+await expectError(
+  "setoran yang sudah dibayar tidak bisa dibayar ulang",
+  async () => {
+    await setUser(oyabun);
+    await db.query("select public.pay_payroll($1, null, null)", [aniki]);
+  },
+  "belum dibayar"
+);
+await reset();
+
+// Integritas setoran
+await expectError(
+  "jumlah setoran tidak bisa diubah",
+  () =>
+    db.query(
+      "update public.deposits set quantity = 1 where id = $1",
+      [depositId]
+    ),
+  "tidak boleh diubah"
+);
+await expectError(
+  "setoran tidak bisa dihapus",
+  () => db.query("delete from public.deposits"),
+  "tidak dapat dihapus"
+);
+
+// Barang tanpa harga setor tidak bisa disetor
+await reset();
+await db.query(
+  "update public.items set deposit_price = null where name = 'Karet'"
+);
+const karetId = await scalar("select id from public.items where name = 'Karet'");
+await setUser(waka);
+await db.query(
+  "select public.save_deposit_rule($1, 10, 'harian', true, null)",
+  [karetId]
+);
+await setUser(aniki);
+await expectError(
+  "barang tanpa harga setor tidak bisa disetor",
+  () => db.query("select public.submit_deposit($1, 3, null)", [karetId]),
+  "harga setor"
+);
+await reset();
+
+// RLS setoran
+await setUser(aniki);
+check(
+  "anggota hanya melihat setoran sendiri",
+  (await scalar(
+    "select count(*)::int from public.deposits where user_id <> $1",
+    [aniki]
+  )) === 0
+);
+check(
+  "anggota hanya melihat baris pendapatannya sendiri",
+  (await scalar("select count(*)::int from public.earnings_overview")) === 1 &&
+    (await scalar("select user_id from public.earnings_overview")) === aniki
+);
+await reset();
+
+await setUser(waka);
+check(
+  "Waka melihat rekap pendapatan semua anggota",
+  (await scalar("select count(*)::int from public.earnings_overview")) >= 3
+);
+await reset();
+
+// ------------------------------------------------------------
 // Idempotensi bundel migrasi
 // Regresi: seed ulang sempat membuat item duplikat lalu gagal
 // memindahkannya ke kategori baru.
-// ============================================================
+// ------------------------------------------------------------
 const itemsBeforeRerun = await scalar("select count(*)::int from public.items");
 const categoriesBeforeRerun = await scalar(
   "select count(*)::int from public.categories"

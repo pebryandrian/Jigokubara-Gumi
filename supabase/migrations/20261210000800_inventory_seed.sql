@@ -176,4 +176,14 @@ where not exists (
   where lower(btrim(i.name)) = lower(btrim(d.name))
 );
 
+-- ------------------------------------------------------------
+-- Harga setor awal = harga jual, agar modul setoran langsung bisa
+-- dipakai. Waka dapat mengubahnya lewat Kelola Barang.
+-- Hanya mengisi yang masih kosong, jadi perubahan manual tidak tertimpa.
+-- ------------------------------------------------------------
+update public.items
+set deposit_price = sell_price
+where deposit_price is null
+  and sell_price is not null;
+
 notify pgrst, 'reload schema';

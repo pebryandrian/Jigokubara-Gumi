@@ -1,0 +1,456 @@
+import "server-only";
+
+import { createClient } from "@/lib/supabase/server";
+import type {
+  Deposit,
+  DepositPeriod,
+  DepositProgress,
+  DepositRule,
+  DepositStatus,
+  EarningsRow,
+  ItemUnit,
+  Payroll,
+} from "@/types";
+
+function toNumber(value: unknown): number {
+  const parsed = Number(value ?? 0);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function periodBounds(period: DepositPeriod, reference = new Date()) {
+  // Jakarta = UTC+7, tanpa DST.
+  const jakarta = new Date(reference.getTime() + 7 * 60 * 60 * 1000);
+  const dateOnly = new Date(
+    Date.UTC(jakarta.getUTCFullYear(), jakarta.getUTCMonth(), jakarta.getUTCDate())
+  );
+
+  const toIso = (date: Date) => date.toISOString().slice(0, 10);
+
+  if (period === "harian") {
+    const iso = toIso(dateOnly);
+    return { start: iso, end: iso };
+  }
+
+  const dayOfWeek = dateOnly.getUTCDay() === 0 ? 7 : dateOnly.getUTCDay();
+  const start = new Date(dateOnly);
+  start.setUTCDate(start.getUTCDate() - (dayOfWeek - 1));
+  const end = new Date(start);
+  end.setUTCDate(end.getUTCDate() + 6);
+
+  return { start: toIso(start), end: toIso(end) };
+}
+
+export async function listDepositRules(options?: {
+  includeInactive?: boolean;
+}): Promise<{ items: DepositRule[]; error?: string }> {
+  const supabase = await createClient();
+
+  let query = supabase
+    .from("deposit_rules")
+    .select(
+      "id, item_id, target_quantity, period, is_active, note, created_at, updated_at"
+    )
+    .order("created_at", { ascending: true });
+
+  if (!options?.includeInactive) {
+    query = query.eq("is_active", true);
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
+    return { items: [], error: "Aturan setoran tidak dapat dimuat." };
+  }
+
+  const rows = (data ?? []) as DepositRule[];
+  const itemIds = rows.map((row) => row.item_id);
+
+  let itemMap = new Map<
+    string,
+    { name: string; unit: ItemUnit; deposit_price: number | null }
+  >();
+
+  if (itemIds.length > 0) {
+    const { data: items } = await supabase
+      .from("items")
+      .select("id, name, unit, deposit_price")
+      .in("id", itemIds);
+
+    itemMap = new Map(
+      (
+        (items ?? []) as {
+          id: string;
+          name: string;
+          unit: ItemUnit;
+          deposit_price: number | null;
+        }[]
+      ).map((item) => [
+        item.id,
+        {
+          name: item.name,
+          unit: item.unit,
+          deposit_price:
+            item.deposit_price === null ? null : Number(item.deposit_price),
+        },
+      ])
+    );
+  }
+
+  return {
+    items: rows.map((row) => ({
+      ...row,
+      item_name: itemMap.get(row.item_id)?.name ?? null,
+      unit: itemMap.get(row.item_id)?.unit ?? null,
+      deposit_price: itemMap.get(row.item_id)?.deposit_price ?? null,
+    })),
+  };
+}
+
+async function attachDepositItems(
+  rows: Deposit[],
+  supabase: Awaited<ReturnType<typeof createClient>>
+): Promise<Deposit[]> {
+  if (rows.length === 0) return rows;
+
+  const itemIds = [...new Set(rows.map((row) => row.item_id))];
+  const { data } = await supabase
+    .from("items")
+    .select("id, name, unit")
+    .in("id", itemIds);
+
+  const itemMap = new Map(
+    ((data ?? []) as { id: string; name: string; unit: ItemUnit }[]).map(
+      (item) => [item.id, item]
+    )
+  );
+
+  return rows.map((row) => ({
+    ...row,
+    item_name: itemMap.get(row.item_id)?.name ?? null,
+    unit: itemMap.get(row.item_id)?.unit ?? null,
+  }));
+}
+
+const DEPOSIT_COLUMNS =
+  "id, user_id, item_id, rule_id, quantity, unit_price, value, status, period_start, period_end, note, verified_by, verified_at, rejection_reason, payroll_id, created_at";
+
+function normalizeDeposit(row: Record<string, unknown>): Deposit {
+  return {
+    ...(row as unknown as Deposit),
+    unit_price: toNumber(row.unit_price),
+    value: toNumber(row.value),
+    quantity: Number(row.quantity ?? 0),
+  };
+}
+
+export async function listMyDeposits(options?: {
+  status?: DepositStatus | "all";
+  limit?: number;
+}): Promise<{ items: Deposit[]; error?: string }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { items: [], error: "Sesi tidak valid." };
+
+  let query = supabase
+    .from("deposits")
+    .select(DEPOSIT_COLUMNS)
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(options?.limit ?? 40);
+
+  if (options?.status && options.status !== "all") {
+    query = query.eq("status", options.status);
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
+    return { items: [], error: "Riwayat setoran tidak dapat dimuat." };
+  }
+
+  const rows = ((data ?? []) as Record<string, unknown>[]).map(normalizeDeposit);
+  return { items: await attachDepositItems(rows, supabase) };
+}
+
+export async function getMyDepositProgress(): Promise<{
+  progress: DepositProgress[];
+  error?: string;
+}> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { progress: [], error: "Sesi tidak valid." };
+
+  const rules = await listDepositRules();
+  if (rules.error) return { progress: [], error: rules.error };
+  if (rules.items.length === 0) return { progress: [] };
+
+  const today = new Date().toISOString().slice(0, 10);
+  const oldest = rules.items
+    .map((rule) => periodBounds(rule.period).start)
+    .sort()[0];
+
+  const { data, error } = await supabase
+    .from("deposits")
+    .select("item_id, quantity, status, period_start")
+    .eq("user_id", user.id)
+    .gte("period_start", oldest)
+    .neq("status", "ditolak");
+
+  if (error) {
+    return { progress: [], error: "Progres setoran tidak dapat dimuat." };
+  }
+
+  const rows = (data ?? []) as {
+    item_id: string;
+    quantity: number;
+    status: DepositStatus;
+    period_start: string;
+  }[];
+
+  const progress: DepositProgress[] = rules.items.map((rule) => {
+    const bounds = periodBounds(rule.period);
+    const current = rows.filter(
+      (row) => row.item_id === rule.item_id && row.period_start === bounds.start
+    );
+    const verified = current
+      .filter((row) => row.status === "diverifikasi")
+      .reduce((sum, row) => sum + row.quantity, 0);
+    const pending = current
+      .filter((row) => row.status === "menunggu")
+      .reduce((sum, row) => sum + row.quantity, 0);
+
+    const ended = bounds.end < today;
+    let status: DepositProgress["status"];
+
+    if (verified >= rule.target_quantity) status = "terpenuhi";
+    else if (ended) status = "terlambat";
+    else if (verified + pending > 0) status = "kurang";
+    else status = "belum";
+
+    return {
+      rule_id: rule.id,
+      item_id: rule.item_id,
+      item_name: rule.item_name ?? "Barang",
+      unit: rule.unit ?? "pcs",
+      target_quantity: rule.target_quantity,
+      period: rule.period,
+      period_start: bounds.start,
+      period_end: bounds.end,
+      verified_quantity: verified,
+      pending_quantity: pending,
+      deposit_price: rule.deposit_price ?? null,
+      status,
+    };
+  });
+
+  return { progress };
+}
+
+export async function listDepositsForReview(options: {
+  status?: DepositStatus | "all";
+  page?: number;
+  perPage?: number;
+}): Promise<{
+  items: Deposit[];
+  total: number;
+  page: number;
+  perPage: number;
+  totalPages: number;
+  error?: string;
+}> {
+  const supabase = await createClient();
+  const page = Math.max(1, options.page ?? 1);
+  const perPage = options.perPage ?? 15;
+  const from = (page - 1) * perPage;
+
+  let query = supabase
+    .from("deposits")
+    .select(DEPOSIT_COLUMNS, { count: "exact" });
+
+  if (options.status && options.status !== "all") {
+    query = query.eq("status", options.status);
+  }
+
+  const { data, count, error } = await query
+    .order("created_at", { ascending: options.status === "menunggu" })
+    .range(from, from + perPage - 1);
+
+  if (error) {
+    return {
+      items: [],
+      total: 0,
+      page,
+      perPage,
+      totalPages: 1,
+      error: "Daftar setoran tidak dapat dimuat.",
+    };
+  }
+
+  let rows = ((data ?? []) as Record<string, unknown>[]).map(normalizeDeposit);
+  rows = await attachDepositItems(rows, supabase);
+
+  const userIds = [...new Set(rows.map((row) => row.user_id))];
+  let memberMap = new Map<
+    string,
+    { ic_name: string; username: string; rank_name: string | null }
+  >();
+
+  if (userIds.length > 0) {
+    const { data: members } = await supabase
+      .from("active_member_directory")
+      .select("id, ic_name, username, rank_name")
+      .in("id", userIds);
+
+    memberMap = new Map(
+      (
+        (members ?? []) as {
+          id: string;
+          ic_name: string;
+          username: string;
+          rank_name: string | null;
+        }[]
+      ).map((member) => [
+        member.id,
+        {
+          ic_name: member.ic_name,
+          username: member.username,
+          rank_name: member.rank_name,
+        },
+      ])
+    );
+  }
+
+  return {
+    items: rows.map((row) => ({
+      ...row,
+      requester: memberMap.get(row.user_id) ?? null,
+    })),
+    total: count ?? 0,
+    page,
+    perPage,
+    totalPages: Math.max(1, Math.ceil((count ?? 0) / perPage)),
+  };
+}
+
+export async function countDepositsByStatus(
+  status: DepositStatus
+): Promise<number> {
+  const supabase = await createClient();
+  const { count } = await supabase
+    .from("deposits")
+    .select("id", { count: "exact", head: true })
+    .eq("status", status);
+
+  return count ?? 0;
+}
+
+export async function listEarnings(): Promise<{
+  rows: EarningsRow[];
+  error?: string;
+}> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("earnings_overview")
+    .select(
+      "user_id, ic_name, username, unpaid_amount, unpaid_count, paid_amount, pending_count"
+    )
+    .order("unpaid_amount", { ascending: false })
+    .order("ic_name", { ascending: true });
+
+  if (error) {
+    return { rows: [], error: "Rekap pendapatan tidak dapat dimuat." };
+  }
+
+  return {
+    rows: ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+      ...(row as unknown as EarningsRow),
+      unpaid_amount: toNumber(row.unpaid_amount),
+      paid_amount: toNumber(row.paid_amount),
+      unpaid_count: Number(row.unpaid_count ?? 0),
+      pending_count: Number(row.pending_count ?? 0),
+    })),
+  };
+}
+
+export async function getMyEarnings() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { unpaid: 0, paid: 0, pending: 0 };
+
+  const { data } = await supabase
+    .from("earnings_overview")
+    .select("unpaid_amount, paid_amount, pending_count")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  return {
+    unpaid: toNumber(data?.unpaid_amount),
+    paid: toNumber(data?.paid_amount),
+    pending: Number(data?.pending_count ?? 0),
+  };
+}
+
+export async function listPayrolls(options?: {
+  userId?: string;
+  limit?: number;
+}): Promise<{ items: Payroll[]; error?: string }> {
+  const supabase = await createClient();
+
+  let query = supabase
+    .from("payrolls")
+    .select("id, user_id, total_amount, deposit_count, paid_by, note, created_at")
+    .order("created_at", { ascending: false })
+    .limit(options?.limit ?? 30);
+
+  if (options?.userId) {
+    query = query.eq("user_id", options.userId);
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
+    return { items: [], error: "Riwayat pembayaran tidak dapat dimuat." };
+  }
+
+  const rows = ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+    ...(row as unknown as Payroll),
+    total_amount: toNumber(row.total_amount),
+    deposit_count: Number(row.deposit_count ?? 0),
+  }));
+
+  const ids = [...new Set(rows.flatMap((row) => [row.user_id, row.paid_by]))].filter(
+    Boolean
+  ) as string[];
+
+  let nameMap = new Map<string, { ic_name: string; username: string }>();
+  if (ids.length > 0) {
+    const { data: members } = await supabase
+      .from("active_member_directory")
+      .select("id, ic_name, username")
+      .in("id", ids);
+
+    nameMap = new Map(
+      ((members ?? []) as { id: string; ic_name: string; username: string }[]).map(
+        (member) => [member.id, { ic_name: member.ic_name, username: member.username }]
+      )
+    );
+  }
+
+  return {
+    items: rows.map((row) => ({
+      ...row,
+      member_name: nameMap.get(row.user_id)?.ic_name ?? null,
+      member_username: nameMap.get(row.user_id)?.username ?? null,
+      payer_name: row.paid_by ? nameMap.get(row.paid_by)?.ic_name ?? null : null,
+    })),
+  };
+}

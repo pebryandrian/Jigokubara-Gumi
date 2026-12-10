@@ -17,6 +17,20 @@ export const ACTIVITY_ACTION_LABELS: Record<string, string> = {
   "order.reject": "Penolakan order",
   "order.complete": "Order selesai",
   "order.cancel": "Pembatalan order",
+  "treasury.masuk": "Pemasukan brankas",
+  "treasury.keluar": "Pengeluaran brankas",
+  "treasury.setoran": "Setoran uang",
+  "treasury.penarikan_request": "Pengajuan penarikan",
+  "treasury.penarikan_approve": "Penarikan disetujui",
+  "treasury.penarikan_reject": "Penarikan ditolak",
+  "treasury.penarikan_cancel": "Penarikan dibatalkan",
+  "deposit_rule.create": "Aturan setoran baru",
+  "deposit_rule.update": "Perubahan aturan setoran",
+  "deposit_rule.delete": "Aturan setoran dihapus",
+  "deposit.submit": "Setoran dikirim",
+  "deposit.verify": "Setoran diverifikasi",
+  "deposit.reject": "Setoran ditolak",
+  "payroll.pay": "Pembayaran pendapatan",
 };
 
 export function getActivityActionLabel(action: string) {

@@ -4,12 +4,11 @@ Sistem administrasi organisasi roleplay **Jigokubara-Gumi** untuk server
 **FiveM Kotakita**. Aplikasi ini adalah buku catatan resmi yang dapat diaudit;
 seluruh transaksi dan serah terima tetap dilakukan manual di dalam game.
 
-**Status: Fase 4 — Treasury.** Autentikasi, pendaftaran pending, jabatan &
-permission, kerangka layout, manajemen anggota, audit log, **katalog brankas,
-stok, riwayat stok**, **order dengan reservasi stok dan persetujuan Waka**, serta
-**brankas uang dua saldo dengan penarikan berpersetujuan Oyabun** sudah
-berfungsi. Modul setoran wajib dan payroll masih berupa halaman placeholder
-bertema dan belum menyimpan data.
+**Status: Fase 5 — Setoran Wajib & Payroll.** Autentikasi, pendaftaran pending,
+jabatan & permission, kerangka layout, manajemen anggota, audit log, **katalog
+brankas, stok, riwayat stok**, **order dengan reservasi stok**, **brankas uang
+dua saldo**, serta **setoran wajib dan pendapatan anggota** sudah berfungsi.
+Modul arsip dan pengumuman masih berupa halaman placeholder bertema.
 
 ---
 
@@ -35,7 +34,7 @@ jigokubara-gumi/
 ├── src/middleware.ts                # refresh sesi + proteksi rute (Next 16 masih mendukung)
 ├── public/images/                   # logo & pola seigaiha/asanoha
 ├── supabase/
-│   ├── migrations/                  # 13 migrasi berurutan
+│   ├── migrations/                  # 15 migrasi berurutan
 │   ├── apply_all.sql                # gabungan migrasi untuk SQL Editor
 │   ├── seed.sql                     # seed idempoten (opsional, migrasi sudah seed)
 │   └── bootstrap_oyabun.sql         # jalankan manual untuk Oyabun pertama
@@ -250,8 +249,10 @@ khusus (cukup status aktif).
 | Catat pemasukan/pengeluaran/setoran | Ya | Ya | Tidak |
 | Ajukan penarikan | Ya | Ya | Ya |
 | Setujui/tolak penarikan | Ya | Tidak | Tidak |
-| Tinjau setoran | Ya | Ya (bukan milik sendiri, fase 5) | Tidak |
-| Bayar pendapatan | Ya | Ya | Tidak |
+| Atur aturan setoran wajib | Ya | Ya | Tidak |
+| Lapor setoran | Ya | Ya | Ya |
+| Verifikasi setoran | Ya | Ya (bukan milik sendiri) | Tidak |
+| Bayar pendapatan | Ya | Ya (bukan milik sendiri) | Tidak |
 | Lihat audit log | Ya | Tidak | Tidak |
 | Ubah pengaturan | Ya | Tidak | Tidak |
 
@@ -348,6 +349,33 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
 - Dashboard: kartu Uang Putih/Uang Merah kini menampilkan saldo nyata dan row
   "Penarikan menunggu" berisi angka asli.
 
+## 7e. Fitur Fase 5 — Setoran Wajib & Payroll
+
+- `/deposits` (semua anggota aktif):
+  - Kartu ringkasan: pendapatan belum dibayar, sudah dibayar, dan jumlah setoran
+    menunggu verifikasi.
+  - **Progres periode berjalan** per barang wajib: target, terverifikasi,
+    menunggu, persentase, tenggat, dan status (`Terpenuhi`, `Kurang`, `Belum
+    mulai`, `Terlambat`).
+  - Tombol **Lapor** membuka dialog berisi harga setor dan nilai setoran.
+  - Riwayat setoran pribadi beserta alasan penolakan.
+  - Waka/Oyabun dapat menambah dan mengubah aturan setoran lewat tombol **Atur**.
+- `/deposits/review` (izin `deposits.review`):
+  - Tab **Menunggu**, **Diverifikasi**, dan **Semua** dengan paginasi.
+  - **Verifikasi** menambah stok brankas (`stock_movements` tipe `setoran`) dan
+    menambah pendapatan anggota dalam satu transaksi.
+  - **Tolak** mewajibkan alasan dan tidak mengubah stok maupun pendapatan.
+  - Setoran milik sendiri ditandai dan tombolnya dinonaktifkan.
+- `/payroll`:
+  - Anggota melihat pendapatan belum dibayar, sudah dibayar, dan setoran yang
+    masih menunggu verifikasi.
+  - Pemegang `payroll.pay` melihat **rekap semua anggota** dengan tombol
+    **Bayar** yang menandai seluruh setoran terverifikasi sebagai dibayar dan
+    mengunci setorannya.
+  - Riwayat pembayaran dengan pelaku, waktu, dan catatan.
+- Dashboard: row "Setoran menunggu" (pengelola) atau "Pendapatan saya"
+  (anggota) berisi angka nyata.
+
 ---
 
 ## 8. Database
@@ -367,6 +395,9 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
 - `order_items` — rincian barang per order dengan snapshot nama, satuan, harga
 - `treasury_accounts` — dua akun saldo: `putih` dan `merah`
 - `treasury_transactions` — buku besar pemasukan, pengeluaran, setoran, penarikan
+- `deposit_rules` — barang wajib setor, target, dan periode
+- `deposits` — laporan setoran anggota dengan snapshot harga setor
+- `payrolls` — pembayaran pendapatan anggota
 
 View `active_member_directory` menyediakan daftar anggota aktif **tanpa kolom
 sensitif** (`rejection_reason`, `approved_by`, `approved_at`).
@@ -379,6 +410,10 @@ View `treasury_overview` menghitung `balance`, `total_masuk`, `total_keluar`,
 dan `pending_count` per akun. Saldo **tidak** disimpan di kolom; selalu dihitung
 dari transaksi berstatus `disetujui`.
 
+View `earnings_overview` merangkum pendapatan per anggota. View berjalan sebagai
+owner dan membatasi baris: pemegang `payroll.pay` melihat semua anggota, anggota
+lain hanya barisnya sendiri.
+
 ### Fungsi helper
 
 `is_active_member()`, `is_oyabun()`, `has_permission(code)` — semuanya
@@ -389,9 +424,10 @@ dari transaksi berstatus `disetujui`.
 `approve_member`, `reject_member`, `change_member_rank`, `set_member_status`,
 `save_category`, `save_item`, `record_stock_movement`, `create_order`,
 `decide_order`, `complete_order`, `cancel_order`, `record_treasury_transaction`,
-`request_withdrawal`, `decide_withdrawal`, `cancel_withdrawal`. Setiap RPC
-memeriksa izin, mengunci baris target bila perlu, dan menulis `activity_logs`
-dalam transaksi yang sama.
+`request_withdrawal`, `decide_withdrawal`, `cancel_withdrawal`,
+`save_deposit_rule`, `delete_deposit_rule`, `submit_deposit`, `verify_deposit`,
+`pay_payroll`. Setiap RPC memeriksa izin, mengunci baris target bila perlu, dan
+menulis `activity_logs` dalam transaksi yang sama.
 
 ### Proteksi
 
@@ -404,8 +440,9 @@ dalam transaksi yang sama.
 - Trigger `guard_stock_not_negative` mengunci baris barang dan menolak pergerakan
   yang membuat stok negatif **atau** turun di bawah stok yang dicadangkan.
 - Tabel `categories`, `items`, `stock_movements`, `orders`, `order_items`,
-  `treasury_accounts`, dan `treasury_transactions` tidak memberi grant tulis
-  kepada `authenticated`; semua penulisan lewat RPC.
+  `treasury_accounts`, `treasury_transactions`, `deposit_rules`, `deposits`, dan
+  `payrolls` tidak memberi grant tulis kepada `authenticated`; semua penulisan
+  lewat RPC.
 - Order hanya terlihat oleh pemiliknya, kecuali pemegang `orders.review`.
 - Waka/Oyabun tidak dapat meng-ACC order miliknya sendiri (dicek di RPC).
 - Transaksi keuangan tidak dapat diubah atau dihapus; trigger menolak UPDATE
@@ -413,6 +450,10 @@ dalam transaksi yang sama.
 - Hanya Oyabun yang dapat menyetujui/menolak penarikan (dicek di RPC).
 - Saldo hanya berubah dari transaksi `disetujui`, dan pengeluaran melebihi saldo
   ditolak dengan pesan yang jelas.
+- Setoran dan payroll tidak dapat diubah atau dihapus; trigger menolak UPDATE
+  kolom inti dan seluruh DELETE/TRUNCATE.
+- Verifikator tidak dapat memverifikasi setoran miliknya sendiri.
+- Pemegang `payroll.pay` tidak dapat membayar pendapatannya sendiri.
 - Service role hanya diimpor dari kode server (`import "server-only"`).
 
 ---
@@ -430,7 +471,7 @@ npm run check:security  # uji RLS/RPC memakai akun uji (butuh akun di docs/TEST_
 node scripts/build-apply-all.mjs  # gabungkan ulang supabase/apply_all.sql
 ```
 
-Hasil verifikasi terakhir: **lint, typecheck, build lulus**, **141 pemeriksaan
+Hasil verifikasi terakhir: **lint, typecheck, build lulus**, **185 pemeriksaan
 database offline lulus**, serta **`check:supabase` dan `check:security` lulus
 terhadap proyek Supabase nyata** (lihat `docs/TESTING.md`).
 

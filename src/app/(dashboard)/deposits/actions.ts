@@ -1,0 +1,246 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { getCurrentUserWithPermissions } from "@/lib/permissions";
+import {
+  depositRuleSchema,
+  payPayrollSchema,
+  ruleIdSchema,
+  submitDepositSchema,
+  verifyDepositSchema,
+} from "@/lib/validations";
+import type { PermissionCode } from "@/types";
+
+export type DepositActionResult = {
+  ok?: boolean;
+  error?: string;
+  message?: string;
+  id?: string;
+};
+
+function mapRpcError(message: string) {
+  const normalized = message.toLowerCase();
+
+  if (normalized.includes("izin")) {
+    return "Kamu tidak memiliki izin untuk tindakan ini.";
+  }
+  if (normalized.includes("setoran sendiri")) {
+    return "Kamu tidak dapat memverifikasi setoran milikmu sendiri.";
+  }
+  if (normalized.includes("sudah diproses")) {
+    return "Setoran ini sudah diproses. Muat ulang halaman.";
+  }
+  if (normalized.includes("harga setor")) {
+    return "Harga setor barang ini belum ditentukan. Hubungi pengelola.";
+  }
+  if (normalized.includes("wajib setor")) {
+    return "Barang ini tidak termasuk daftar wajib setor.";
+  }
+  if (normalized.includes("alasan")) {
+    return "Alasan penolakan wajib diisi minimal 5 karakter.";
+  }
+  if (normalized.includes("tidak ada setoran")) {
+    return "Tidak ada setoran terverifikasi yang belum dibayar.";
+  }
+  if (normalized.includes("pendapatan sendiri")) {
+    return "Tidak dapat membayar pendapatan sendiri.";
+  }
+  if (normalized.includes("target setoran")) {
+    return "Target setoran harus lebih dari nol.";
+  }
+  if (normalized.includes("tidak ditemukan")) {
+    return "Data tidak ditemukan. Muat ulang halaman.";
+  }
+  if (normalized.includes("belum aktif") || normalized.includes("anggota aktif")) {
+    return "Akun belum aktif.";
+  }
+
+  console.error("RPC setoran gagal:", message);
+  return "Tindakan gagal diproses. Coba lagi atau periksa audit log.";
+}
+
+function revalidateDeposits() {
+  revalidatePath("/deposits");
+  revalidatePath("/deposits/review");
+  revalidatePath("/payroll");
+  revalidatePath("/brankas");
+  revalidatePath("/kelola");
+  revalidatePath("/dashboard");
+  revalidatePath("/audit-log");
+  revalidatePath("/master/audit");
+}
+
+async function ensurePermission(
+  code: PermissionCode
+): Promise<DepositActionResult | null> {
+  const current = await getCurrentUserWithPermissions();
+
+  if (!current) {
+    return { error: "Sesi tidak valid. Silakan masuk ulang." };
+  }
+  if (current.profile.status !== "active") {
+    return { error: "Akun belum aktif." };
+  }
+  if (!current.isOyabun && !current.permissions.includes(code)) {
+    return { error: "Kamu tidak memiliki izin untuk tindakan ini." };
+  }
+
+  return null;
+}
+
+export async function saveDepositRuleAction(input: {
+  item_id: string;
+  target_quantity: number;
+  period: "harian" | "mingguan";
+  is_active?: boolean;
+  note?: string;
+}): Promise<DepositActionResult> {
+  const denied = await ensurePermission("deposits.rules");
+  if (denied) return denied;
+
+  const parsed = depositRuleSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Data tidak valid." };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("save_deposit_rule", {
+    p_item_id: parsed.data.item_id,
+    p_target_quantity: parsed.data.target_quantity,
+    p_period: parsed.data.period,
+    p_is_active: parsed.data.is_active,
+    p_note: parsed.data.note ?? null,
+  });
+
+  if (error) return { error: mapRpcError(error.message) };
+
+  revalidateDeposits();
+  return {
+    ok: true,
+    id: typeof data === "string" ? data : undefined,
+    message: "Aturan setoran disimpan.",
+  };
+}
+
+export async function deleteDepositRuleAction(input: {
+  rule_id: string;
+}): Promise<DepositActionResult> {
+  const denied = await ensurePermission("deposits.rules");
+  if (denied) return denied;
+
+  const parsed = ruleIdSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Data tidak valid." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("delete_deposit_rule", {
+    p_rule_id: parsed.data.rule_id,
+  });
+
+  if (error) return { error: mapRpcError(error.message) };
+
+  revalidateDeposits();
+  return { ok: true, message: "Aturan setoran dihapus." };
+}
+
+export async function submitDepositAction(input: {
+  item_id: string;
+  quantity: number;
+  note?: string;
+}): Promise<DepositActionResult> {
+  const current = await getCurrentUserWithPermissions();
+
+  if (!current) {
+    return { error: "Sesi tidak valid. Silakan masuk ulang." };
+  }
+  if (current.profile.status !== "active") {
+    return { error: "Akun belum aktif." };
+  }
+
+  const parsed = submitDepositSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Data tidak valid." };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("submit_deposit", {
+    p_item_id: parsed.data.item_id,
+    p_quantity: parsed.data.quantity,
+    p_note: parsed.data.note ?? null,
+  });
+
+  if (error) return { error: mapRpcError(error.message) };
+
+  revalidateDeposits();
+  return {
+    ok: true,
+    id: typeof data === "string" ? data : undefined,
+    message: "Setoran dikirim dan menunggu verifikasi.",
+  };
+}
+
+export async function verifyDepositAction(input: {
+  deposit_id: string;
+  approve: boolean;
+  reason?: string;
+}): Promise<DepositActionResult> {
+  const denied = await ensurePermission("deposits.review");
+  if (denied) return denied;
+
+  const parsed = verifyDepositSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Data tidak valid." };
+  }
+
+  if (!parsed.data.approve && (parsed.data.reason ?? "").trim().length < 5) {
+    return { error: "Alasan penolakan wajib diisi minimal 5 karakter." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("verify_deposit", {
+    p_deposit_id: parsed.data.deposit_id,
+    p_approve: parsed.data.approve,
+    p_reason: parsed.data.reason ?? null,
+  });
+
+  if (error) return { error: mapRpcError(error.message) };
+
+  revalidateDeposits();
+  return {
+    ok: true,
+    message: parsed.data.approve
+      ? "Setoran diverifikasi, stok dan pendapatan diperbarui."
+      : "Setoran ditolak.",
+  };
+}
+
+export async function payPayrollAction(input: {
+  user_id: string;
+  note?: string;
+}): Promise<DepositActionResult> {
+  const denied = await ensurePermission("payroll.pay");
+  if (denied) return denied;
+
+  const parsed = payPayrollSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Data tidak valid." };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("pay_payroll", {
+    p_user_id: parsed.data.user_id,
+    p_note: parsed.data.note ?? null,
+    p_deposit_ids: null,
+  });
+
+  if (error) return { error: mapRpcError(error.message) };
+
+  revalidateDeposits();
+  return {
+    ok: true,
+    id: typeof data === "string" ? data : undefined,
+    message: "Pendapatan ditandai dibayar dan setorannya terkunci.",
+  };
+}

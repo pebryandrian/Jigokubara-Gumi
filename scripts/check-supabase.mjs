@@ -138,22 +138,29 @@ if (url) {
     check("organization_settings.org_name", false, error.message);
   }
 
-  for (const [table, label] of [
-    ["profiles", "Tabel profiles"],
-    ["activity_logs", "Tabel activity_logs"],
-    ["active_member_directory", "View active_member_directory"],
-    ["categories", "Tabel categories"],
-    ["items", "Tabel items"],
-    ["stock_movements", "Tabel stock_movements"],
-    ["item_stock", "View item_stock"],
-    ["orders", "Tabel orders"],
-    ["order_items", "Tabel order_items"],
-    ["treasury_accounts", "Tabel treasury_accounts"],
-    ["treasury_transactions", "Tabel treasury_transactions"],
-    ["treasury_overview", "View treasury_overview"],
+  for (const [table, label, column] of [
+    ["profiles", "Tabel profiles", "id"],
+    ["activity_logs", "Tabel activity_logs", "id"],
+    ["active_member_directory", "View active_member_directory", "id"],
+    ["categories", "Tabel categories", "id"],
+    ["items", "Tabel items", "id"],
+    ["stock_movements", "Tabel stock_movements", "id"],
+    ["item_stock", "View item_stock", "id"],
+    ["orders", "Tabel orders", "id"],
+    ["order_items", "Tabel order_items", "id"],
+    ["treasury_accounts", "Tabel treasury_accounts", "id"],
+    ["treasury_transactions", "Tabel treasury_transactions", "id"],
+    ["treasury_overview", "View treasury_overview", "id"],
+    ["deposit_rules", "Tabel deposit_rules", "id"],
+    ["deposits", "Tabel deposits", "id"],
+    ["payrolls", "Tabel payrolls", "id"],
+    ["earnings_overview", "View earnings_overview", "user_id"],
   ]) {
     try {
-      const { response } = await getJson(`/rest/v1/${table}?select=id&limit=1`, secret);
+      const { response } = await getJson(
+        `/rest/v1/${table}?select=${column}&limit=1`,
+        secret
+      );
       check(label, response.ok, `HTTP ${response.status}`);
     } catch (error) {
       check(label, false, error.message);

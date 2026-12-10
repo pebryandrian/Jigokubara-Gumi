@@ -270,3 +270,100 @@ export interface TreasuryTransaction {
   creator_name?: string | null;
   decider_name?: string | null;
 }
+
+// ------------------------------------------------------------
+// Fase 5 — Setoran Wajib & Payroll
+// ------------------------------------------------------------
+export type DepositPeriod = "harian" | "mingguan";
+export type DepositStatus = "menunggu" | "diverifikasi" | "ditolak";
+
+export const DEPOSIT_PERIOD_LABELS: Record<DepositPeriod, string> = {
+  harian: "Harian",
+  mingguan: "Mingguan",
+};
+
+export const DEPOSIT_STATUS_LABELS: Record<DepositStatus, string> = {
+  menunggu: "Menunggu verifikasi",
+  diverifikasi: "Diverifikasi",
+  ditolak: "Ditolak",
+};
+
+export interface DepositRule {
+  id: string;
+  item_id: string;
+  target_quantity: number;
+  period: DepositPeriod;
+  is_active: boolean;
+  note: string | null;
+  created_at: string;
+  updated_at: string;
+  item_name?: string | null;
+  unit?: ItemUnit | null;
+  deposit_price?: number | null;
+}
+
+export interface Deposit {
+  id: string;
+  user_id: string;
+  item_id: string;
+  rule_id: string | null;
+  quantity: number;
+  unit_price: number;
+  value: number;
+  status: DepositStatus;
+  period_start: string;
+  period_end: string;
+  note: string | null;
+  verified_by: string | null;
+  verified_at: string | null;
+  rejection_reason: string | null;
+  payroll_id: string | null;
+  created_at: string;
+  item_name?: string | null;
+  unit?: ItemUnit | null;
+  requester?: {
+    ic_name: string;
+    username: string;
+    rank_name: string | null;
+  } | null;
+  verifier_name?: string | null;
+}
+
+export interface DepositProgress {
+  rule_id: string;
+  item_id: string;
+  item_name: string;
+  unit: ItemUnit;
+  target_quantity: number;
+  period: DepositPeriod;
+  period_start: string;
+  period_end: string;
+  verified_quantity: number;
+  pending_quantity: number;
+  deposit_price: number | null;
+  status: "terpenuhi" | "kurang" | "belum" | "terlambat";
+}
+
+export interface Payroll {
+  id: string;
+  user_id: string;
+  total_amount: number;
+  deposit_count: number;
+  paid_by: string | null;
+  note: string | null;
+  created_at: string;
+  member_name?: string | null;
+  member_username?: string | null;
+  payer_name?: string | null;
+  deposits?: Deposit[];
+}
+
+export interface EarningsRow {
+  user_id: string;
+  ic_name: string;
+  username: string;
+  unpaid_amount: number;
+  unpaid_count: number;
+  paid_amount: number;
+  pending_count: number;
+}

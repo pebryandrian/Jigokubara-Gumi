@@ -264,12 +264,37 @@ paling aman untuk keamanan dan operasional organisasi.
 65. **Aniki memegang `treasury.read`** sehingga dapat melihat saldo, tetapi
     tidak dapat mencatat transaksi (`treasury.write` hanya Oyabun dan Waka).
 
-## Fase 5 dan seterusnya (belum dikerjakan)
+## Fase 5 — Setoran Wajib & Payroll (keputusan)
 
-66. Setoran wajib dan payroll masih placeholder bertema. Widget dashboard
-    menampilkan empty state, bukan data palsu.
-67. Semua operasi multi-data (verifikasi setoran, payroll) wajib memakai RPC
-    atomik dengan `SELECT ... FOR UPDATE`, mengikuti pola order dan treasury.
-68. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
+66. **Periode dihitung di zona waktu Jakarta.** `deposit_period_bounds()`
+    menghasilkan `period_start`/`period_end` bertipe `date`; harian = hari itu,
+    mingguan = Senin–Minggu. Batas periode disimpan pada setoran agar riwayat
+    tidak berubah ketika aturan diubah.
+67. **Harga setor wajib diisi sebelum menyetor.** Barang tanpa `deposit_price`
+    ditolak saat submit dengan pesan yang meminta pengelola mengaturnya. Ini
+    mencegah pendapatan tercatat nol tanpa disadari.
+68. **Nilai setoran adalah snapshot.** `unit_price` dan `value` disimpan saat
+    setoran dibuat, sehingga perubahan harga setor tidak mengubah pendapatan lama.
+69. **Verifikasi = satu transaksi.** Menyetujui setoran mengubah status, menulis
+    `stock_movements` tipe `setoran`, dan menambah pendapatan sekaligus.
+70. **Setoran tidak dapat dibatalkan anggota.** Riwayat setoran insert-only;
+    kesalahan dikoreksi lewat mekanisme pengelola dan tercatat di audit log.
+    Ini berbeda dari order yang masih bisa dibatalkan selama menunggu.
+71. **Pembayaran payroll mengunci setoran.** `deposits.payroll_id` diisi saat
+    dibayar, dan trigger menolak perubahan `payroll_id` setelah terisi.
+72. **Tidak dapat membayar pendapatan sendiri**, meskipun pemegang
+    `payroll.pay`. Oyabun membayar Waka, Waka membayar Aniki.
+73. **`earnings_overview` berjalan sebagai owner.** View membatasi baris:
+    pemegang `payroll.pay` melihat semua anggota, anggota lain hanya dirinya.
+    Tanpa ini Waka tidak bisa melihat rekap karena RLS `profiles` membatasi
+    baca ke profil sendiri.
+74. **Tanpa denda otomatis.** Keterlambatan hanya ditandai `terlambat` pada
+    progres, sesuai keputusan PRD bahwa tidak ada potongan saldo.
+
+## Fase 6 dan seterusnya (belum dikerjakan)
+
+75. Arsip dan pengumuman masih placeholder bertema; keduanya berprioritas P2 di
+    PRD.
+76. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
     sehingga fitur ini ditunda tanpa rencana.
-69. Arsip dan pengumuman masih placeholder; keduanya berprioritas P2 di PRD.
+77. Ekspor CSV dan dashboard statistik lanjutan belum dikerjakan (P2).

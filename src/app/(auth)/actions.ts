@@ -104,12 +104,9 @@ export async function loginAction(
   });
 
   if (error) {
-    console.error("signInWithPassword gagal:", {
-      name: error.name,
-      status: error.status,
-      message: error.message,
-      code: error.code,
-    });
+    console.error(
+      `signInWithPassword gagal: name=${error.name} status=${error.status} message=${error.message}`
+    );
     return { error: mapAuthError(error.message) };
   }
 

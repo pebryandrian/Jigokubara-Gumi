@@ -18,6 +18,10 @@ import { requireActiveMember } from "@/lib/permissions";
 import { countProfilesByStatus } from "@/services/profiles";
 import { countOrdersByStatus } from "@/services/orders";
 import { getTreasuryTotals } from "@/services/treasury";
+import {
+  countDepositsByStatus,
+  getMyEarnings,
+} from "@/services/deposits";
 import { getActivityActionLabel } from "@/constants/audit";
 import { formatDate, formatDateTime, getInitials } from "@/lib/utils";
 import { PageHeader } from "@/components/layout/page-header";
@@ -48,10 +52,16 @@ export default async function DashboardPage() {
     current.isOyabun || current.permissions.includes("orders.review");
   const canReadTreasury =
     current.isOyabun || current.permissions.includes("treasury.read");
+  const canReviewDeposits =
+    current.isOyabun || current.permissions.includes("deposits.review");
   const pendingOrders = canReviewOrders
     ? await countOrdersByStatus("menunggu")
     : null;
   const treasury = canReadTreasury ? await getTreasuryTotals() : null;
+  const pendingDeposits = canReviewDeposits
+    ? await countDepositsByStatus("menunggu")
+    : null;
+  const myEarnings = await getMyEarnings();
 
   let recentLogs: ActivityLog[] = [];
   if (canReadAudit) {
@@ -76,6 +86,13 @@ export default async function DashboardPage() {
     quickLinks.push({
       href: "/permintaan",
       label: "Tinjau order",
+      icon: BadgeCheck,
+    });
+  }
+  if (current.isOyabun || current.permissions.includes("deposits.review")) {
+    quickLinks.push({
+      href: "/deposits/review",
+      label: "Verifikasi setoran",
       icon: BadgeCheck,
     });
   }
@@ -335,7 +352,7 @@ export default async function DashboardPage() {
             <CardHeader>
               <CardTitle className="text-sm">Order & Setoran</CardTitle>
               <p className="text-[10px] text-muted-foreground">
-                Antrean operasional akan tampil di sini
+                Antrean operasional dan kewajibanmu
               </p>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -348,6 +365,18 @@ export default async function DashboardPage() {
                 },
                 {
                   icon: HandCoins,
+                  label: canReviewDeposits
+                    ? "Setoran menunggu"
+                    : "Pendapatan saya",
+                  value: canReviewDeposits
+                    ? pendingDeposits === null
+                      ? "—"
+                      : String(pendingDeposits)
+                    : String(myEarnings.unpaid),
+                  href: canReviewDeposits ? "/deposits/review" : "/payroll",
+                },
+                {
+                  icon: Wallet,
                   label: "Penarikan menunggu",
                   value: treasury ? String(treasury.pending) : "—",
                   href: canReadTreasury ? "/treasury" : null,
@@ -378,7 +407,8 @@ export default async function DashboardPage() {
                 );
               })}
               <p className="text-[10px] leading-relaxed text-muted-foreground">
-                Setoran wajib akan aktif pada fase berikutnya.
+                Angka diperbarui otomatis dari antrean order, setoran, dan
+                penarikan yang masih menunggu.
               </p>
             </CardContent>
           </Card>

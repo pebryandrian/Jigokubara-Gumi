@@ -498,6 +498,114 @@ const putih = accounts.find((row) => row.code === "putih");
   );
 }
 
+// ------------------------------------------------------------
+// Fase 5 — Setoran Wajib & Payroll
+// ------------------------------------------------------------
+// 32. Aniki tidak bisa mengatur aturan setoran
+{
+  const r = await request("/rest/v1/rpc/save_deposit_rule", {
+    token: aniki.access_token,
+    method: "POST",
+    body: {
+      p_item_id: firstItem[0]?.id,
+      p_target_quantity: 10,
+      p_period: "mingguan",
+      p_is_active: true,
+      p_note: null,
+    },
+  });
+  report("Aniki ditolak mengatur aturan setoran", !r.ok, `HTTP ${r.status}`);
+}
+
+// 33. Aniki tidak bisa memverifikasi setoran
+{
+  const r = await request("/rest/v1/rpc/verify_deposit", {
+    token: aniki.access_token,
+    method: "POST",
+    body: {
+      p_deposit_id: "00000000-0000-0000-0000-000000000000",
+      p_approve: true,
+      p_reason: null,
+    },
+  });
+  report("Aniki ditolak memverifikasi setoran", !r.ok, `HTTP ${r.status}`);
+}
+
+// 34. Aniki tidak bisa membayar payroll
+{
+  const r = await request("/rest/v1/rpc/pay_payroll", {
+    token: aniki.access_token,
+    method: "POST",
+    body: {
+      p_user_id: aniki.user.id,
+      p_note: null,
+      p_deposit_ids: null,
+    },
+  });
+  report("Aniki ditolak membayar payroll", !r.ok, `HTTP ${r.status}`);
+}
+
+// 35. Setoran tidak bisa diubah atau dihapus
+{
+  const patch = await request(
+    "/rest/v1/deposits?id=neq.00000000-0000-0000-0000-000000000000",
+    {
+      token: oyabun.access_token,
+      method: "PATCH",
+      body: { quantity: 1 },
+    }
+  );
+  report("Setoran tidak bisa diubah lewat tabel", !patch.ok, `HTTP ${patch.status}`);
+
+  const del = await request(
+    "/rest/v1/deposits?id=neq.00000000-0000-0000-0000-000000000000",
+    {
+      token: oyabun.access_token,
+      method: "DELETE",
+    }
+  );
+  report("Setoran tidak bisa dihapus", !del.ok, `HTTP ${del.status}`);
+}
+
+// 36. Anggota hanya melihat setoran sendiri
+{
+  const r = await request("/rest/v1/deposits?select=id,user_id", {
+    token: aniki.access_token,
+  });
+  const rows = Array.isArray(r.data) ? r.data : [];
+  report(
+    "Anggota hanya melihat setoran sendiri",
+    r.ok && rows.every((row) => row.user_id === aniki.user.id),
+    `baris=${rows.length}`
+  );
+}
+
+// 37. Anggota hanya melihat baris pendapatannya sendiri
+{
+  const r = await request("/rest/v1/earnings_overview?select=user_id", {
+    token: aniki.access_token,
+  });
+  const rows = Array.isArray(r.data) ? r.data : [];
+  report(
+    "Anggota hanya melihat pendapatan sendiri",
+    r.ok && rows.length === 1 && rows[0]?.user_id === aniki.user.id,
+    `baris=${rows.length}`
+  );
+}
+
+// 38. Waka melihat rekap pendapatan seluruh anggota
+{
+  const r = await request("/rest/v1/earnings_overview?select=user_id", {
+    token: waka.access_token,
+  });
+  const rows = Array.isArray(r.data) ? r.data : [];
+  report(
+    "Waka melihat rekap pendapatan semua anggota",
+    r.ok && rows.length >= 3,
+    `baris=${rows.length}`
+  );
+}
+
 console.log("=== Uji keamanan pada proyek Supabase nyata ===\n");
 console.log(results.join("\n"));
 console.log("");

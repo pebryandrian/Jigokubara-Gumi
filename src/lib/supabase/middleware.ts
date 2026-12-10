@@ -6,6 +6,14 @@ const AUTH_ROUTES = ["/login", "/register", "/pending"];
 const PUBLIC_ROUTES = ["/login", "/register", "/auth-error"];
 const AUTH_CALLBACK_PREFIX = "/auth/";
 
+const SUPABASE_TIMEOUT_MS = 10_000;
+
+const fetchWithTimeout: typeof fetch = (input, init) =>
+  fetch(input, {
+    ...init,
+    signal: init?.signal ?? AbortSignal.timeout(SUPABASE_TIMEOUT_MS),
+  });
+
 function isAuthCallback(pathname: string) {
   return pathname.startsWith(AUTH_CALLBACK_PREFIX);
 }
@@ -32,6 +40,7 @@ export async function updateSession(request: NextRequest) {
   }
 
   const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+    global: { fetch: fetchWithTimeout },
     cookies: {
       getAll() {
         return request.cookies.getAll();
