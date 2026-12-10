@@ -377,13 +377,37 @@ paling aman untuk keamanan dan operasional organisasi.
     bila satu baris gagal (mis. sudah diproses pengguna lain), sisanya tetap
     diproses dan hasilnya dilaporkan ke Waka.
 
-## Fase 7 dan seterusnya (belum dikerjakan)
+## Fase 7 — Arsip & Pengumuman (keputusan)
 
-94. Arsip dan pengumuman masih placeholder bertema; keduanya berprioritas P2 di
-    PRD.
-95. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
-    sehingga fitur ini ditunda tanpa rencana.
-96. Ekspor CSV dan dashboard statistik lanjutan belum dikerjakan (P2).
-97. Lima belas barang belum punya berkas gambar: Bulu Babi, Bulu Rubah, tiga
-    barang Singkong, Kotoran Hewan, Pupuk, Serbuk Kayu, empat Attachment, dan
-    tiga jenis peluru. Semuanya tampil dengan ikon kategori.
+98. **Pengumuman dibaca semua anggota aktif.** Tabel `announcements` dengan RLS
+    `is_active_member()`; akun pending/rejected tidak melihat apa pun. Penulisan
+    hanya lewat RPC `save_announcement` / `delete_announcement` yang memeriksa
+    `announcements.manage`, sehingga Oyabun dan Waka bisa mengelola.
+99. **Sematkan menentukan urutan.** `is_pinned` mengurutkan lebih dulu, lalu
+    `published_at` terbaru. Dashboard menampilkan tiga teratas dan menautkan ke
+    `/announcements`.
+100. **Pengumuman tidak dapat dihapus oleh anggota.** Tidak ada policy DELETE
+    untuk `authenticated`; penghapusan hanya lewat RPC yang mencatat audit log
+    (`announcement.delete`) berisi salinan data sebelum dihapus.
+101. **Arsip memakai bucket privat `arsip`.** Metadata di
+    `public.archive_documents`, berkas di storage dengan batas 20 MB. Unduhan
+    memakai signed URL berlaku 1 jam; bila bucket belum ada, kartu tetap tampil
+    dengan label "Tautan belum tersedia" alih-alih error.
+102. **Berkas arsip harus di folder pengunggah.** RPC menolak `p_file_path` di
+    luar `<uid>/`, sama seperti bukti deposit/withdraw. Saat dokumen dihapus,
+    RPC mengembalikan jalur berkas agar server dapat membersihkan storage.
+103. **Kategori arsip dibatasi empat nilai** (`Dokumen`, `Peraturan`,
+    `Keuangan`, `Lainnya`) lewat CHECK constraint agar filter tetap konsisten.
+104. **Penggantian berkas bersih.** Saat mengunggah berkas baru untuk dokumen
+    lama, berkas baru diunggah lebih dulu; bila metadata gagal disimpan, berkas
+    baru dihapus kembali, dan berkas lama baru dihapus setelah metadata berhasil
+    diperbarui.
+
+## Fase berikutnya (belum dikerjakan)
+
+105. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
+     sehingga fitur ini ditunda tanpa rencana.
+106. Ekspor CSV dan dashboard statistik lanjutan belum dikerjakan (P2).
+107. Lima belas barang belum punya berkas gambar: Bulu Babi, Bulu Rubah, tiga
+     barang Singkong, Kotoran Hewan, Pupuk, Serbuk Kayu, empat Attachment, dan
+     tiga jenis peluru. Semuanya tampil dengan ikon kategori.

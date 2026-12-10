@@ -18,6 +18,7 @@ import { requireActiveMember } from "@/lib/permissions";
 import { countProfilesByStatus } from "@/services/profiles";
 import { countOrdersByStatus } from "@/services/orders";
 import { getTreasuryTotals } from "@/services/treasury";
+import { getLatestAnnouncements } from "@/services/announcements";
 import {
   countDepositsByStatus,
   getMyEarnings,
@@ -62,6 +63,7 @@ export default async function DashboardPage() {
     ? await countDepositsByStatus("menunggu")
     : null;
   const myEarnings = await getMyEarnings();
+  const announcements = await getLatestAnnouncements(3);
 
   let recentLogs: ActivityLog[] = [];
   if (canReadAudit) {
@@ -109,7 +111,7 @@ export default async function DashboardPage() {
       <PageHeader
         eyebrow="Ruang Kerja"
         title={`Selamat datang, ${displayName}`}
-        description="Ringkasan organisasi hari ini. Modul keuangan dan inventaris akan aktif pada fase berikutnya."
+        description="Ringkasan organisasi hari ini: antrean withdraw, setoran wajib, saldo brankas, dan pengumuman terbaru."
         actions={
           <Badge
             variant="outline"
@@ -414,19 +416,59 @@ export default async function DashboardPage() {
           </Card>
 
           <Card className="surface-panel border-gold/15">
-            <CardHeader>
-              <CardTitle className="text-sm">Pengumuman</CardTitle>
-              <p className="text-[10px] text-muted-foreground">
-                Informasi resmi organisasi
-              </p>
+            <CardHeader className="flex flex-row items-center justify-between gap-3">
+              <div>
+                <CardTitle className="text-sm">Pengumuman</CardTitle>
+                <p className="text-[10px] text-muted-foreground">
+                  Informasi resmi organisasi
+                </p>
+              </div>
+              <Button asChild variant="ghost" size="sm" className="h-7 text-[11px]">
+                <Link href="/announcements" className="gap-1 text-gold/90">
+                  Lihat semua
+                  <ArrowUpRight className="size-3" />
+                </Link>
+              </Button>
             </CardHeader>
             <CardContent>
-              <EmptyState
-                icon={Sparkles}
-                compact
-                title="Belum ada pengumuman"
-                description="Pengumuman dari pengelola akan tampil di sini."
-              />
+              {announcements.length === 0 ? (
+                <EmptyState
+                  icon={Sparkles}
+                  compact
+                  title="Belum ada pengumuman"
+                  description="Pengumuman dari pengelola akan tampil di sini."
+                />
+              ) : (
+                <ul className="divide-y divide-border/60">
+                  {announcements.map((announcement) => (
+                    <li
+                      key={announcement.id}
+                      className="py-2.5 first:pt-0 last:pb-0"
+                    >
+                      <Link
+                        href="/announcements"
+                        className="group block space-y-1"
+                      >
+                        <p className="flex items-start gap-1.5 text-xs font-medium text-foreground group-hover:text-gold">
+                          {announcement.is_pinned ? (
+                            <span className="mt-0.5 shrink-0 text-gold">
+                              <Sparkles className="size-3" />
+                            </span>
+                          ) : null}
+                          <span className="line-clamp-2">{announcement.title}</span>
+                        </p>
+                        <p className="line-clamp-2 text-[10px] leading-relaxed text-muted-foreground">
+                          {announcement.body}
+                        </p>
+                        <p className="text-[9px] text-muted-foreground/80">
+                          {announcement.author_name ?? "Pengelola"} ·{" "}
+                          {formatDate(announcement.published_at)}
+                        </p>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </CardContent>
           </Card>
         </div>

@@ -4,11 +4,11 @@ Sistem administrasi organisasi roleplay **Jigokubara-Gumi** untuk server
 **FiveM Kotakita**. Aplikasi ini adalah buku catatan resmi yang dapat diaudit;
 seluruh transaksi dan serah terima tetap dilakukan manual di dalam game.
 
-**Status: Fase 6 — Deposit/Withdraw.** Autentikasi, pendaftaran pending,
+**Status: Fase 7 — Arsip & Pengumuman.** Autentikasi, pendaftaran pending,
 jabatan & permission, kerangka layout, manajemen anggota, audit log, **katalog
 brankas, stok, riwayat stok**, **deposit/withdraw dengan reservasi stok**,
-**brankas uang dua saldo**, serta **setoran wajib dan pendapatan anggota** sudah
-berfungsi. Modul arsip dan pengumuman masih berupa halaman placeholder bertema.
+**brankas uang dua saldo**, **setoran wajib dan pendapatan anggota**, serta
+**pengumuman internal dan arsip dokumen** sudah berfungsi.
 
 ---
 
@@ -417,6 +417,27 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
 - Dashboard: row "Setoran menunggu" (pengelola) atau "Pendapatan saya"
   (anggota) berisi angka nyata.
 
+## 7f. Fitur Fase 7 — Arsip & Pengumuman
+
+- `/announcements` (semua anggota aktif):
+  - Daftar pengumuman terbaru; yang **disematkan** tampil paling atas dengan
+    penanda khusus dan latar emas.
+  - Pencarian judul/isi, kartu berisi penulis, waktu terbit, dan penanda
+    "diperbarui".
+  - Pemegang `announcements.manage` (Oyabun & Waka) dapat menerbitkan, mengubah,
+    menyematkan, dan menghapus pengumuman lewat dialog.
+  - Setiap perubahan masuk `activity_logs` (`announcement.create/update/delete`).
+- `/archives` (izin `archives.manage`):
+  - Kartu dokumen dengan judul, kategori (**Dokumen, Peraturan, Keuangan,
+    Lainnya**), keterangan, nama berkas, ukuran, pengunggah, dan waktu unggah.
+  - Pencarian judul/keterangan/nama berkas dan filter kategori.
+  - Unggah/ganti berkas ke bucket privat `arsip` (maks 20 MB: PDF, Office,
+    gambar, CSV, TXT, ZIP) lalu unduh lewat **signed URL** berlaku 1 jam.
+  - Hapus dokumen ikut membersihkan berkas di storage.
+  - Audit: `archive.upload`, `archive.update`, `archive.delete`.
+- Dashboard: widget **Pengumuman** menampilkan 3 pengumuman teratas
+  (tersemat lebih dulu) dengan tautan "Lihat semua".
+
 ---
 
 ## 8. Database
@@ -439,6 +460,8 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
 - `deposit_rules` — barang wajib setor, target, dan periode
 - `deposits` — laporan setoran anggota dengan snapshot harga setor
 - `payrolls` — pembayaran pendapatan anggota
+- `announcements` — pengumuman internal (`is_pinned`, `published_at`, penulis)
+- `archive_documents` — metadata dokumen arsip; berkas di bucket privat `arsip`
 
 View `active_member_directory` menyediakan daftar anggota aktif **tanpa kolom
 sensitif** (`rejection_reason`, `approved_by`, `approved_at`).

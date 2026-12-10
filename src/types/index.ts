@@ -390,3 +390,45 @@ export interface EarningsRow {
   paid_amount: number;
   pending_count: number;
 }
+
+// ------------------------------------------------------------
+// Fase 7 — Arsip & Pengumuman
+// ------------------------------------------------------------
+export interface Announcement {
+  id: string;
+  title: string;
+  body: string;
+  is_pinned: boolean;
+  published_at: string;
+  created_by: string | null;
+  updated_by: string | null;
+  created_at: string;
+  updated_at: string;
+  author_name?: string | null;
+}
+
+export type ArchiveCategory = "Dokumen" | "Peraturan" | "Keuangan" | "Lainnya";
+
+export const ARCHIVE_CATEGORIES: ArchiveCategory[] = [
+  "Dokumen",
+  "Peraturan",
+  "Keuangan",
+  "Lainnya",
+];
+
+export interface ArchiveDocument {
+  id: string;
+  title: string;
+  category: ArchiveCategory;
+  description: string | null;
+  file_path: string;
+  file_name: string;
+  file_size: number;
+  mime_type: string | null;
+  uploaded_by: string | null;
+  created_at: string;
+  updated_at: string;
+  uploader_name?: string | null;
+  /** Signed URL sementara; null bila bucket belum tersedia. */
+  file_url?: string | null;
+}

@@ -292,3 +292,54 @@ export const payPayrollSchema = z.object({
 export type DepositRuleInput = z.infer<typeof depositRuleSchema>;
 export type SubmitDepositInput = z.infer<typeof submitDepositSchema>;
 export type SubmitDepositsInput = z.infer<typeof submitDepositsSchema>;
+
+// ------------------------------------------------------------
+// Fase 7 - Arsip & Pengumuman
+// ------------------------------------------------------------
+export const announcementSchema = z.object({
+  id: z.string().uuid("Pengumuman tidak valid.").optional(),
+  title: z
+    .string()
+    .trim()
+    .min(3, "Judul minimal 3 karakter.")
+    .max(120, "Judul maksimal 120 karakter."),
+  body: z
+    .string()
+    .trim()
+    .min(5, "Isi pengumuman minimal 5 karakter.")
+    .max(4000, "Isi pengumuman maksimal 4000 karakter."),
+  is_pinned: z.boolean().default(false),
+});
+
+export const announcementIdSchema = z.object({
+  id: z.string().uuid("Pengumuman tidak valid."),
+});
+
+export const archiveDocumentSchema = z.object({
+  id: z.string().uuid("Dokumen tidak valid.").optional(),
+  title: z
+    .string()
+    .trim()
+    .min(3, "Judul minimal 3 karakter.")
+    .max(120, "Judul maksimal 120 karakter."),
+  category: z.enum(["Dokumen", "Peraturan", "Keuangan", "Lainnya"], {
+    message: "Kategori arsip tidak dikenal.",
+  }),
+  description: z.string().trim().max(500).optional(),
+  file_path: z.string().trim().max(300).optional(),
+  file_name: z.string().trim().max(200).optional(),
+  file_size: z
+    .number()
+    .int()
+    .min(0)
+    .max(20 * 1024 * 1024, "Ukuran berkas maksimal 20 MB.")
+    .default(0),
+  mime_type: z.string().trim().max(120).optional(),
+});
+
+export const archiveDocumentIdSchema = z.object({
+  id: z.string().uuid("Dokumen tidak valid."),
+});
+
+export type AnnouncementInput = z.infer<typeof announcementSchema>;
+export type ArchiveDocumentInput = z.infer<typeof archiveDocumentSchema>;

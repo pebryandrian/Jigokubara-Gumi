@@ -7,7 +7,7 @@
 | `npm run lint` | Lulus, 0 error |
 | `npm run typecheck` | Lulus |
 | `npm run build` | Lulus, 30 rute + middleware |
-| `npm run test:db` | **213 pemeriksaan lulus**, 0 gagal (offline, PGlite) |
+| `npm run test:db` | **230 pemeriksaan lulus**, 0 gagal (offline, PGlite) |
 | `npm run check:supabase` | **Semua lulus** terhadap proyek Supabase nyata |
 | `npm run check:security` | **11/11 lulus** terhadap proyek Supabase nyata |
 | Uji browser (desktop + mobile) | Lulus, 0 console error |
@@ -22,7 +22,7 @@ Akun uji yang dipakai tercatat di [`TEST_ACCOUNTS.md`](TEST_ACCOUNTS.md).
 | `npm run lint` | Lulus, 0 error |
 | `npm run typecheck` (`tsc --noEmit`) | Lulus |
 | `npm run build` | Lulus, 30 rute + middleware |
-| `npm run test:db` | **213 pemeriksaan lulus**, 0 gagal |
+| `npm run test:db` | **230 pemeriksaan lulus**, 0 gagal |
 
 `npm run test:db` menjalankan PostgreSQL via **PGlite** dengan mock skema `auth`
 Supabase, lalu mengeksekusi seluruh migrasi, seed, bootstrap, dan skenario
@@ -132,6 +132,22 @@ keamanan. Cakupannya:
   ikon kategori.
 - WM Pistol, DA Revolver, dan Mini SMG ada di Prepare dengan sub-kategori
   Senjata dan ikon masing-masing.
+- `orders.payment_status` menyimpan `lunas`/`hutang`; `create_order` menerima
+  `p_payment_status` dan menolak nilai asing.
+- `settle_order_payment` hanya untuk `orders.review`, hanya setelah order
+  disetujui, idempoten, dan menulis audit `order.payment.settled`.
+
+### Fase 7 — Arsip & Pengumuman
+
+- `announcements` hanya terbaca anggota aktif; akun pending melihat 0 baris.
+- Waka (punya `announcements.manage`) dapat menerbitkan, mengubah, dan menghapus
+  pengumuman; Aniki ditolak.
+- Setiap perubahan pengumuman menulis audit log.
+- `archive_documents` hanya terbaca pemegang `archives.manage`.
+- RPC arsip menolak jalur berkas di luar folder pengunggah, kategori asing, dan
+  berkas melebihi 20 MB.
+- `delete_archive_document` mengembalikan jalur berkas agar storage dibersihkan.
+- Migrasi `0023` idempoten saat dijalankan ulang.
 
 > Catatan: PGlite memvalidasi perilaku PostgreSQL, bukan Auth/PostgREST Supabase
 > sungguhan. Karena itu ada dua skrip tambahan yang berjalan terhadap proyek
@@ -264,6 +280,28 @@ Dijalankan dengan Chromium headless pada `localhost:3000`.
 | Panel pembayaran: status Lunas / Hutang tersimpan di order | Lulus (RPC `create_order` + `settle_order_payment`) |
 | Waka menandai hutang menjadi lunas setelah withdraw disetujui | Lulus, audit log `order.payment.settled` |
 | Anggota tidak bisa menandai pembayaran lunas | Ditolak RPC |
+| Respons HTTP ≥ 400 selama alur | Tidak ada |
+| Console error selama alur | Tidak ada |
+
+### 3.4 Arsip & Pengumuman (Fase 7)
+
+| Skenario | Hasil |
+|---|---|
+| Waka menerbitkan pengumuman (judul + isi) | Lulus, audit `announcement.create` |
+| Waka menyematkan pengumuman | Lulus, tampil paling atas |
+| Waka mengubah pengumuman | Lulus, audit `announcement.update` |
+| Waka menghapus pengumuman | Lulus, audit `announcement.delete` |
+| Judul terlalu pendek ditolak | Ditolak RPC |
+| Aniki tidak bisa menerbitkan/menghapus pengumuman | Ditolak RPC |
+| Anggota aktif membaca pengumuman; akun pending tidak | Lulus |
+| Dashboard menampilkan 3 pengumuman teratas + tautan "Lihat semua" | Lulus |
+| Waka mengunggah dokumen arsip ke bucket privat | Lulus |
+| Berkas di luar folder pengunggah ditolak | Ditolak RPC |
+| Kategori arsip asing ditolak | Ditolak RPC |
+| Berkas > 20 MB ditolak | Ditolak RPC |
+| Aniki tanpa `archives.manage` dialihkan ke `/no-access` | Lulus |
+| Hapus arsip mengembalikan jalur berkas untuk dibersihkan | Lulus |
+| Mobile 390px `/announcements` dan `/archives` tanpa geser horizontal | Lulus, `scrollWidth=390` |
 | Respons HTTP ≥ 400 selama alur | Tidak ada |
 | Console error selama alur | Tidak ada |
 

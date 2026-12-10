@@ -1732,6 +1732,187 @@ check(
 await reset();
 
 // ------------------------------------------------------------
+// Fase 7 — Pengumuman & Arsip
+// ------------------------------------------------------------
+await setUser(waka);
+const announcementId = await scalar(
+  "select public.save_announcement(null, 'Jadwal perang KKMC', 'Kumpul pukul 20.00 WIB di kantor.', true)"
+);
+await reset();
+check(
+  "Waka dapat menerbitkan pengumuman",
+  typeof announcementId === "string" &&
+    (await scalar(
+      "select is_pinned from public.announcements where id = $1",
+      [announcementId]
+    )) === true
+);
+check(
+  "pengumuman baru menulis audit log",
+  (await scalar(
+    "select count(*)::int from public.activity_logs where action = 'announcement.create' and entity_id = $1",
+    [announcementId]
+  )) === 1
+);
+
+await setUser(aniki);
+await expectError(
+  "Aniki tidak bisa menerbitkan pengumuman",
+  () =>
+    db.query(
+      "select public.save_announcement(null, 'Uji izin', 'Tidak boleh lolos.', false)"
+    ),
+  "pengelola pengumuman"
+);
+check(
+  "anggota aktif dapat membaca pengumuman",
+  (await scalar(
+    "select count(*)::int from public.announcements where id = $1",
+    [announcementId]
+  )) === 1
+);
+await reset();
+
+await setUser(stillPending);
+check(
+  "akun pending tidak dapat membaca pengumuman",
+  (await scalar("select count(*)::int from public.announcements")) === 0
+);
+await reset();
+
+await setUser(waka);
+await expectError(
+  "judul pengumuman terlalu pendek ditolak",
+  () =>
+    db.query("select public.save_announcement(null, 'Hi', 'Isi cukup panjang.', false)"),
+  "judul pengumuman"
+);
+
+await db.query(
+  "select public.save_announcement($1, 'Jadwal perang KKMC (revisi)', 'Kumpul pukul 21.00 WIB.', false)",
+  [announcementId]
+);
+await reset();
+check(
+  "pengumuman dapat diubah",
+  (await scalar(
+    "select title from public.announcements where id = $1",
+    [announcementId]
+  )) === "Jadwal perang KKMC (revisi)" &&
+    (await scalar(
+      "select count(*)::int from public.activity_logs where action = 'announcement.update' and entity_id = $1",
+      [announcementId]
+    )) === 1
+);
+
+await setUser(aniki);
+await expectError(
+  "Aniki tidak bisa menghapus pengumuman",
+  () => db.query("select public.delete_announcement($1)", [announcementId]),
+  "pengelola pengumuman"
+);
+await reset();
+
+await setUser(waka);
+await db.query("select public.delete_announcement($1)", [announcementId]);
+await reset();
+check(
+  "pengumuman dapat dihapus dan tercatat",
+  (await scalar(
+    "select count(*)::int from public.announcements where id = $1",
+    [announcementId]
+  )) === 0 &&
+    (await scalar(
+      "select count(*)::int from public.activity_logs where action = 'announcement.delete' and entity_id = $1",
+      [announcementId]
+    )) === 1
+);
+
+// --- Arsip ---
+await setUser(waka);
+const archivePath = `${waka}/1700000000-abc123.pdf`;
+const archiveId = await scalar(
+  "select public.save_archive_document(null, 'Peraturan internal', 'Peraturan', 'Aturan dasar organisasi.', $1, 'peraturan.pdf', 2048, 'application/pdf')",
+  [archivePath]
+);
+await reset();
+check(
+  "Waka dapat mengarsipkan dokumen",
+  typeof archiveId === "string" &&
+    (await scalar(
+      "select category from public.archive_documents where id = $1",
+      [archiveId]
+    )) === "Peraturan"
+);
+
+await setUser(waka);
+await expectError(
+  "berkas arsip di luar folder pengunggah ditolak",
+  () =>
+    db.query(
+      "select public.save_archive_document(null, 'Berkas asing', 'Dokumen', null, 'folder-lain/x.pdf', 'x.pdf', 10, 'application/pdf')"
+    ),
+  "tidak valid"
+);
+await expectError(
+  "kategori arsip asing ditolak",
+  () =>
+    db.query(
+      "select public.save_archive_document(null, 'Kategori asing', 'Rahasia', null, $1, 'a.pdf', 10, 'application/pdf')",
+      [`${waka}/1700000001-def456.pdf`]
+    ),
+  "kategori arsip"
+);
+await expectError(
+  "berkas arsip melebihi 20 MB ditolak",
+  () =>
+    db.query(
+      "select public.save_archive_document(null, 'Berkas besar', 'Dokumen', null, $1, 'big.zip', 30000000, 'application/zip')",
+      [`${waka}/1700000002-ghi789.zip`]
+    ),
+  "ukuran berkas"
+);
+await reset();
+
+await setUser(aniki);
+check(
+  "Aniki tanpa archives.manage tidak melihat arsip",
+  (await scalar("select count(*)::int from public.archive_documents")) === 0
+);
+await expectError(
+  "Aniki tidak bisa mengunggah arsip",
+  () =>
+    db.query(
+      "select public.save_archive_document(null, 'Coba unggah', 'Dokumen', null, $1, 'a.pdf', 10, 'application/pdf')",
+      [`${aniki}/1700000003-jkl012.pdf`]
+    ),
+  "pengelola arsip"
+);
+await reset();
+
+await setUser(waka);
+check(
+  "Waka melihat dokumen arsip",
+  (await scalar(
+    "select count(*)::int from public.archive_documents where id = $1",
+    [archiveId]
+  )) === 1
+);
+const removedPath = await scalar(
+  "select public.delete_archive_document($1)",
+  [archiveId]
+);
+await reset();
+check(
+  "hapus arsip mengembalikan jalur berkas",
+  removedPath === archivePath &&
+    (await scalar(
+      "select count(*)::int from public.archive_documents where id = $1",
+      [archiveId]
+    )) === 0
+);
+
+// ------------------------------------------------------------
 // Idempotensi bundel migrasi
 // Regresi: seed ulang sempat membuat item duplikat lalu gagal
 // memindahkannya ke kategori baru.

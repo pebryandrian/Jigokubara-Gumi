@@ -31,6 +31,13 @@ export const ACTIVITY_ACTION_LABELS: Record<string, string> = {
   "deposit.verify": "Setoran diverifikasi",
   "deposit.reject": "Setoran ditolak",
   "payroll.pay": "Pembayaran pendapatan",
+  "announcement.create": "Pengumuman baru",
+  "announcement.update": "Perubahan pengumuman",
+  "announcement.delete": "Pengumuman dihapus",
+  "archive.upload": "Dokumen arsip diunggah",
+  "archive.update": "Perubahan dokumen arsip",
+  "archive.delete": "Dokumen arsip dihapus",
+  "order.payment.settled": "Hutang withdraw dilunasi",
 };
 
 export function getActivityActionLabel(action: string) {
