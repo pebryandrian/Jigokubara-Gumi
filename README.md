@@ -34,7 +34,7 @@ jigokubara-gumi/
 ├── src/middleware.ts                # refresh sesi + proteksi rute (Next 16 masih mendukung)
 ├── public/images/                   # logo & pola seigaiha/asanoha
 ├── supabase/
-│   ├── migrations/                  # 17 migrasi berurutan
+│   ├── migrations/                  # 18 migrasi berurutan
 │   ├── apply_all.sql                # gabungan migrasi untuk SQL Editor
 │   ├── seed.sql                     # seed idempoten (opsional, migrasi sudah seed)
 │   └── bootstrap_oyabun.sql         # jalankan manual untuk Oyabun pertama
@@ -324,7 +324,7 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
 - Setiap barang punya **ikon** dari `public/images/item-inventory`. Barang yang
   belum punya berkas gambar memakai ikon kategori.
 - Katalog awal: 5 kategori (Disnaker, Barang Haram, Prepare, Attachment,
-  Alat Rampok/Heist) dengan 54 barang.
+  Alat Rampok/Heist) dengan 57 barang.
 
 ## 7c. Fitur Fase 3 & 6 — Deposit/Withdraw
 

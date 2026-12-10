@@ -228,7 +228,7 @@ const firstItem = await fetch(`${url}/rest/v1/items?select=id,category_id&limit=
     token: aniki.access_token,
   });
   const rows = Array.isArray(r.data) ? r.data : [];
-  report("Aniki membaca katalog brankas", r.ok && rows.length === 54, `baris=${rows.length}`);
+  report("Aniki membaca katalog brankas", r.ok && rows.length === 57, `baris=${rows.length}`);
 }
 
 // 13. Aniki tidak bisa restock
@@ -319,7 +319,7 @@ const firstItem = await fetch(`${url}/rest/v1/items?select=id,category_id&limit=
   const rows = Array.isArray(r.data) ? r.data : [];
   report(
     "Anggota membaca view item_stock",
-    r.ok && rows.length === 54,
+    r.ok && rows.length === 57,
     `baris=${rows.length}`
   );
 }

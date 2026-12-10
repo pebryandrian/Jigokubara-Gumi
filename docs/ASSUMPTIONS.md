@@ -190,7 +190,9 @@ paling aman untuk keamanan dan operasional organisasi.
     sebagai gratis.
 45. **Katalog awal 54 item** di-seed di migrasi `0008`. Sejak migrasi `0011`,
     kategori brankas menjadi lima: **Disnaker (23)**, **Barang Haram (12)**,
-    **Prepare (11)**, **Attachment (4)**, dan **Alat Rampok/Heist (4)**. Stok
+    **Prepare (11)**, **Attachment (4)**, dan **Alat Rampok/Heist (4)**. Migrasi
+    `0018` menambah **WM Pistol**, **DA Revolver**, dan **Mini SMG** ke Prepare,
+    sehingga total menjadi **57 barang** dengan Prepare 14. Stok
     awal 0 karena PRD tidak menyebut jumlah stok; Waka mencatat restock pertama.
 46. **Penulisan katalog hanya lewat RPC.** Tabel `categories`, `items`, dan
     `stock_movements` hanya memberi grant `SELECT` ke `authenticated`. Tidak ada
@@ -242,7 +244,7 @@ paling aman untuk keamanan dan operasional organisasi.
 58. **Katalog.** PRD v1.0 hanya memuat 25 barang Haram dan menyatakan USB Virus,
     attachment, serta Rolex belum masuk katalog aktif. Karena kategori
     Attachment dan Alat Rampok/Heist diminta, item tersebut tetap dipertahankan
-    (total 54 barang).
+    (total 57 barang setelah penambahan WM Pistol, DA Revolver, dan Mini SMG).
 
 ## Fase 4 — Treasury (keputusan)
 
@@ -317,21 +319,29 @@ paling aman untuk keamanan dan operasional organisasi.
     `coalesce(sell_price, deposit_price)` agar stok Disnaker/Haram tetap punya
     nilai meskipun tidak dijual.
 82. **Ikon barang disimpan di `items.image_path`.** Migrasi `0017` mengisi jalur
-    ke `public/images/item-inventory` untuk 39 dari 54 barang. Hanya mengisi
-    yang masih kosong, sehingga ikon yang diganti manual tidak tertimpa. Barang
-    tanpa berkas gambar memakai ikon kategori sebagai penanda.
+    ke `public/images/item-inventory` untuk 39 dari 54 barang, lalu migrasi
+    `0018` menambah tiga senjata baru yang sekaligus membawa ikonnya (42 dari
+    57 barang). Hanya mengisi yang masih kosong, sehingga ikon yang diganti
+    manual tidak tertimpa. Barang tanpa berkas gambar memakai ikon kategori
+    sebagai penanda.
 83. **Ikon tidak memakai optimizer Next.** Berkasnya sudah webp kecil (1–4 KB),
     jadi `unoptimized` menghindari permintaan `/_next/image` yang tidak memberi
     manfaat. Nama berkas tidak boleh diawali titik: Next menolaknya sebagai file
     tersembunyi (HTTP 400).
+84. **Tiga senjata baru di Prepare.** Migrasi `0018` menambah **WM Pistol**
+    (`wm-pistol.webp`), **DA Revolver** (`weapon_da.webp`), dan **Mini SMG**
+    (`weapon_minismg.webp`) sebagai sub-kategori Senjata dengan `is_sellable`
+    aktif. Harga jual dikosongkan karena PRD tidak menyebutkannya; Waka mengisi
+    lewat Kelola Barang. Urutan Prepare dirapikan: Senjata (1–6), Armor (7–9),
+    Amunisi (10–14).
 
 ## Fase 7 dan seterusnya (belum dikerjakan)
 
-84. Arsip dan pengumuman masih placeholder bertema; keduanya berprioritas P2 di
+85. Arsip dan pengumuman masih placeholder bertema; keduanya berprioritas P2 di
     PRD.
-85. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
+86. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
     sehingga fitur ini ditunda tanpa rencana.
-86. Ekspor CSV dan dashboard statistik lanjutan belum dikerjakan (P2).
-87. Lima belas barang belum punya berkas gambar: Bulu Babi, Bulu Rubah, tiga
+87. Ekspor CSV dan dashboard statistik lanjutan belum dikerjakan (P2).
+88. Lima belas barang belum punya berkas gambar: Bulu Babi, Bulu Rubah, tiga
     barang Singkong, Kotoran Hewan, Pupuk, Serbuk Kayu, empat Attachment, dan
     tiga jenis peluru. Semuanya tampil dengan ikon kategori.

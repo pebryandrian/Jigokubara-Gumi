@@ -197,12 +197,12 @@ if (url) {
       secret
     );
     check(
-      "Seed 54 barang katalog PRD",
-      response.ok && Array.isArray(body) && body.length === 54,
+      "Seed 57 barang katalog PRD",
+      response.ok && Array.isArray(body) && body.length === 57,
       `HTTP ${response.status}, jumlah=${Array.isArray(body) ? body.length : "?"}`
     );
   } catch (error) {
-    check("Seed 54 barang katalog PRD", false, error.message);
+    check("Seed 57 barang katalog PRD", false, error.message);
   }
 
   try {
@@ -215,7 +215,7 @@ if (url) {
       "View item_stock menghitung status stok",
       response.ok &&
         Array.isArray(body) &&
-        body.length === 54 &&
+        body.length === 57 &&
         body.every((row) => valid.includes(row.stock_status)),
       `HTTP ${response.status}`
     );

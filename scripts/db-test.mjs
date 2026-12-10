@@ -504,8 +504,8 @@ check(
   (await scalar("select count(*)::int from public.categories")) === 5
 );
 check(
-  "54 barang awal dari PRD",
-  (await scalar("select count(*)::int from public.items")) === 54
+  "57 barang awal dari PRD",
+  (await scalar("select count(*)::int from public.items")) === 57
 );
 const catalogCounts = await db.query(`
   select c.name, count(*)::int as n
@@ -516,10 +516,10 @@ const countsByCategory = Object.fromEntries(
   catalogCounts.rows.map((row) => [row.name, row.n])
 );
 check(
-  "jumlah item per kategori benar (23/12/11/4/4)",
+  "jumlah item per kategori benar (23/12/14/4/4)",
   countsByCategory["Disnaker"] === 23 &&
     countsByCategory["Barang Haram"] === 12 &&
-    countsByCategory["Prepare"] === 11 &&
+    countsByCategory["Prepare"] === 14 &&
     countsByCategory["Attachment"] === 4 &&
     countsByCategory["Alat Rampok/Heist"] === 4,
   JSON.stringify(countsByCategory)
@@ -583,15 +583,15 @@ check(
 );
 check(
   "seluruh stok awal 0 dan berstatus habis",
-  (await scalar("select count(*)::int from public.item_stock where physical_stock = 0")) === 54 &&
-    (await scalar("select count(*)::int from public.item_stock where stock_status = 'habis'")) === 54
+  (await scalar("select count(*)::int from public.item_stock where physical_stock = 0")) === 57 &&
+    (await scalar("select count(*)::int from public.item_stock where stock_status = 'habis'")) === 57
 );
 
 // Aniki hanya boleh membaca
 await setUser(aniki);
 check(
   "Aniki membaca katalog (inventory.read)",
-  (await scalar("select count(*)::int from public.items")) === 54
+  (await scalar("select count(*)::int from public.items")) === 57
 );
 await expectError(
   "Aniki tidak bisa membuat kategori",
@@ -700,6 +700,31 @@ check(
   (await scalar(
     "select image_path from public.items where name = 'Bulu Babi'"
   )) === null
+);
+check(
+  "tiga senjata baru masuk Prepare dengan ikon",
+  (await scalar(`
+    select count(*)::int
+    from public.items i
+    join public.categories c on c.id = i.category_id
+    where c.name = 'Prepare'
+      and i.name in ('WM Pistol', 'DA Revolver', 'Mini SMG')
+      and i.is_sellable
+      and i.subcategory = 'Senjata'
+      and i.image_path is not null
+  `)) === 3
+);
+check(
+  "ikon senjata baru menunjuk berkas yang benar",
+  (await scalar(
+    "select image_path from public.items where name = 'WM Pistol'"
+  )) === "/images/item-inventory/wm-pistol.webp" &&
+    (await scalar(
+      "select image_path from public.items where name = 'DA Revolver'"
+    )) === "/images/item-inventory/weapon_da.webp" &&
+    (await scalar(
+      "select image_path from public.items where name = 'Mini SMG'"
+    )) === "/images/item-inventory/weapon_minismg.webp"
 );
 await reset();
 check(
