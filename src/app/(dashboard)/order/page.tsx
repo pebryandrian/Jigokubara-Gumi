@@ -69,22 +69,42 @@ interface HistoryEntry {
 function buildHistory(deposits: Deposit[], orders: Order[]): HistoryEntry[] {
   const entries: HistoryEntry[] = [];
 
+  // Deposit dalam satu kiriman disimpan per barang dengan `batch_id` sama.
+  // Gabungkan agar catatan dan bukti tidak tampil berulang.
+  const batches = new Map<string, Deposit[]>();
+
   for (const deposit of deposits) {
+    const key = `${deposit.batch_id ?? deposit.id}:${deposit.status}`;
+    const existing = batches.get(key);
+    if (existing) existing.push(deposit);
+    else batches.set(key, [deposit]);
+  }
+
+  for (const group of batches.values()) {
+    const first = group[0];
+    const total = group.reduce((sum, row) => sum + row.value, 0);
+    const isBatch = group.length > 1;
+
     entries.push({
-      key: `deposit-${deposit.id}`,
+      key: `deposit-${first.batch_id ?? first.id}-${first.status}`,
       kind: "deposit",
-      created_at: deposit.created_at,
-      title: `${deposit.quantity}× ${deposit.item_name ?? "Barang"}`,
-      detail: deposit.batch_id
-        ? `Batch #${deposit.batch_id.slice(0, 6).toUpperCase()}`
+      created_at: first.created_at,
+      title: group
+        .map((row) => `${row.quantity}× ${row.item_name ?? "Barang"}`)
+        .join(", "),
+      detail: first.batch_id
+        ? `Batch #${first.batch_id.slice(0, 6).toUpperCase()}${
+            isBatch ? ` · ${group.length} barang` : ""
+          }`
         : "",
-      amount: deposit.value,
+      amount: total,
       amountKotor: 0,
-      status: deposit.status,
-      statusLabel: DEPOSIT_STATUS_LABELS[deposit.status],
-      note: deposit.note,
-      proofUrl: deposit.proof_url ?? null,
-      rejection: deposit.rejection_reason,
+      status: first.status,
+      statusLabel: DEPOSIT_STATUS_LABELS[first.status],
+      note: group.find((row) => row.note)?.note ?? null,
+      proofUrl: group.find((row) => row.proof_url)?.proof_url ?? null,
+      rejection:
+        group.find((row) => row.rejection_reason)?.rejection_reason ?? null,
     });
   }
 
@@ -137,7 +157,9 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
   const history = buildHistory(deposits.items, orders.items);
 
   const pendingCount =
-    deposits.items.filter((deposit) => deposit.status === "menunggu").length +
+    history.filter(
+      (entry) => entry.status === "menunggu" && entry.kind === "deposit"
+    ).length +
     orders.items.filter((order) => order.status === "menunggu").length;
 
   return (
@@ -270,7 +292,7 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
                           )}
                         </span>
                         <div className="min-w-0">
-                          <p className="truncate text-xs font-medium text-foreground">
+                          <p className="line-clamp-2 text-xs leading-snug font-medium text-foreground">
                             {entry.title}
                           </p>
                           <p className="text-[10px] text-muted-foreground">

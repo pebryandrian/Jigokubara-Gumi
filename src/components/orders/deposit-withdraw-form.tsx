@@ -328,9 +328,9 @@ export function DepositWithdrawForm({
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
       {/* ---------- Daftar barang ---------- */}
-      <div className="space-y-2.5">
+      <div className="min-w-0 space-y-2.5">
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -409,7 +409,7 @@ export function DepositWithdrawForm({
                       />
 
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-medium text-foreground">
+                        <p className="line-clamp-2 text-xs leading-tight font-medium text-foreground sm:truncate sm:leading-normal">
                           {item.name}
                         </p>
                         <p className="truncate text-[10px] text-muted-foreground">
@@ -418,6 +418,13 @@ export function DepositWithdrawForm({
                             : noDepositPrice
                               ? "Harga deposit belum diatur"
                               : item.category_name ?? "Tanpa kategori"}
+                          {!soldOut && !noDepositPrice ? (
+                            <span className="sm:hidden">
+                              {" · "}
+                              <span className="tnum">{item.available_pcs}</span>{" "}
+                              pcs
+                            </span>
+                          ) : null}
                         </p>
                       </div>
 
@@ -430,39 +437,43 @@ export function DepositWithdrawForm({
                         </span>
                       </div>
 
-                      <div className="w-[104px] shrink-0 text-right">
+                      <div className="w-[86px] shrink-0 text-right sm:w-[150px]">
                         {dualPrice ? (
-                          <div className="flex flex-col items-end gap-0.5">
+                          <div className="flex flex-col items-end gap-0.5 sm:flex-row sm:gap-1">
                             <button
                               type="button"
                               onClick={() => setCurrency(item, "bersih")}
-                              className={`tnum rounded px-1.5 py-0.5 text-[10px] transition-colors ${
+                              className={`flex flex-col items-end rounded px-1 py-0.5 leading-tight transition-colors sm:flex-row sm:items-center sm:gap-1 ${
                                 currency === "bersih"
-                                  ? "bg-gold/15 font-semibold text-gold"
+                                  ? "bg-gold/15 text-gold"
                                   : "text-muted-foreground hover:text-foreground"
                               }`}
                             >
                               <Money
                                 value={item.sell_price}
-                                className="text-[10px]"
+                                className={`text-[10px] ${
+                                  currency === "bersih" ? "font-semibold" : ""
+                                }`}
                                 showCurrency
-                              />{" "}
+                              />
                               <span className="text-[8px] uppercase">Putih</span>
                             </button>
                             <button
                               type="button"
                               onClick={() => setCurrency(item, "kotor")}
-                              className={`tnum rounded px-1.5 py-0.5 text-[10px] transition-colors ${
+                              className={`flex flex-col items-end rounded px-1 py-0.5 leading-tight transition-colors sm:flex-row sm:items-center sm:gap-1 ${
                                 currency === "kotor"
-                                  ? "bg-rose-400/15 font-semibold text-rose-300"
+                                  ? "bg-rose-400/15 text-rose-300"
                                   : "text-muted-foreground hover:text-foreground"
                               }`}
                             >
                               <Money
                                 value={item.sell_price_kotor}
-                                className="text-[10px]"
+                                className={`text-[10px] ${
+                                  currency === "kotor" ? "font-semibold" : ""
+                                }`}
                                 showCurrency
-                              />{" "}
+                              />
                               <span className="text-[8px] uppercase">Merah</span>
                             </button>
                           </div>
@@ -492,20 +503,24 @@ export function DepositWithdrawForm({
                         )}
                       </div>
 
-                      <div className="w-16 shrink-0">
-                        <Input
-                          inputMode="numeric"
-                          value={quantity}
-                          disabled={!active}
-                          placeholder="0"
-                          onChange={(event) =>
-                            setQuantity(item, event.target.value)
-                          }
-                          aria-label={`Jumlah ${item.name}`}
-                          className={`h-7 border-border/70 bg-background/60 px-1 text-center text-[11px] disabled:opacity-60 ${
-                            overStock ? "border-destructive" : ""
-                          }`}
-                        />
+                      <div className="w-14 shrink-0 sm:w-16">
+                        {active ? (
+                          <Input
+                            inputMode="numeric"
+                            value={quantity}
+                            onChange={(event) =>
+                              setQuantity(item, event.target.value)
+                            }
+                            aria-label={`Jumlah ${item.name}`}
+                            className={`h-7 border-border/70 bg-background/60 px-1 text-center text-[11px] ${
+                              overStock ? "border-destructive" : ""
+                            }`}
+                          />
+                        ) : (
+                          <span className="block text-center text-[11px] text-muted-foreground/50">
+                            —
+                          </span>
+                        )}
                       </div>
 
                       <div className="hidden w-20 shrink-0 text-right sm:block">
