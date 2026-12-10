@@ -350,7 +350,7 @@ export function DepositWithdrawForm({
             <span className="size-8 shrink-0" />
             <span className="min-w-0 flex-1">Barang</span>
             <span className="w-20 shrink-0 text-right">Stok</span>
-            <span className="w-[86px] shrink-0 text-right sm:w-[150px]">
+            <span className="w-[86px] shrink-0 text-right sm:w-[124px]">
               {copy.priceLabel}
             </span>
             <span className="w-14 shrink-0 text-center sm:w-16">Jumlah</span>
@@ -394,13 +394,36 @@ export function DepositWithdrawForm({
                     className={`transition-colors ${
                       active
                         ? "bg-gold/[0.12] shadow-[inset_2px_0_0_0_var(--gold)]"
-                        : "hover:bg-accent/70"
+                        : disabled
+                          ? ""
+                          : "hover:bg-accent/70"
                     } ${disabled ? "opacity-60" : ""}`}
                   >
-                    <div className="flex items-center gap-2.5 px-3 py-2">
+                    <div
+                      onClick={(event) => {
+                        if (disabled) return;
+                        // Kontrol di dalam baris (centang, harga, jumlah)
+                        // menangani kliknya sendiri agar tidak dobel.
+                        const target = event.target as HTMLElement;
+                        if (
+                          target.closest(
+                            "button, input, label, a, select, textarea"
+                          )
+                        ) {
+                          return;
+                        }
+                        toggle(item);
+                      }}
+                      className={`flex items-center gap-2.5 px-3 py-2 ${
+                        disabled ? "cursor-not-allowed" : "cursor-pointer"
+                      }`}
+                    >
                       <button
                         type="button"
-                        onClick={() => toggle(item)}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          toggle(item);
+                        }}
                         disabled={disabled}
                         aria-pressed={active}
                         aria-label={
@@ -455,13 +478,16 @@ export function DepositWithdrawForm({
                         </span>
                       </div>
 
-                      <div className="w-[86px] shrink-0 text-right sm:w-[150px]">
+                      <div className="w-[86px] shrink-0 text-right sm:w-[124px]">
                         {dualPrice ? (
-                          <div className="flex flex-col items-end gap-0.5 sm:flex-row sm:gap-1">
+                          <div className="flex flex-col items-end gap-0.5">
                             <button
                               type="button"
-                              onClick={() => setCurrency(item, "bersih")}
-                              className={`flex flex-col items-end rounded px-1 py-0.5 leading-tight transition-colors sm:flex-row sm:items-center sm:gap-1 ${
+                              onClick={() => {
+                                if (disabled) return;
+                                setCurrency(item, "bersih");
+                              }}
+                              className={`flex items-baseline gap-1 rounded px-1 py-0.5 leading-tight transition-colors ${
                                 currency === "bersih"
                                   ? "bg-gold/15 text-gold"
                                   : "text-muted-foreground hover:text-foreground"
@@ -478,8 +504,11 @@ export function DepositWithdrawForm({
                             </button>
                             <button
                               type="button"
-                              onClick={() => setCurrency(item, "kotor")}
-                              className={`flex flex-col items-end rounded px-1 py-0.5 leading-tight transition-colors sm:flex-row sm:items-center sm:gap-1 ${
+                              onClick={() => {
+                                if (disabled) return;
+                                setCurrency(item, "kotor");
+                              }}
+                              className={`flex items-baseline gap-1 rounded px-1 py-0.5 leading-tight transition-colors ${
                                 currency === "kotor"
                                   ? "bg-rose-400/15 text-rose-300"
                                   : "text-muted-foreground hover:text-foreground"
@@ -570,8 +599,8 @@ export function DepositWithdrawForm({
         </div>
 
         <p className="text-[10px] text-muted-foreground">
-          {items.length} barang tersedia · pilih beberapa sekaligus, lalu isi
-          jumlahnya.
+          {items.length} barang tersedia · klik barisnya untuk memilih, isi
+          jumlah, lalu kirim sekaligus.
         </p>
       </div>
 
