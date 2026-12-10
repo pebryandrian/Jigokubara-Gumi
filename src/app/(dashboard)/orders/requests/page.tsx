@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function OrderRequestsRedirectPage() {
-  redirect("/permintaan");
+  redirect("/persetujuan?tab=ambil");
 }

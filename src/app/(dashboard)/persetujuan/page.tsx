@@ -1,0 +1,139 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowUpFromLine, HandCoins } from "lucide-react";
+import { requireAnyPermission } from "@/lib/permissions";
+import { PageHeader } from "@/components/layout/page-header";
+import {
+  DepositReviewQueue,
+  isDepositSubTab,
+} from "@/components/review/deposit-review-queue";
+import {
+  OrderReviewQueue,
+  isOrderSubTab,
+} from "@/components/review/order-review-queue";
+import type { DepositStatus, OrderStatus } from "@/types";
+
+export const metadata: Metadata = { title: "Persetujuan" };
+
+type Tab = "ambil" | "setoran";
+
+const TABS: { value: Tab; label: string; icon: typeof HandCoins }[] = [
+  { value: "ambil", label: "Permintaan Ambil", icon: ArrowUpFromLine },
+  { value: "setoran", label: "Verifikasi Setoran", icon: HandCoins },
+];
+
+interface PersetujuanPageProps {
+  searchParams: Promise<{
+    tab?: string;
+    sub?: string;
+    page?: string;
+  }>;
+}
+
+function buildUrl(params: { tab: Tab; sub?: string; page?: number }) {
+  const search = new URLSearchParams({ tab: params.tab });
+  if (params.sub && params.sub !== "menunggu") search.set("sub", params.sub);
+  if (params.page && params.page > 1) search.set("page", String(params.page));
+  return `/persetujuan?${search.toString()}`;
+}
+
+export default async function PersetujuanPage({
+  searchParams,
+}: PersetujuanPageProps) {
+  const current = await requireAnyPermission([
+    "orders.review",
+    "deposits.review",
+  ]);
+  const params = await searchParams;
+
+  const canReviewOrders =
+    current.isOyabun || current.permissions.includes("orders.review");
+  const canReviewDeposits =
+    current.isOyabun || current.permissions.includes("deposits.review");
+
+  // Hanya tab yang boleh diakses yang ditampilkan.
+  const availableTabs = TABS.filter((tab) =>
+    tab.value === "ambil" ? canReviewOrders : canReviewDeposits
+  );
+
+  const requestedTab = TABS.some((tab) => tab.value === params.tab)
+    ? (params.tab as Tab)
+    : null;
+  const tab: Tab =
+    requestedTab && availableTabs.some((item) => item.value === requestedTab)
+      ? requestedTab
+      : (availableTabs[0]?.value ?? "ambil");
+
+  const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
+
+  const sub =
+    tab === "ambil"
+      ? isOrderSubTab(params.sub)
+        ? (params.sub as OrderStatus | "all")
+        : "menunggu"
+      : isDepositSubTab(params.sub)
+        ? (params.sub as DepositStatus | "all")
+        : "menunggu";
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Antrean Persetujuan"
+        title="Persetujuan"
+        description="Tinjau permintaan ambil barang dan verifikasi setoran anggota di satu tempat. Setiap keputusan tercatat di audit log."
+        actions={
+          <div className="flex items-center gap-2">
+            {TABS.map((item) => {
+              const allowed = availableTabs.some(
+                (available) => available.value === item.value
+              );
+              const active = tab === item.value;
+
+              if (!allowed) {
+                return (
+                  <span
+                    key={item.value}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-border/60 px-2.5 py-1 text-[10px] text-muted-foreground/60"
+                    title="Tidak ada izin untuk tab ini"
+                  >
+                    <item.icon className="size-3" />
+                    {item.label}
+                  </span>
+                );
+              }
+
+              return (
+                <Link
+                  key={item.value}
+                  href={buildUrl({ tab: item.value })}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] transition-colors ${
+                    active
+                      ? "border-gold/40 bg-gold/10 text-gold"
+                      : "border-border/70 text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <item.icon className="size-3" />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+        }
+      />
+
+      {tab === "ambil" ? (
+        <OrderReviewQueue
+          currentUserId={current.user.id}
+          sub={sub as OrderStatus | "all"}
+          page={page}
+        />
+      ) : (
+        <DepositReviewQueue
+          currentUserId={current.user.id}
+          sub={sub as DepositStatus | "all"}
+          page={page}
+        />
+      )}
+    </div>
+  );
+}

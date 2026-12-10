@@ -25,6 +25,7 @@ export interface NavItem {
     | "kelola"
     | "orders"
     | "orderRequests"
+    | "approval"
     | "deposits"
     | "depositReview"
     | "payroll"
@@ -64,19 +65,14 @@ export const NAVIGATION: NavGroup[] = [
       },
       { href: "/order", label: "Deposit/Withdraw", icon: "orders" },
       {
-        href: "/permintaan",
-        label: "Permintaan Ambil",
-        icon: "orderRequests",
-        permission: "orders.review",
+        href: "/persetujuan",
+        label: "Persetujuan",
+        icon: "approval",
+        anyPermission: ["orders.review", "deposits.review"],
       },
       { href: "/deposits", label: "Setoran Wajib", icon: "deposits" },
-      {
-        href: "/deposits/review",
-        label: "Verifikasi Setoran",
-        icon: "depositReview",
-        permission: "deposits.review",
-      },
-      { href: "/payroll", label: "Pendapatan", icon: "payroll" },    ],
+      { href: "/payroll", label: "Pendapatan", icon: "payroll" },
+    ],
   },
   {
     label: "Keuangan",

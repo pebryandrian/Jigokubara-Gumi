@@ -84,14 +84,14 @@ export default async function DashboardPage() {
 
   if (current.isOyabun || current.permissions.includes("orders.review")) {
     quickLinks.push({
-      href: "/permintaan",
+      href: "/persetujuan?tab=ambil",
       label: "Tinjau ambil",
       icon: BadgeCheck,
     });
   }
   if (current.isOyabun || current.permissions.includes("deposits.review")) {
     quickLinks.push({
-      href: "/deposits/review",
+      href: "/persetujuan?tab=setoran",
       label: "Verifikasi setoran",
       icon: BadgeCheck,
     });
@@ -361,7 +361,7 @@ export default async function DashboardPage() {
                   icon: ShoppingBag,
                   label: "Ambil menunggu",
                   value: pendingOrders === null ? "—" : String(pendingOrders),
-                  href: canReviewOrders ? "/permintaan" : "/order",
+                  href: canReviewOrders ? "/persetujuan?tab=ambil" : "/order",
                 },
                 {
                   icon: HandCoins,
@@ -373,7 +373,7 @@ export default async function DashboardPage() {
                       ? "—"
                       : String(pendingDeposits)
                     : String(myEarnings.unpaid),
-                  href: canReviewDeposits ? "/deposits/review" : "/payroll",
+                  href: canReviewDeposits ? "/persetujuan?tab=setoran" : "/payroll",
                 },
                 {
                   icon: Wallet,

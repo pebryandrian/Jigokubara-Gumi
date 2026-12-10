@@ -504,8 +504,8 @@ check(
   (await scalar("select count(*)::int from public.categories")) === 5
 );
 check(
-  "57 barang awal dari PRD",
-  (await scalar("select count(*)::int from public.items")) === 57
+  "59 barang awal dari PRD",
+  (await scalar("select count(*)::int from public.items")) === 59
 );
 const catalogCounts = await db.query(`
   select c.name, count(*)::int as n
@@ -516,10 +516,10 @@ const countsByCategory = Object.fromEntries(
   catalogCounts.rows.map((row) => [row.name, row.n])
 );
 check(
-  "jumlah item per kategori benar (23/12/14/4/4)",
+  "jumlah item per kategori benar (23/12/16/4/4)",
   countsByCategory["Disnaker"] === 23 &&
     countsByCategory["Barang Haram"] === 12 &&
-    countsByCategory["Prepare"] === 14 &&
+    countsByCategory["Prepare"] === 16 &&
     countsByCategory["Attachment"] === 4 &&
     countsByCategory["Alat Rampok/Heist"] === 4,
   JSON.stringify(countsByCategory)
@@ -583,15 +583,15 @@ check(
 );
 check(
   "seluruh stok awal 0 dan berstatus habis",
-  (await scalar("select count(*)::int from public.item_stock where physical_stock = 0")) === 57 &&
-    (await scalar("select count(*)::int from public.item_stock where stock_status = 'habis'")) === 57
+  (await scalar("select count(*)::int from public.item_stock where physical_stock = 0")) === 59 &&
+    (await scalar("select count(*)::int from public.item_stock where stock_status = 'habis'")) === 59
 );
 
 // Aniki hanya boleh membaca
 await setUser(aniki);
 check(
   "Aniki membaca katalog (inventory.read)",
-  (await scalar("select count(*)::int from public.items")) === 57
+  (await scalar("select count(*)::int from public.items")) === 59
 );
 await expectError(
   "Aniki tidak bisa membuat kategori",
@@ -725,6 +725,19 @@ check(
     (await scalar(
       "select image_path from public.items where name = 'Mini SMG'"
     )) === "/images/item-inventory/weapon_minismg.webp"
+);
+check(
+  "senjata berat masuk Prepare dengan ikon",
+  (await scalar(`
+    select count(*)::int
+    from public.items i
+    join public.categories c on c.id = i.category_id
+    where c.name = 'Prepare'
+      and i.name in ('Heavy Sniper MK2', 'Assault Rifle MK2')
+      and i.is_sellable
+      and i.subcategory = 'Senjata'
+      and i.image_path is not null
+  `)) === 2
 );
 await reset();
 check(

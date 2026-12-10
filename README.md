@@ -34,7 +34,7 @@ jigokubara-gumi/
 ├── src/middleware.ts                # refresh sesi + proteksi rute (Next 16 masih mendukung)
 ├── public/images/                   # logo & pola seigaiha/asanoha
 ├── supabase/
-│   ├── migrations/                  # 18 migrasi berurutan
+│   ├── migrations/                  # 19 migrasi berurutan
 │   ├── apply_all.sql                # gabungan migrasi untuk SQL Editor
 │   ├── seed.sql                     # seed idempoten (opsional, migrasi sudah seed)
 │   └── bootstrap_oyabun.sql         # jalankan manual untuk Oyabun pertama
@@ -153,6 +153,8 @@ langkah, jalankan file berikut **berurutan**:
 15. `supabase/migrations/20261210001500_deposits_rpc.sql`
 16. `supabase/migrations/20261210001600_deposit_withdraw.sql`
 17. `supabase/migrations/20261210001700_item_images.sql`
+18. `supabase/migrations/20261210001800_prepare_weapons.sql`
+19. `supabase/migrations/20261210001900_prepare_heavy_weapons.sql`
 
 Migrasi terakhir sudah menjalankan seed. `supabase/seed.sql` idempoten dan boleh
 dijalankan ulang bila perlu.
@@ -219,8 +221,7 @@ Script bersifat idempoten dan menulis satu baris audit log
 | `/dashboard`, `/brankas`, `/order`, `/deposits`, `/payroll`, `/announcements` | Anggota aktif |
 | `/kelola` | `catalog.manage` atau `inventory.manage` |
 | `/treasury`, `/transactions` | `treasury.read` |
-| `/permintaan` | `orders.review` |
-| `/deposits/review` | `deposits.review` |
+| `/persetujuan` | `orders.review` atau `deposits.review` (tab menyesuaikan izin) |
 | `/organization` | `members.manage` atau Oyabun (aksi tetap hanya Oyabun) |
 | `/master`, `/settings` | Oyabun |
 | `/audit-log` | `audit.read` |
@@ -324,7 +325,7 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
 - Setiap barang punya **ikon** dari `public/images/item-inventory`. Barang yang
   belum punya berkas gambar memakai ikon kategori.
 - Katalog awal: 5 kategori (Disnaker, Barang Haram, Prepare, Attachment,
-  Alat Rampok/Heist) dengan 57 barang.
+  Alat Rampok/Heist) dengan 59 barang.
 
 ## 7c. Fitur Fase 3 & 6 — Deposit/Withdraw
 
@@ -341,12 +342,18 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
     stok tersedia, harga satuan, perkiraan total, dan catatan opsional.
   - Tab **Riwayat**: gabungan setoran dan pengambilan, status, nilai, alasan
     penolakan, serta tombol **Batalkan** untuk pengambilan yang masih menunggu.
-- `/permintaan`: antrean peninjauan pengambilan untuk Waka/Oyabun.
-  - Tab **Menunggu**, **Disetujui**, **Selesai**, dan **Semua**, plus paginasi.
-  - **ACC** mengurangi stok fisik dan menulis pergerakan stok.
-  - **Tolak** mewajibkan alasan dan melepas stok cadangan.
-  - **Selesai** menandai barang sudah diserahkan di dalam game.
-  - Permintaan milik sendiri ditandai dan tombolnya dinonaktifkan.
+- `/permintaan` — **dialihkan** ke `/persetujuan?tab=ambil`.
+- `/persetujuan` — antrean peninjauan gabungan untuk Waka/Oyabun, dua tab:
+  - **Permintaan Ambil**: tab Menunggu, Disetujui, Selesai, dan Semua.
+    **ACC** mengurangi stok fisik dan menulis pergerakan stok; **Tolak**
+    mewajibkan alasan dan melepas stok cadangan; **Selesai** menandai barang
+    sudah diserahkan di dalam game.
+  - **Verifikasi Setoran**: tab Menunggu, Diverifikasi, dan Semua.
+    **Verifikasi** menambah stok brankas dan pendapatan anggota dalam satu
+    transaksi; **Tolak** mewajibkan alasan tanpa mengubah stok.
+  - Hanya tab yang izinnya dimiliki yang dapat dibuka; tab lain ditampilkan
+    nonaktif. Keputusan atas permintaan/setoran milik sendiri dinonaktifkan.
+- `/deposits/review` — **dialihkan** ke `/persetujuan?tab=setoran`.
 - Reservasi: stok tercadang selama permintaan berstatus menunggu, sehingga
   `available_stock = physical_stock − reserved_stock`.
 - Harga disimpan sebagai snapshot saat permintaan dibuat; perubahan harga
@@ -383,7 +390,7 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
   - Tombol **Lapor** membuka dialog berisi harga setor dan nilai setoran.
   - Riwayat setoran pribadi beserta alasan penolakan.
   - Waka/Oyabun dapat menambah dan mengubah aturan setoran lewat tombol **Atur**.
-- `/deposits/review` (izin `deposits.review`):
+- `/persetujuan?tab=setoran` (izin `deposits.review`):
   - Tab **Menunggu**, **Diverifikasi**, dan **Semua** dengan paginasi.
   - **Verifikasi** menambah stok brankas (`stock_movements` tipe `setoran`) dan
     menambah pendapatan anggota dalam satu transaksi.

@@ -334,14 +334,24 @@ paling aman untuk keamanan dan operasional organisasi.
     aktif. Harga jual dikosongkan karena PRD tidak menyebutkannya; Waka mengisi
     lewat Kelola Barang. Urutan Prepare dirapikan: Senjata (1–6), Armor (7–9),
     Amunisi (10–14).
+85. **Dua senjata berat di Prepare.** Migrasi `0019` menambah **Heavy Sniper
+    MK2** (`weapon_heavysniper_mk2.webp`) dan **Assault Rifle MK2**
+    (`weapon_assaultrifle_mk2.webp`) dengan aturan yang sama. Prepare kini berisi
+    16 barang dan katalog total 59 barang.
+86. **Satu halaman untuk dua antrean.** `/persetujuan` menggabungkan permintaan
+    ambil dan verifikasi setoran dalam dua tab (`tab=ambil` dan `tab=setoran`)
+    dengan sub-tab status masing-masing. `/permintaan` dan `/deposits/review`
+    dialihkan ke halaman ini agar tautan lama tetap hidup. Tab yang tidak
+    diizinkan tampil nonaktif, bukan disembunyikan, supaya pengelola tahu izin
+    mana yang belum dimiliki.
 
 ## Fase 7 dan seterusnya (belum dikerjakan)
 
-85. Arsip dan pengumuman masih placeholder bertema; keduanya berprioritas P2 di
+87. Arsip dan pengumuman masih placeholder bertema; keduanya berprioritas P2 di
     PRD.
-86. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
+88. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
     sehingga fitur ini ditunda tanpa rencana.
-87. Ekspor CSV dan dashboard statistik lanjutan belum dikerjakan (P2).
-88. Lima belas barang belum punya berkas gambar: Bulu Babi, Bulu Rubah, tiga
+89. Ekspor CSV dan dashboard statistik lanjutan belum dikerjakan (P2).
+90. Lima belas barang belum punya berkas gambar: Bulu Babi, Bulu Rubah, tiga
     barang Singkong, Kotoran Hewan, Pupuk, Serbuk Kayu, empat Attachment, dan
     tiga jenis peluru. Semuanya tampil dengan ikon kategori.

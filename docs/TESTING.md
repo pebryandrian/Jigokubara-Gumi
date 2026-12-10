@@ -52,7 +52,7 @@ keamanan. Cakupannya:
 
 ### Fase 2 — Brankas
 
-- Seed 5 kategori dan 57 barang (23 Disnaker, 12 Haram, 14 Prepare, 4 Attachment, 4 Alat Rampok/Heist).
+- Seed 5 kategori dan 59 barang (23 Disnaker, 12 Haram, 16 Prepare, 4 Attachment, 4 Alat Rampok/Heist).
 - Harga, jenis uang (`kotor` untuk 4 attachment), dan `NULL` untuk Rolex.
 - Stok awal 0 dan seluruh status `habis`.
 - Aniki dapat membaca katalog, tetapi ditolak `save_category`,
@@ -124,7 +124,7 @@ keamanan. Cakupannya:
 - Barang jualan ditolak saat disetor lewat `submit_deposit`.
 - Setoran tanpa aturan tetap tercatat dengan `rule_id = null`.
 - Halaman `/order` menampilkan tab Setor, Ambil, dan Riwayat.
-- Ikon barang terisi di `items.image_path` untuk 42 barang; 15 barang memakai
+- Ikon barang terisi di `items.image_path` untuk 44 barang; 15 barang memakai
   ikon kategori.
 - WM Pistol, DA Revolver, dan Mini SMG ada di Prepare dengan sub-kategori
   Senjata dan ikon masing-masing.
@@ -144,7 +144,7 @@ keamanan. Cakupannya:
 - `organization_settings.org_name` ada.
 - `profiles`, `activity_logs`, dan view `active_member_directory` dapat dibaca.
 - `categories`, `items`, `stock_movements`, view `item_stock` dapat dibaca.
-- 5 kategori brankas dan 57 barang katalog.
+- 5 kategori brankas dan 59 barang katalog.
 - `orders`, `order_items` dapat dibaca.
 - `treasury_accounts`, `treasury_transactions`, view `treasury_overview` dapat dibaca.
 - 2 akun saldo (`putih`, `merah`) dengan saldo numerik.
@@ -202,7 +202,7 @@ Dijalankan dengan Chromium headless pada `localhost:3000`.
 
 | Skenario | Hasil |
 |---|---|
-| `/brankas`: ringkasan total 57 barang, 24 kartu per halaman | Lulus |
+| `/brankas`: ringkasan total 59 barang, 24 kartu per halaman | Lulus |
 | `/brankas?kategori=…`: filter kategori Haram menyaring dengan benar | Lulus |
 | `/brankas?q=rolex`: pencarian nama barang | Lulus |
 | `/kelola`: tab Barang, Kategori, Riwayat Stok | Lulus |

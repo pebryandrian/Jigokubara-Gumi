@@ -65,7 +65,7 @@ function mapRpcError(message: string) {
 
 function revalidateDeposits() {
   revalidatePath("/deposits");
-  revalidatePath("/deposits/review");
+  revalidatePath("/persetujuan");
   revalidatePath("/payroll");
   revalidatePath("/brankas");
   revalidatePath("/kelola");
