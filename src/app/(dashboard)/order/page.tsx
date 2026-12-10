@@ -37,13 +37,19 @@ import {
 
 export const metadata: Metadata = { title: "Deposit/Withdraw" };
 
-type Tab = "setor" | "ambil" | "riwayat";
+type Tab = "deposit" | "withdraw" | "riwayat";
 
 const TABS: { value: Tab; label: string; icon: typeof HandCoins }[] = [
-  { value: "setor", label: "Setor", icon: ArrowDownToLine },
-  { value: "ambil", label: "Ambil", icon: ArrowUpFromLine },
+  { value: "deposit", label: "Deposit", icon: ArrowDownToLine },
+  { value: "withdraw", label: "Withdraw", icon: ArrowUpFromLine },
   { value: "riwayat", label: "Riwayat", icon: History },
 ];
+
+/** Nilai tab lama (`setor`/`ambil`) tetap diterima agar tautan lama hidup. */
+const LEGACY_TABS: Record<string, Tab> = {
+  setor: "deposit",
+  ambil: "withdraw",
+};
 
 interface OrderPageProps {
   searchParams: Promise<{ tab?: string }>;
@@ -51,7 +57,7 @@ interface OrderPageProps {
 
 interface HistoryEntry {
   key: string;
-  kind: "setor" | "ambil";
+  kind: "deposit" | "withdraw";
   created_at: string;
   title: string;
   detail: string;
@@ -99,7 +105,7 @@ function CardHeaderRow({ item }: { item: ItemStock }) {
   );
 }
 
-function SetorCard({ item }: { item: ItemStock }) {
+function DepositCard({ item }: { item: ItemStock }) {
   const disabled = item.deposit_price === null;
 
   return (
@@ -115,7 +121,7 @@ function SetorCard({ item }: { item: ItemStock }) {
           </div>
           <div className="text-right">
             <p className="text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
-              Harga setor
+              Harga deposit
             </p>
             <p className="mt-0.5 flex items-center justify-end gap-1.5">
               <Money
@@ -132,7 +138,7 @@ function SetorCard({ item }: { item: ItemStock }) {
 
         {disabled ? (
           <p className="rounded-md border border-status-pending/25 bg-status-pending/8 px-2.5 py-1.5 text-[10px] leading-relaxed text-status-pending">
-            Harga setor belum diatur. Hubungi pengelola.
+            Harga deposit belum diatur. Hubungi pengelola.
           </p>
         ) : null}
 
@@ -152,7 +158,7 @@ function SetorCard({ item }: { item: ItemStock }) {
                 className="h-8 w-full gap-1.5 bg-gold text-[11px] text-[#0B0614] hover:bg-[#c5a133] disabled:bg-muted disabled:text-muted-foreground"
               >
                 <ArrowDownToLine className="size-3.5" />
-                Setor
+                Deposit
               </Button>
             }
           />
@@ -162,7 +168,7 @@ function SetorCard({ item }: { item: ItemStock }) {
   );
 }
 
-function AmbilCard({ item }: { item: ItemStock }) {
+function WithdrawCard({ item }: { item: ItemStock }) {
   const empty = item.available_stock <= 0;
 
   return (
@@ -213,7 +219,7 @@ function AmbilCard({ item }: { item: ItemStock }) {
                 className="h-8 w-full gap-1.5 bg-gold text-[11px] text-[#0B0614] hover:bg-[#c5a133] disabled:bg-muted disabled:text-muted-foreground"
               >
                 <ArrowUpFromLine className="size-3.5" />
-                {empty ? "Stok habis" : "Ambil"}
+                {empty ? "Stok habis" : "Withdraw"}
               </Button>
             }
           />
@@ -228,8 +234,8 @@ function buildHistory(deposits: Deposit[], orders: Order[]): HistoryEntry[] {
 
   for (const deposit of deposits) {
     entries.push({
-      key: `setor-${deposit.id}`,
-      kind: "setor",
+      key: `deposit-${deposit.id}`,
+      kind: "deposit",
       created_at: deposit.created_at,
       title: `${deposit.quantity}× ${deposit.item_name ?? "Barang"}`,
       detail: deposit.unit ? ITEM_UNIT_LABELS[deposit.unit] : "",
@@ -248,10 +254,10 @@ function buildHistory(deposits: Deposit[], orders: Order[]): HistoryEntry[] {
       .join(", ");
 
     entries.push({
-      key: `ambil-${order.id}`,
-      kind: "ambil",
+      key: `withdraw-${order.id}`,
+      kind: "withdraw",
       created_at: order.created_at,
-      title: lines || "Permintaan ambil",
+      title: lines || "Permintaan withdraw",
       detail: `#${order.id.slice(0, 8).toUpperCase()}`,
       amount: order.total_bersih || null,
       amountKotor: order.total_kotor,
@@ -274,9 +280,10 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
   await requireActiveMember();
   const params = await searchParams;
 
-  const tab: Tab = TABS.some((item) => item.value === params.tab)
-    ? (params.tab as Tab)
-    : "setor";
+  const requested = params.tab ?? "";
+  const tab: Tab = TABS.some((item) => item.value === requested)
+    ? (requested as Tab)
+    : (LEGACY_TABS[requested] ?? "deposit");
 
   const [catalog, deposits, orders] = await Promise.all([
     listCatalog({ sort: "nama", perPage: 200 }),
@@ -284,8 +291,8 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
     listMyOrders({ limit: 50 }),
   ]);
 
-  const setorItems = catalog.items.filter((item) => !item.is_sellable);
-  const ambilItems = catalog.items.filter((item) => item.is_sellable);
+  const depositItems = catalog.items.filter((item) => !item.is_sellable);
+  const withdrawItems = catalog.items.filter((item) => item.is_sellable);
   const history = buildHistory(deposits.items, orders.items);
 
   const pendingCount =
@@ -297,7 +304,7 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
       <PageHeader
         eyebrow="Brankas Barang"
         title="Deposit/Withdraw"
-        description="Setor barang Disnaker dan Barang Haram ke brankas, atau ambil Prepare, Attachment, dan Alat Rampok/Heist."
+        description="Deposit barang Disnaker dan Barang Haram ke brankas, atau withdraw Prepare, Attachment, dan Alat Rampok/Heist."
         actions={
           <div className="flex items-center gap-2">
             {pendingCount > 0 ? (
@@ -328,7 +335,9 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
         {TABS.map((item) => (
           <Link
             key={item.value}
-            href={item.value === "setor" ? "/order" : `/order?tab=${item.value}`}
+            href={
+              item.value === "deposit" ? "/order" : `/order?tab=${item.value}`
+            }
             className={`-mb-px inline-flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm transition-colors ${
               tab === item.value
                 ? "border-gold text-gold"
@@ -346,13 +355,13 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
         ))}
       </div>
 
-      {tab === "setor" ? (
+      {tab === "deposit" ? (
         <>
           <div className="flex items-start gap-3 rounded-lg border border-gold/20 bg-gold/5 px-4 py-3">
             <ArrowDownToLine className="mt-0.5 size-4 shrink-0 text-gold" />
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Barang Disnaker dan Barang Haram tidak dijual di kantor. Setorkan
-              ke brankas; stok dan pendapatanmu bertambah setelah Waka
+              Barang Disnaker dan Barang Haram tidak dijual di kantor. Deposit ke
+              brankas; stok dan pendapatanmu bertambah setelah Waka
               memverifikasi.
             </p>
           </div>
@@ -361,34 +370,34 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
             <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs text-destructive">
               {catalog.error}
             </div>
-          ) : setorItems.length === 0 ? (
+          ) : depositItems.length === 0 ? (
             <Card className="surface-panel border-gold/15">
               <CardContent>
                 <EmptyState
                   icon={HandCoins}
-                  title="Belum ada barang setoran"
+                  title="Belum ada barang deposit"
                   description="Pengelola perlu menandai barang Disnaker atau Barang Haram di Kelola Barang."
                 />
               </CardContent>
             </Card>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {setorItems.map((item) => (
-                <SetorCard key={item.id} item={item} />
+              {depositItems.map((item) => (
+                <DepositCard key={item.id} item={item} />
               ))}
             </div>
           )}
         </>
       ) : null}
 
-      {tab === "ambil" ? (
+      {tab === "withdraw" ? (
         <>
           <div className="flex items-start gap-3 rounded-lg border border-gold/20 bg-gold/5 px-4 py-3">
             <ArrowUpFromLine className="mt-0.5 size-4 shrink-0 text-gold" />
             <p className="text-xs leading-relaxed text-muted-foreground">
               Prepare, Attachment, dan Alat Rampok/Heist dijual di kantor. Stok
               dicadangkan saat permintaan dikirim, lalu Waka menyetujui
-              pengambilan.
+              withdraw.
             </p>
           </div>
 
@@ -396,7 +405,7 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
             <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs text-destructive">
               {catalog.error}
             </div>
-          ) : ambilItems.length === 0 ? (
+          ) : withdrawItems.length === 0 ? (
             <Card className="surface-panel border-gold/15">
               <CardContent>
                 <EmptyState
@@ -408,8 +417,8 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
             </Card>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {ambilItems.map((item) => (
-                <AmbilCard key={item.id} item={item} />
+              {withdrawItems.map((item) => (
+                <WithdrawCard key={item.id} item={item} />
               ))}
             </div>
           )}
@@ -427,7 +436,7 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
               <EmptyState
                 icon={History}
                 title="Belum ada riwayat"
-                description="Setoran dan pengambilan yang kamu kirim akan muncul di sini."
+                description="Deposit dan withdraw yang kamu kirim akan muncul di sini."
               />
             ) : (
               <ul className="divide-y divide-border/60">
@@ -437,12 +446,12 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
                       <div className="flex min-w-0 items-start gap-3">
                         <span
                           className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md border ${
-                            entry.kind === "setor"
+                            entry.kind === "deposit"
                               ? "border-gold/25 bg-gold/8 text-gold"
                               : "border-status-completed/25 bg-status-completed/8 text-status-completed"
                           }`}
                         >
-                          {entry.kind === "setor" ? (
+                          {entry.kind === "deposit" ? (
                             <ArrowDownToLine className="size-4" />
                           ) : (
                             <ArrowUpFromLine className="size-4" />
@@ -453,7 +462,7 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
                             {entry.title}
                           </p>
                           <p className="text-[10px] text-muted-foreground">
-                            {entry.kind === "setor" ? "Setor" : "Ambil"}
+                            {entry.kind === "deposit" ? "Deposit" : "Withdraw"}
                             {entry.detail ? ` · ${entry.detail}` : ""} ·{" "}
                             {formatDateTime(entry.created_at)}
                           </p>

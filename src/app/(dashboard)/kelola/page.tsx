@@ -246,7 +246,7 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                                       variant="outline"
                                       className="border-gold/30 bg-gold/8 text-[9px] text-gold"
                                     >
-                                      Setoran
+                                      Deposit
                                     </Badge>
                                   ) : null}
                                 </div>
@@ -272,7 +272,7 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                               {item.sell_price !== null
                                 ? CURRENCY_LABELS[item.currency]
                                 : item.deposit_price !== null
-                                  ? "Harga setor"
+                                  ? "Harga deposit"
                                   : "—"}
                             </p>
                           </TableCell>
@@ -359,7 +359,7 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                             <p className="truncate text-[10px] text-muted-foreground">
                               {item.category_name ?? "—"}
                               {item.subcategory ? ` · ${item.subcategory}` : ""}
-                              {!item.is_sellable ? " · Barang setoran" : ""}
+                              {!item.is_sellable ? " · Khusus deposit" : ""}
                             </p>
                           </div>
                         </div>
@@ -521,7 +521,7 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
               <EmptyState
                 icon={History}
                 title="Belum ada pergerakan stok"
-                description="Setiap restock, order, setoran, dan koreksi akan tercatat di sini secara permanen."
+                description="Setiap restock, withdraw, setoran, dan koreksi akan tercatat di sini secara permanen."
               />
             ) : (
               <>

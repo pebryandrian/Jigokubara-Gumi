@@ -38,7 +38,7 @@ function mapRpcError(message: string) {
     return "Barang ini tidak termasuk daftar wajib setor.";
   }
   if (normalized.includes("dijual di kantor")) {
-    return "Barang ini dijual di kantor dan tidak dapat disetor.";
+    return "Barang ini dijual di kantor dan tidak dapat di-deposit.";
   }
   if (normalized.includes("alasan")) {
     return "Alasan penolakan wajib diisi minimal 5 karakter.";
@@ -180,7 +180,7 @@ export async function submitDepositAction(input: {
   return {
     ok: true,
     id: typeof data === "string" ? data : undefined,
-    message: "Setoran dikirim dan menunggu verifikasi.",
+    message: "Terkirim dan menunggu verifikasi.",
   };
 }
 

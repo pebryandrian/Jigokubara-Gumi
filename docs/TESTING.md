@@ -123,7 +123,8 @@ keamanan. Cakupannya:
 - Barang setoran ditolak saat diambil lewat `create_order`.
 - Barang jualan ditolak saat disetor lewat `submit_deposit`.
 - Setoran tanpa aturan tetap tercatat dengan `rule_id = null`.
-- Halaman `/order` menampilkan tab Setor, Ambil, dan Riwayat.
+- Halaman `/order` menampilkan tab Deposit, Withdraw, dan Riwayat.
+- `/brankas` tidak memiliki tombol aksi (hanya melihat stok).
 - Ikon barang terisi di `items.image_path` untuk 44 barang; 15 barang memakai
   ikon kategori.
 - WM Pistol, DA Revolver, dan Mini SMG ada di Prepare dengan sub-kategori
@@ -217,19 +218,21 @@ Dijalankan dengan Chromium headless pada `localhost:3000`.
 
 | Skenario | Hasil |
 |---|---|
-| Anggota membuka `/order` tab Setor | Lulus, barang Disnaker/Haram tampil dengan stok pcs |
-| Anggota menyetor barang dari `/order` atau `/brankas` | Lulus, setoran menunggu verifikasi |
-| Anggota membuka `/order` tab Ambil | Lulus, barang Prepare/Attachment/Alat Rampok tampil |
-| Anggota mengajukan ambil dari `/brankas` | Lulus, stok tersedia berkurang (tercadang) |
-| `/order` tab Riwayat: setoran dan pengambilan tampil | Lulus |
-| Anggota membatalkan permintaan ambil miliknya | Lulus, cadangan dilepas |
-| Waka membuka `/permintaan` | Lulus, permintaan ambil tampil |
-| Waka ACC permintaan ambil anggota | Lulus, stok fisik berkurang |
-| Waka menolak permintaan ambil dengan alasan | Lulus, alasan tampil di `/order` |
+| Anggota membuka `/order` tab Deposit | Lulus, barang Disnaker/Haram tampil dengan stok pcs |
+| Anggota mendeposit barang dari `/order` | Lulus, deposit menunggu verifikasi |
+| Anggota membuka `/order` tab Withdraw | Lulus, barang Prepare/Attachment/Alat Rampok tampil |
+| Anggota mengajukan withdraw dari `/order` | Lulus, stok tersedia berkurang (tercadang) |
+| `/order` tab Riwayat: deposit dan withdraw tampil | Lulus |
+| `/brankas`: tidak ada tombol aksi, hanya stok | Lulus |
+| Anggota membatalkan permintaan withdraw miliknya | Lulus, cadangan dilepas |
+| Waka membuka `/persetujuan` | Lulus, permintaan withdraw tampil |
+| Waka ACC permintaan withdraw anggota | Lulus, stok fisik berkurang |
+| Waka menolak permintaan withdraw dengan alasan | Lulus, alasan tampil di `/order` |
 | Waka menandai permintaan disetujui sebagai selesai | Lulus |
 | Permintaan milik Waka sendiri: tombol ACC/Tolak nonaktif | Lulus |
-| Aniki buka `/permintaan` | Ditolak ke `/no-access` |
-| Console error di `/order` dan `/permintaan` | Tidak ada |
+| Istilah: Deposit/Withdraw di `/order`, Setoran Wajib tetap | Lulus |
+| Aniki buka `/persetujuan` | Ditolak ke `/no-access` |
+| Console error di `/order`, `/brankas`, dan `/persetujuan` | Tidak ada |
 
 ---
 

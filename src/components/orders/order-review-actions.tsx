@@ -59,7 +59,7 @@ export function OrderReviewActions({
         return;
       }
 
-      toast.success(result.message ?? "Permintaan ambil disetujui.");
+      toast.success(result.message ?? "Permintaan withdraw disetujui.");
       setMode(null);
       router.refresh();
     });
@@ -85,7 +85,7 @@ export function OrderReviewActions({
         return;
       }
 
-      toast.success(result.message ?? "Permintaan ambil ditolak.");
+      toast.success(result.message ?? "Permintaan withdraw ditolak.");
       setMode(null);
       router.refresh();
     });
@@ -102,7 +102,7 @@ export function OrderReviewActions({
         return;
       }
 
-      toast.success(result.message ?? "Pengambilan selesai.");
+      toast.success(result.message ?? "Withdraw selesai.");
       router.refresh();
     });
   }
@@ -139,7 +139,7 @@ export function OrderReviewActions({
         <Dialog open={mode === "approve"} onOpenChange={(open) => !open && close()}>
           <DialogContent className="surface-panel border-gold/20 sm:max-w-md">
             <DialogHeader>
-              <DialogTitle>Setujui permintaan ambil</DialogTitle>
+              <DialogTitle>Setujui withdraw</DialogTitle>
               <DialogDescription>
                 Order dari{" "}
                 <span className="font-medium text-foreground">{requesterName}</span>{" "}
@@ -169,7 +169,7 @@ export function OrderReviewActions({
                 ) : (
                   <Check className="size-4" />
                 )}
-                Setujui permintaan ambil
+                Setujui withdraw
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -180,7 +180,7 @@ export function OrderReviewActions({
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <ShieldX className="size-4 text-status-rejected" />
-                Tolak permintaan ambil
+                Tolak withdraw
               </DialogTitle>
               <DialogDescription>
                 Stok cadangan akan dilepas kembali. Alasan terlihat oleh pemohon.
@@ -193,7 +193,7 @@ export function OrderReviewActions({
                 id={`reject-order-${orderId}`}
                 value={reason}
                 onChange={(event) => setReason(event.target.value)}
-                placeholder="Contoh: Stok dialihkan untuk kebutuhan setoran wajib."
+                placeholder="Contoh: Stok dialihkan untuk kebutuhan Setoran Wajib."
                 maxLength={500}
                 rows={3}
               />
@@ -223,7 +223,7 @@ export function OrderReviewActions({
                 ) : (
                   <X className="size-4" />
                 )}
-                Tolak permintaan ambil
+                Tolak withdraw
               </Button>
             </DialogFooter>
           </DialogContent>

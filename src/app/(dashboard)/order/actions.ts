@@ -39,7 +39,7 @@ function mapRpcError(message: string) {
     return "Barang tersebut sudah tidak dijual.";
   }
   if (normalized.includes("hanya untuk setoran")) {
-    return "Barang ini hanya untuk setoran dan tidak dapat diambil dari brankas.";
+    return "Barang ini hanya untuk deposit dan tidak dapat di-withdraw dari brankas.";
   }
   if (normalized.includes("pemilik order")) {
     return "Hanya pemilik order yang dapat membatalkannya.";
@@ -112,7 +112,7 @@ export async function createOrderAction(input: {
   return {
     ok: true,
     id: typeof data === "string" ? data : undefined,
-    message: "Permintaan ambil dikirim. Stok sudah dicadangkan untukmu.",
+    message: "Permintaan withdraw dikirim. Stok sudah dicadangkan untukmu.",
   };
 }
 
@@ -138,7 +138,7 @@ export async function cancelOrderAction(input: {
   if (error) return { error: mapRpcError(error.message) };
 
   revalidateOrders();
-  return { ok: true, message: "Permintaan ambil dibatalkan dan stok cadangan dilepas." };
+  return { ok: true, message: "Permintaan withdraw dibatalkan dan stok cadangan dilepas." };
 }
 
 async function ensureReviewer(): Promise<OrderActionResult | null> {
@@ -187,8 +187,8 @@ export async function decideOrderAction(input: {
   return {
     ok: true,
     message: parsed.data.approve
-      ? "Permintaan ambil disetujui dan stok sudah dikurangi."
-      : "Permintaan ambil ditolak dan stok cadangan dilepas.",
+      ? "Permintaan withdraw disetujui dan stok sudah dikurangi."
+      : "Permintaan withdraw ditolak dan stok cadangan dilepas.",
   };
 }
 
@@ -211,5 +211,5 @@ export async function completeOrderAction(input: {
   if (error) return { error: mapRpcError(error.message) };
 
   revalidateOrders();
-  return { ok: true, message: "Pengambilan ditandai selesai." };
+  return { ok: true, message: "Withdraw ditandai selesai." };
 }

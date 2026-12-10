@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import {
   AlertTriangle,
-  ArrowDownToLine,
-  ArrowUpFromLine,
+  ArrowLeftRight,
   Boxes,
   Package,
   PackageX,
@@ -19,8 +19,6 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Pagination } from "@/components/layout/pagination";
 import { StockBadge } from "@/components/inventory/stock-badge";
 import { ItemThumb } from "@/components/inventory/item-thumb";
-import { OrderDialog } from "@/components/orders/order-dialog";
-import { DepositDialog } from "@/components/deposits/deposit-dialog";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { FilterForm } from "@/components/ui/filter-form";
@@ -135,16 +133,29 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
       <PageHeader
         eyebrow="Brankas Barang"
         title="Brankas"
-        description="Isi brankas yang tercatat. Stok dihitung dari riwayat pergerakan yang tidak dapat diubah."
+        description="Isi brankas yang tercatat. Halaman ini hanya untuk melihat stok; deposit dan withdraw dilakukan di halaman Deposit/Withdraw."
         actions={
-          <Badge
-            variant="outline"
-            className="gap-1.5 border-gold/30 bg-gold/8 px-2.5 py-1 text-[10px] text-gold"
-          >
-            <Wallet className="size-3" />
-            Nilai stok{" "}
-            <Money value={summary.totalValue} className="text-[10px] font-semibold" />
-          </Badge>
+          <div className="flex items-center gap-2">
+            <Badge
+              variant="outline"
+              className="gap-1.5 border-gold/30 bg-gold/8 px-2.5 py-1 text-[10px] text-gold"
+            >
+              <Wallet className="size-3" />
+              Nilai stok{" "}
+              <Money value={summary.totalValue} className="text-[10px] font-semibold" />
+            </Badge>
+            <Button
+              asChild
+              size="sm"
+              variant="outline"
+              className="h-8 gap-1.5 text-[11px]"
+            >
+              <Link href="/order">
+                <ArrowLeftRight className="size-3.5 text-gold" />
+                Deposit/Withdraw
+              </Link>
+            </Button>
+          </div>
         }
       />
 
@@ -262,7 +273,7 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
                   <div className="flex flex-1 flex-col gap-3 px-4 py-3.5">
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="text-muted-foreground">
-                        {item.is_sellable ? "Harga jual" : "Harga setor"}
+                        {item.is_sellable ? "Harga jual" : "Harga deposit"}
                       </span>
                       <span className="flex items-center gap-1.5">
                         <Money
@@ -317,7 +328,7 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
                         </p>
                         {!item.is_sellable ? (
                           <span className="mt-1 inline-block rounded border border-gold/25 bg-gold/8 px-1.5 py-0.5 text-[9px] tracking-wide text-gold uppercase">
-                            Barang setoran
+                            Khusus deposit
                           </span>
                         ) : item.requires_deposit ? (
                           <span className="mt-1 inline-block rounded border border-gold/25 bg-gold/8 px-1.5 py-0.5 text-[9px] tracking-wide text-gold uppercase">
@@ -325,56 +336,6 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
                           </span>
                         ) : null}
                       </div>
-                    </div>
-
-                    <div className="border-t border-border/50 pt-3">
-                      {item.is_sellable ? (
-                        <OrderDialog
-                          item={{
-                            id: item.id,
-                            name: item.name,
-                            unit: item.unit,
-                            available_stock: item.available_stock,
-                            sell_price: item.sell_price,
-                            currency: item.currency,
-                          }}
-                          trigger={
-                            <Button
-                              type="button"
-                              size="sm"
-                              disabled={item.available_stock <= 0}
-                              className="h-8 w-full gap-1.5 bg-gold text-[11px] text-[#0B0614] hover:bg-[#c5a133] disabled:bg-muted disabled:text-muted-foreground"
-                            >
-                              <ArrowUpFromLine className="size-3.5" />
-                              {item.available_stock > 0
-                                ? "Ambil dari brankas"
-                                : "Stok habis"}
-                            </Button>
-                          }
-                        />
-                      ) : (
-                        <DepositDialog
-                          item={{
-                            id: item.id,
-                            name: item.name,
-                            unit: item.unit,
-                            deposit_price: item.deposit_price,
-                          }}
-                          trigger={
-                            <Button
-                              type="button"
-                              size="sm"
-                              disabled={item.deposit_price === null}
-                              className="h-8 w-full gap-1.5 bg-gold text-[11px] text-[#0B0614] hover:bg-[#c5a133] disabled:bg-muted disabled:text-muted-foreground"
-                            >
-                              <ArrowDownToLine className="size-3.5" />
-                              {item.deposit_price === null
-                                ? "Harga setor kosong"
-                                : "Setor ke brankas"}
-                            </Button>
-                          }
-                        />
-                      )}
                     </div>
                   </div>
                 </article>

@@ -91,7 +91,7 @@ export function DepositRuleDialog({
     }
     if (selected && selected.deposit_price === null) {
       setError(
-        "Harga setor barang ini belum ditentukan. Atur dulu di Kelola Barang."
+        "Harga deposit barang ini belum ditentukan. Atur dulu di Kelola Barang."
       );
       return;
     }

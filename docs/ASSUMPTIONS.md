@@ -339,19 +339,28 @@ paling aman untuk keamanan dan operasional organisasi.
     (`weapon_assaultrifle_mk2.webp`) dengan aturan yang sama. Prepare kini berisi
     16 barang dan katalog total 59 barang.
 86. **Satu halaman untuk dua antrean.** `/persetujuan` menggabungkan permintaan
-    ambil dan verifikasi setoran dalam dua tab (`tab=ambil` dan `tab=setoran`)
-    dengan sub-tab status masing-masing. `/permintaan` dan `/deposits/review`
-    dialihkan ke halaman ini agar tautan lama tetap hidup. Tab yang tidak
-    diizinkan tampil nonaktif, bukan disembunyikan, supaya pengelola tahu izin
-    mana yang belum dimiliki.
+    withdraw dan verifikasi setoran dalam dua tab (`tab=withdraw` dan
+    `tab=setoran`) dengan sub-tab status masing-masing. `/permintaan` dan
+    `/deposits/review` dialihkan ke halaman ini agar tautan lama tetap hidup.
+    Tab yang tidak diizinkan tampil nonaktif, bukan disembunyikan, supaya
+    pengelola tahu izin mana yang belum dimiliki.
+87. **Istilah Deposit/Withdraw.** Seluruh antarmuka barang memakai **deposit**
+    dan **withdraw**, bukan "setor" dan "ambil", agar konsisten dengan nama
+    halamannya. Pengecualian yang disengaja: **Setoran Wajib** (`/deposits`)
+    tetap memakai kata "setoran" karena itu kewajiban anggota, bukan aksi
+    memindahkan barang. Dialog deposit membaca prop `mode` sehingga labelnya
+    menyesuaikan konteks halaman.
+88. **Brankas hanya untuk melihat stok.** Tombol deposit/withdraw dihapus dari
+    `/brankas`; semua aksi dipusatkan di `/order` agar tidak ada dua jalur yang
+    harus dijaga konsisten.
 
 ## Fase 7 dan seterusnya (belum dikerjakan)
 
-87. Arsip dan pengumuman masih placeholder bertema; keduanya berprioritas P2 di
+89. Arsip dan pengumuman masih placeholder bertema; keduanya berprioritas P2 di
     PRD.
-88. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
+90. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
     sehingga fitur ini ditunda tanpa rencana.
-89. Ekspor CSV dan dashboard statistik lanjutan belum dikerjakan (P2).
-90. Lima belas barang belum punya berkas gambar: Bulu Babi, Bulu Rubah, tiga
+91. Ekspor CSV dan dashboard statistik lanjutan belum dikerjakan (P2).
+92. Lima belas barang belum punya berkas gambar: Bulu Babi, Bulu Rubah, tiga
     barang Singkong, Kotoran Hewan, Pupuk, Serbuk Kayu, empat Attachment, dan
     tiga jenis peluru. Semuanya tampil dengan ikon kategori.

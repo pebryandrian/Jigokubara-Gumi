@@ -256,8 +256,8 @@ khusus (cukup status aktif).
 | Lihat katalog & stok | Ya | Ya | Ya |
 | Tambah/ubah barang & kategori | Ya | Ya | Tidak |
 | Restock & koreksi stok | Ya | Ya | Tidak |
-| Setor barang / ambil dari brankas | Ya | Ya | Ya |
-| ACC/tolak/selesaikan permintaan ambil | Ya | Ya (bukan milik sendiri) | Tidak |
+| Deposit / withdraw barang | Ya | Ya | Ya |
+| ACC/tolak/selesaikan permintaan withdraw | Ya | Ya (bukan milik sendiri) | Tidak |
 | Lihat treasury & transaksi | Ya | Ya | Ya |
 | Catat pemasukan/pengeluaran/setoran | Ya | Ya | Tidak |
 | Ajukan penarikan | Ya | Ya | Ya |
@@ -329,22 +329,23 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
 
 ## 7c. Fitur Fase 3 & 6 — Deposit/Withdraw
 
-- `/brankas`: stok ditampilkan per **pcs** (isi paket dibaca dari
-  `pack_contents`, mis. "100 Pcs" = 1 paket berisi 100 pcs).
-  - Barang **Disnaker** dan **Barang Haram** menampilkan harga setor dan tombol
-    **Setor**. Barang ini tidak dijual di kantor.
-  - **Prepare**, **Attachment**, dan **Alat Rampok/Heist** menampilkan harga
-    jual dan tombol **Ambil dari brankas** (nonaktif bila stok habis).
+- `/brankas`: **hanya untuk melihat stok** — tanpa tombol aksi. Stok
+  ditampilkan per **pcs** (isi paket dibaca dari `pack_contents`, mis.
+  "100 Pcs" = 1 paket berisi 100 pcs). Barang Disnaker dan Barang Haram diberi
+  penanda **Khusus deposit** dan menampilkan harga deposit; sisanya menampilkan
+  harga jual.
 - `/order` — **Deposit/Withdraw**:
-  - Tab **Setor**: semua barang setoran beserta stok pcs dan harga setor per
-    satuan. Setoran tanpa aturan tetap diterima dan menambah pendapatan.
-  - Tab **Ambil**: barang jualan beserta harga dan stok. Dialog menampilkan
+  - Tab **Deposit**: semua barang khusus deposit beserta stok pcs dan harga
+    deposit per satuan. Deposit tanpa aturan tetap diterima dan menambah
+    pendapatan.
+  - Tab **Withdraw**: barang jualan beserta harga dan stok. Dialog menampilkan
     stok tersedia, harga satuan, perkiraan total, dan catatan opsional.
-  - Tab **Riwayat**: gabungan setoran dan pengambilan, status, nilai, alasan
-    penolakan, serta tombol **Batalkan** untuk pengambilan yang masih menunggu.
-- `/permintaan` — **dialihkan** ke `/persetujuan?tab=ambil`.
+  - Tab **Riwayat**: gabungan deposit dan withdraw, status, nilai, alasan
+    penolakan, serta tombol **Batalkan** untuk withdraw yang masih menunggu.
+  - Tautan lama `?tab=setor` dan `?tab=ambil` tetap diarahkan ke tab yang benar.
+- `/permintaan` — **dialihkan** ke `/persetujuan?tab=withdraw`.
 - `/persetujuan` — antrean peninjauan gabungan untuk Waka/Oyabun, dua tab:
-  - **Permintaan Ambil**: tab Menunggu, Disetujui, Selesai, dan Semua.
+  - **Permintaan Withdraw**: tab Menunggu, Disetujui, Selesai, dan Semua.
     **ACC** mengurangi stok fisik dan menulis pergerakan stok; **Tolak**
     mewajibkan alasan dan melepas stok cadangan; **Selesai** menandai barang
     sudah diserahkan di dalam game.
@@ -358,8 +359,9 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
   `available_stock = physical_stock − reserved_stock`.
 - Harga disimpan sebagai snapshot saat permintaan dibuat; perubahan harga
   katalog tidak mengubah riwayat lama.
-- Barang setoran ditolak saat diambil lewat `create_order`; barang jualan
-  ditolak saat disetor lewat `submit_deposit`. Aturan ini ditegakkan di RPC.
+- Barang khusus deposit ditolak saat di-withdraw lewat `create_order`; barang
+  jualan ditolak saat di-deposit lewat `submit_deposit`. Aturan ini ditegakkan
+  di RPC.
 - Rate limit 10 permintaan per menit per pengguna (in-memory per instance).
 
 ## 7d. Fitur Fase 4 — Treasury

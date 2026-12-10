@@ -42,7 +42,7 @@ export function isOrderSubTab(value: string | undefined) {
 }
 
 function buildUrl(params: { sub: string; page?: number }) {
-  const search = new URLSearchParams({ tab: "ambil", sub: params.sub });
+  const search = new URLSearchParams({ tab: "withdraw", sub: params.sub });
   if (params.page && params.page > 1) search.set("page", String(params.page));
   return `/persetujuan?${search.toString()}`;
 }
@@ -124,10 +124,10 @@ export async function OrderReviewQueue({
               icon={ClipboardList}
               title={
                 sub === "menunggu"
-                  ? "Tidak ada permintaan ambil menunggu"
+                  ? "Tidak ada permintaan withdraw menunggu"
                   : "Tidak ada permintaan pada filter ini"
               }
-              description="Permintaan ambil baru dari anggota akan muncul di sini untuk ditinjau."
+              description="Permintaan withdraw baru dari anggota akan muncul di sini untuk ditinjau."
             />
           </CardContent>
         </Card>

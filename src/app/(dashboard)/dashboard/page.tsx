@@ -84,8 +84,8 @@ export default async function DashboardPage() {
 
   if (current.isOyabun || current.permissions.includes("orders.review")) {
     quickLinks.push({
-      href: "/persetujuan?tab=ambil",
-      label: "Tinjau ambil",
+      href: "/persetujuan?tab=withdraw",
+      label: "Tinjau withdraw",
       icon: BadgeCheck,
     });
   }
@@ -350,7 +350,7 @@ export default async function DashboardPage() {
         <div className="space-y-4">
           <Card className="surface-panel border-gold/15">
             <CardHeader>
-              <CardTitle className="text-sm">Ambil &amp; Setor</CardTitle>
+              <CardTitle className="text-sm">Withdraw &amp; Deposit</CardTitle>
               <p className="text-[10px] text-muted-foreground">
                 Antrean operasional dan kewajibanmu
               </p>
@@ -359,9 +359,9 @@ export default async function DashboardPage() {
               {[
                 {
                   icon: ShoppingBag,
-                  label: "Ambil menunggu",
+                  label: "Withdraw menunggu",
                   value: pendingOrders === null ? "—" : String(pendingOrders),
-                  href: canReviewOrders ? "/persetujuan?tab=ambil" : "/order",
+                  href: canReviewOrders ? "/persetujuan?tab=withdraw" : "/order",
                 },
                 {
                   icon: HandCoins,
@@ -407,7 +407,7 @@ export default async function DashboardPage() {
                 );
               })}
               <p className="text-[10px] leading-relaxed text-muted-foreground">
-                Angka diperbarui otomatis dari antrean ambil, setor, dan
+                Angka diperbarui otomatis dari antrean withdraw, deposit, dan
                 penarikan yang masih menunggu.
               </p>
             </CardContent>

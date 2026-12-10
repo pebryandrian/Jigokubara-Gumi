@@ -32,7 +32,7 @@ export function CancelOrderButton({ orderId }: { orderId: string }) {
         return;
       }
 
-      toast.success(result.message ?? "Permintaan ambil dibatalkan.");
+      toast.success(result.message ?? "Permintaan withdraw dibatalkan.");
       setOpen(false);
       router.refresh();
     });
@@ -61,7 +61,7 @@ export function CancelOrderButton({ orderId }: { orderId: string }) {
       >
         <DialogContent className="surface-panel border-gold/20 sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Batalkan permintaan ambil</DialogTitle>
+            <DialogTitle>Batalkan permintaan withdraw</DialogTitle>
             <DialogDescription>
               Stok yang dicadangkan akan dilepas kembali ke brankas. Tindakan ini
               tercatat di audit log dan tidak dapat dibatalkan.
@@ -94,7 +94,7 @@ export function CancelOrderButton({ orderId }: { orderId: string }) {
               ) : (
                 <X className="size-4" />
               )}
-              Batalkan permintaan ambil
+              Batalkan withdraw
             </Button>
           </DialogFooter>
         </DialogContent>

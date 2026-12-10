@@ -164,7 +164,7 @@ export function ItemFormDialog({ categories, item, trigger }: ItemFormDialogProp
           </DialogTitle>
           <DialogDescription>
             {item
-              ? "Perubahan harga tidak mengubah order atau setoran lama karena harga disimpan sebagai snapshot."
+              ? "Perubahan harga tidak mengubah withdraw atau setoran lama karena harga disimpan sebagai snapshot."
               : "Barang baru mulai dengan stok 0. Catat stok awal lewat menu Restock setelah disimpan."}
           </DialogDescription>
         </DialogHeader>
@@ -254,7 +254,7 @@ export function ItemFormDialog({ categories, item, trigger }: ItemFormDialogProp
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="item-deposit">Harga setor</Label>
+            <Label htmlFor="item-deposit">Harga deposit</Label>
             <Input
               id="item-deposit"
               inputMode="numeric"
@@ -333,10 +333,10 @@ export function ItemFormDialog({ categories, item, trigger }: ItemFormDialogProp
                 className="mt-0.5 size-4 accent-gold"
               />
               <span>
-                Dapat dijual / diambil dari brankas
+                Dapat dijual / di-withdraw dari brankas
                 <span className="block text-[10px] text-muted-foreground">
-                  Matikan untuk barang setoran seperti Disnaker dan Barang
-                  Haram. Barang non-jual tidak bisa diambil lewat
+                  Matikan untuk barang khusus deposit seperti Disnaker dan Barang
+                  Haram. Barang non-jual tidak bisa di-withdraw lewat
                   Deposit/Withdraw.
                 </span>
               </span>

@@ -12,7 +12,7 @@ export default async function MasterPage() {
     <ModulePlaceholder
       eyebrow="Administrasi"
       title="Master Data"
-      description="Kategori, katalog, harga jual, harga setor, daftar barang wajib setor, dan periode — hanya untuk Oyabun."
+      description="Kategori, katalog, harga jual, harga deposit, daftar barang wajib setor, dan periode — hanya untuk Oyabun."
       icon={Database}
       features={[
         {

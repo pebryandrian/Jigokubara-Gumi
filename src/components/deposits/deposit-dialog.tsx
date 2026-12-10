@@ -32,10 +32,40 @@ interface DepositDialogProps {
     target_quantity: number;
     remaining: number;
   } | null;
+  /**
+   * Konteks pemakaian: "deposit" di halaman Deposit/Withdraw,
+   * "setoran" di halaman Setoran Wajib. Istilah menyesuaikan konteks.
+   */
+  mode?: "deposit" | "setoran";
   trigger: ReactNode;
 }
 
-export function DepositDialog({ item, target, trigger }: DepositDialogProps) {
+const LABELS = {
+  deposit: {
+    title: "Deposit ke brankas",
+    priceLabel: "Harga deposit",
+    valueLabel: "Nilai deposit",
+    submit: "Kirim deposit",
+    note: "memverifikasi deposit ini",
+    success: "Deposit dikirim.",
+  },
+  setoran: {
+    title: "Lapor setoran",
+    priceLabel: "Harga setor",
+    valueLabel: "Nilai setoran",
+    submit: "Kirim setoran",
+    note: "memverifikasi setoran ini",
+    success: "Setoran dikirim.",
+  },
+} as const;
+
+export function DepositDialog({
+  item,
+  target,
+  mode = "deposit",
+  trigger,
+}: DepositDialogProps) {
+  const labels = LABELS[mode];
   const router = useRouter();
   const initialQuantity = String(
     target ? Math.max(1, target.remaining || 1) : 1
@@ -81,7 +111,7 @@ export function DepositDialog({ item, target, trigger }: DepositDialogProps) {
         return;
       }
 
-      toast.success(result.message ?? "Setoran dikirim.");
+      toast.success(result.message ?? labels.success);
       setOpen(false);
       router.refresh();
     });
@@ -94,7 +124,7 @@ export function DepositDialog({ item, target, trigger }: DepositDialogProps) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <HandCoins className="size-4 text-gold" />
-            Setor ke brankas
+            {labels.title}
           </DialogTitle>
           <DialogDescription>
             <span className="font-medium text-foreground">{item.name}</span>
@@ -105,7 +135,7 @@ export function DepositDialog({ item, target, trigger }: DepositDialogProps) {
         </DialogHeader>
 
         <div className="space-y-2">
-          <Label htmlFor="deposit-quantity">Jumlah diserahkan</Label>
+          <Label htmlFor="deposit-quantity">Jumlah deposit</Label>
           <Input
             id="deposit-quantity"
             inputMode="numeric"
@@ -113,8 +143,8 @@ export function DepositDialog({ item, target, trigger }: DepositDialogProps) {
             onChange={(event) => setQuantity(event.target.value)}
           />
           <p className="text-[11px] text-muted-foreground">
-            Stok brankas dan pendapatanmu baru bertambah setelah Waka
-            memverifikasi setoran ini.
+            Stok brankas dan pendapatanmu baru bertambah setelah Waka{" "}
+            {labels.note}.
           </p>
         </div>
 
@@ -133,7 +163,7 @@ export function DepositDialog({ item, target, trigger }: DepositDialogProps) {
         <div className="space-y-1.5 rounded-md border border-border/70 bg-background/40 px-3 py-2 text-xs">
           <div className="flex items-center justify-between">
             <span className="text-muted-foreground">
-              Harga setor / {ITEM_UNIT_LABELS[item.unit].toLowerCase()}
+              {labels.priceLabel} / {ITEM_UNIT_LABELS[item.unit].toLowerCase()}
             </span>
             <Money
               value={item.deposit_price}
@@ -142,7 +172,7 @@ export function DepositDialog({ item, target, trigger }: DepositDialogProps) {
             />
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Nilai setoran</span>
+            <span className="text-muted-foreground">{labels.valueLabel}</span>
             <Money
               value={value}
               className="text-sm font-semibold text-gold"
@@ -177,7 +207,7 @@ export function DepositDialog({ item, target, trigger }: DepositDialogProps) {
             ) : (
               <HandCoins className="size-4" />
             )}
-            Kirim setoran
+            {labels.submit}
           </Button>
         </DialogFooter>
       </DialogContent>

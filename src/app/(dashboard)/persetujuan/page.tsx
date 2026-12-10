@@ -15,10 +15,10 @@ import type { DepositStatus, OrderStatus } from "@/types";
 
 export const metadata: Metadata = { title: "Persetujuan" };
 
-type Tab = "ambil" | "setoran";
+type Tab = "withdraw" | "setoran";
 
 const TABS: { value: Tab; label: string; icon: typeof HandCoins }[] = [
-  { value: "ambil", label: "Permintaan Ambil", icon: ArrowUpFromLine },
+  { value: "withdraw", label: "Permintaan Withdraw", icon: ArrowUpFromLine },
   { value: "setoran", label: "Verifikasi Setoran", icon: HandCoins },
 ];
 
@@ -53,7 +53,7 @@ export default async function PersetujuanPage({
 
   // Hanya tab yang boleh diakses yang ditampilkan.
   const availableTabs = TABS.filter((tab) =>
-    tab.value === "ambil" ? canReviewOrders : canReviewDeposits
+    tab.value === "withdraw" ? canReviewOrders : canReviewDeposits
   );
 
   const requestedTab = TABS.some((tab) => tab.value === params.tab)
@@ -62,12 +62,12 @@ export default async function PersetujuanPage({
   const tab: Tab =
     requestedTab && availableTabs.some((item) => item.value === requestedTab)
       ? requestedTab
-      : (availableTabs[0]?.value ?? "ambil");
+      : (availableTabs[0]?.value ?? "withdraw");
 
   const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
 
   const sub =
-    tab === "ambil"
+    tab === "withdraw"
       ? isOrderSubTab(params.sub)
         ? (params.sub as OrderStatus | "all")
         : "menunggu"
@@ -80,7 +80,7 @@ export default async function PersetujuanPage({
       <PageHeader
         eyebrow="Antrean Persetujuan"
         title="Persetujuan"
-        description="Tinjau permintaan ambil barang dan verifikasi setoran anggota di satu tempat. Setiap keputusan tercatat di audit log."
+        description="Tinjau permintaan withdraw barang dan verifikasi setoran anggota di satu tempat. Setiap keputusan tercatat di audit log."
         actions={
           <div className="flex items-center gap-2">
             {TABS.map((item) => {
@@ -121,7 +121,7 @@ export default async function PersetujuanPage({
         }
       />
 
-      {tab === "ambil" ? (
+      {tab === "withdraw" ? (
         <OrderReviewQueue
           currentUserId={current.user.id}
           sub={sub as OrderStatus | "all"}

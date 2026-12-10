@@ -156,8 +156,8 @@ export function PendingMemberActions({ member, ranks }: PendingMemberActionsProp
             </Select>
             <p className="text-[11px] leading-relaxed text-muted-foreground">
               Oyabun otomatis memiliki seluruh izin. Waka mengelola operasional
-              brankas, sedangkan Aniki hanya melihat katalog dan mengajukan
-              order/setoran.
+              brankas, sedangkan Aniki hanya melihat katalog serta mengajukan
+              withdraw dan setoran.
             </p>
           </div>
 

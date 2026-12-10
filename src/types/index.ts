@@ -96,8 +96,8 @@ export const STOCK_STATUS_LABELS: Record<StockStatus, string> = {
 
 export const STOCK_MOVEMENT_LABELS: Record<StockMovementType, string> = {
   restock: "Restock",
-  order: "Ambil",
-  setoran: "Setor",
+  order: "Withdraw",
+  setoran: "Setoran",
   koreksi: "Koreksi",
 };
 

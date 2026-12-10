@@ -247,6 +247,7 @@ export default async function DepositsPage() {
                         />
                       </span>
                       <DepositDialog
+                        mode="setoran"
                         item={{
                           id: row.item_id,
                           name: row.item_name,
