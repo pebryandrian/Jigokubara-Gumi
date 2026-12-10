@@ -107,6 +107,7 @@ export const itemSchema = z.object({
   unit: z.enum(["pcs", "paket", "clip"]),
   pack_contents: z.string().trim().max(120).optional(),
   sell_price: optionalPrice,
+  sell_price_kotor: optionalPrice,
   deposit_price: optionalPrice,
   currency: z.enum(["bersih", "kotor"]),
   min_stock: z.coerce.number().int().min(0).max(1_000_000).default(0),
@@ -149,6 +150,7 @@ export const orderLineSchema = z.object({
     .int("Jumlah harus bilangan bulat.")
     .min(1, "Jumlah minimal 1.")
     .max(9999, "Jumlah terlalu besar."),
+  currency: z.enum(["bersih", "kotor"]).optional(),
 });
 
 export const createOrderSchema = z.object({

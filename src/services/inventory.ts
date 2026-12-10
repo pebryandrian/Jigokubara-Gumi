@@ -33,6 +33,7 @@ function normalizeItem(row: Record<string, unknown>): ItemStock {
   return {
     ...(row as unknown as ItemStock),
     sell_price: toNumber(row.sell_price),
+    sell_price_kotor: toNumber(row.sell_price_kotor),
     deposit_price: toNumber(row.deposit_price),
     stock_value: toNumber(row.stock_value),
     physical_stock: Number(row.physical_stock ?? 0),
@@ -46,7 +47,7 @@ function normalizeItem(row: Record<string, unknown>): ItemStock {
 }
 
 const ITEM_COLUMNS =
-  "id, category_id, name, subcategory, unit, pack_contents, sell_price, deposit_price, currency, min_stock, image_path, description, requires_deposit, is_sellable, is_active, sort_order, created_at, updated_at, physical_stock, reserved_stock, available_stock, pack_size, physical_pcs, reserved_pcs, available_pcs, stock_status, stock_value";
+  "id, category_id, name, subcategory, unit, pack_contents, sell_price, sell_price_kotor, deposit_price, currency, min_stock, image_path, description, requires_deposit, is_sellable, is_active, sort_order, created_at, updated_at, physical_stock, reserved_stock, available_stock, pack_size, physical_pcs, reserved_pcs, available_pcs, stock_status, stock_value";
 
 export async function listCategories(options?: {
   includeInactive?: boolean;

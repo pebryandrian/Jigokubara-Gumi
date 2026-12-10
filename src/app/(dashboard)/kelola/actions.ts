@@ -114,6 +114,7 @@ export async function saveItemAction(input: {
   unit: "pcs" | "paket" | "clip";
   pack_contents?: string;
   sell_price: number | string | null;
+  sell_price_kotor: number | string | null;
   deposit_price: number | string | null;
   currency: "bersih" | "kotor";
   min_stock: number;
@@ -141,6 +142,7 @@ export async function saveItemAction(input: {
     p_unit: data.unit,
     p_pack_contents: data.pack_contents ?? null,
     p_sell_price: data.sell_price,
+    p_sell_price_kotor: data.sell_price_kotor,
     p_deposit_price: data.deposit_price,
     p_currency: data.currency,
     p_min_stock: data.min_stock,

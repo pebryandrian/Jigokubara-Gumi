@@ -26,7 +26,6 @@ import { Money } from "@/components/ui/money";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Badge } from "@/components/ui/badge";
 import {
-  CURRENCY_LABELS,
   ITEM_UNIT_LABELS,
   type StockStatus,
 } from "@/types";
@@ -271,31 +270,49 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
                   </div>
 
                   <div className="flex flex-1 flex-col gap-3 px-4 py-3.5">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="text-muted-foreground">
-                        {item.is_sellable ? "Harga jual" : "Harga deposit"}
-                      </span>
-                      <span className="flex items-center gap-1.5">
-                        <Money
-                          value={
-                            item.is_sellable
-                              ? item.sell_price
-                              : item.deposit_price
-                          }
-                          className="text-sm font-semibold text-gold"
-                          mutedClassName="text-xs"
-                        />
-                        {item.is_sellable && item.sell_price !== null ? (
-                          <span className="rounded border border-border/70 px-1.5 py-0.5 text-[9px] tracking-wide text-muted-foreground uppercase">
-                            {CURRENCY_LABELS[item.currency]}
-                          </span>
-                        ) : null}
+                    <div className="space-y-1 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-muted-foreground">
+                          {item.is_sellable ? "Harga jual" : "Harga deposit"}
+                        </span>
                         {!item.is_sellable ? (
-                          <span className="text-[9px] tracking-wide text-muted-foreground uppercase">
-                            / {ITEM_UNIT_LABELS[item.unit]}
+                          <span className="flex items-center gap-1.5">
+                            <Money
+                              value={item.deposit_price}
+                              className="text-sm font-semibold text-gold"
+                              mutedClassName="text-xs"
+                            />
+                            <span className="text-[9px] tracking-wide text-muted-foreground uppercase">
+                              / {ITEM_UNIT_LABELS[item.unit]}
+                            </span>
                           </span>
                         ) : null}
-                      </span>
+                      </div>
+
+                      {item.is_sellable ? (
+                        <>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10px] text-muted-foreground">
+                              Uang Putih
+                            </span>
+                            <Money
+                              value={item.sell_price}
+                              className="text-sm font-semibold text-gold"
+                              mutedClassName="text-[10px]"
+                            />
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10px] text-muted-foreground">
+                              Uang Merah
+                            </span>
+                            <Money
+                              value={item.sell_price_kotor}
+                              className="text-sm font-semibold text-rose-300"
+                              mutedClassName="text-[10px]"
+                            />
+                          </div>
+                        </>
+                      ) : null}
                     </div>
 
                     {item.pack_contents ? (

@@ -34,7 +34,7 @@ jigokubara-gumi/
 ├── src/middleware.ts                # refresh sesi + proteksi rute (Next 16 masih mendukung)
 ├── public/images/                   # logo & pola seigaiha/asanoha
 ├── supabase/
-│   ├── migrations/                  # 20 migrasi berurutan
+│   ├── migrations/                  # 21 migrasi berurutan
 │   ├── apply_all.sql                # gabungan migrasi untuk SQL Editor
 │   ├── seed.sql                     # seed idempoten (opsional, migrasi sudah seed)
 │   └── bootstrap_oyabun.sql         # jalankan manual untuk Oyabun pertama
@@ -156,6 +156,7 @@ langkah, jalankan file berikut **berurutan**:
 18. `supabase/migrations/20261210001800_prepare_weapons.sql`
 19. `supabase/migrations/20261210001900_prepare_heavy_weapons.sql`
 20. `supabase/migrations/20261210002000_proofs.sql`
+21. `supabase/migrations/20261210002100_dual_prices.sql`
 
 Migrasi terakhir sudah menjalankan seed. `supabase/seed.sql` idempoten dan boleh
 dijalankan ulang bila perlu.
@@ -336,8 +337,11 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
   penanda **Khusus deposit** dan menampilkan harga deposit; sisanya menampilkan
   harga jual.
 - `/order` — **Deposit/Withdraw** (satu form untuk banyak barang):
-  - Tab **Deposit** dan **Withdraw** memakai daftar barang yang dapat dicentang.
-    Isi jumlah per barang; subtotal dan total dihitung langsung.
+  - Tab **Deposit** dan **Withdraw** memakai daftar barang ringkas yang dapat
+    dicentang di panel kiri; ringkasan, catatan, bukti, dan tombol kirim berada
+    di panel kanan yang tetap terlihat (sticky).
+  - Barang Prepare dapat punya **dua harga**: Uang Putih dan Uang Merah. Saat
+    withdraw, pilih mata uang per barang dan totalnya dipisah otomatis.
   - **Catatan wajib** (minimal 5 karakter), mis. "Wd prepare perang lawan
     KKMC". Catatan ini yang dibaca Waka saat meninjau.
   - **Bukti screenshot opsional** (PNG/JPG/WEBP, maks. 5 MB) diunggah ke bucket

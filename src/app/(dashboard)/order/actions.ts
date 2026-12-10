@@ -41,6 +41,9 @@ function mapRpcError(message: string) {
   if (normalized.includes("hanya untuk setoran")) {
     return "Barang ini hanya untuk deposit dan tidak dapat di-withdraw dari brankas.";
   }
+  if (normalized.includes("harga uang")) {
+    return "Harga barang untuk mata uang itu belum ditentukan. Pilih mata uang lain atau hubungi pengelola.";
+  }
   if (normalized.includes("pemilik order")) {
     return "Hanya pemilik order yang dapat membatalkannya.";
   }
@@ -78,7 +81,7 @@ function revalidateOrders() {
 }
 
 export async function createOrderAction(input: {
-  items: { item_id: string; quantity: number }[];
+  items: { item_id: string; quantity: number; currency?: "bersih" | "kotor" }[];
   note?: string;
   proof_path?: string;
 }): Promise<OrderActionResult> {

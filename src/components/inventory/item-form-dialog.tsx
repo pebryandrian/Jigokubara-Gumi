@@ -61,6 +61,11 @@ export function ItemFormDialog({ categories, item, trigger }: ItemFormDialogProp
       ? ""
       : String(item.sell_price)
   );
+  const [sellPriceKotor, setSellPriceKotor] = useState(
+    item?.sell_price_kotor === null || item?.sell_price_kotor === undefined
+      ? ""
+      : String(item.sell_price_kotor)
+  );
   const [depositPrice, setDepositPrice] = useState(
     item?.deposit_price === null || item?.deposit_price === undefined
       ? ""
@@ -89,6 +94,11 @@ export function ItemFormDialog({ categories, item, trigger }: ItemFormDialogProp
       item?.sell_price === null || item?.sell_price === undefined
         ? ""
         : String(item.sell_price)
+    );
+    setSellPriceKotor(
+      item?.sell_price_kotor === null || item?.sell_price_kotor === undefined
+        ? ""
+        : String(item.sell_price_kotor)
     );
     setDepositPrice(
       item?.deposit_price === null || item?.deposit_price === undefined
@@ -132,6 +142,8 @@ export function ItemFormDialog({ categories, item, trigger }: ItemFormDialogProp
         unit,
         pack_contents: packContents.trim() || undefined,
         sell_price: sellPrice.trim() === "" ? null : sellPrice.trim(),
+        sell_price_kotor:
+          sellPriceKotor.trim() === "" ? null : sellPriceKotor.trim(),
         deposit_price: depositPrice.trim() === "" ? null : depositPrice.trim(),
         currency,
         min_stock: Number(minStock) || 0,
@@ -243,7 +255,7 @@ export function ItemFormDialog({ categories, item, trigger }: ItemFormDialogProp
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="item-sell">Harga jual</Label>
+            <Label htmlFor="item-sell">Harga jual Uang Putih</Label>
             <Input
               id="item-sell"
               inputMode="numeric"
@@ -251,6 +263,23 @@ export function ItemFormDialog({ categories, item, trigger }: ItemFormDialogProp
               onChange={(event) => setSellPrice(event.target.value)}
               placeholder="Kosongkan bila belum ditentukan"
             />
+            <p className="text-[10px] text-muted-foreground">
+              Dipakai saat withdraw dibayar dengan Uang Putih.
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="item-sell-kotor">Harga jual Uang Merah</Label>
+            <Input
+              id="item-sell-kotor"
+              inputMode="numeric"
+              value={sellPriceKotor}
+              onChange={(event) => setSellPriceKotor(event.target.value)}
+              placeholder="Kosongkan bila tidak dijual dengan Uang Merah"
+            />
+            <p className="text-[10px] text-muted-foreground">
+              Isi bila barang ini juga bisa dibeli dengan Uang Merah.
+            </p>
           </div>
 
           <div className="space-y-2">

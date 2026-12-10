@@ -362,7 +362,12 @@ paling aman untuk keamanan dan operasional organisasi.
     opsional; bila diunggah, berkas disimpan di bucket privat `bukti` pada
     folder `<user_id>/` dan ditampilkan lewat signed URL 1 jam. RPC menolak
     `proof_path` yang tidak diawali id pengunggah.
-91. **Bucket `bukti` privat.** Policy storage: anggota hanya dapat menulis dan
+91. **Dua harga jual.** Barang withdraw dapat punya harga Uang Putih
+    (`sell_price`) dan Uang Merah (`sell_price_kotor`). Harga lama pada barang
+    ber-`currency = 'kotor'` dipindah ke `sell_price_kotor` agar tidak terbaca
+    sebagai harga Uang Putih. `create_order()` menerima `currency` per baris dan
+    menolak bila harga mata uang itu kosong.
+92. **Bucket `bukti` privat.** Policy storage: anggota hanya dapat menulis dan
     menghapus di foldernya sendiri, seluruh anggota aktif dapat membaca. Migrasi
     `0020` melewati bagian ini bila proyek tidak memakai Supabase Storage.
 

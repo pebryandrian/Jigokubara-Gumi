@@ -38,7 +38,6 @@ import {
 } from "@/components/ui/table";
 import { formatDateTime } from "@/lib/utils";
 import {
-  CURRENCY_LABELS,
   ITEM_UNIT_LABELS,
   STOCK_MOVEMENT_LABELS,
   type StockMovementType,
@@ -263,18 +262,41 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                             {item.category_name ?? "—"}
                           </TableCell>
                           <TableCell className="text-right">
-                            <Money
-                              value={item.sell_price ?? item.deposit_price}
-                              className="text-xs font-medium text-gold"
-                              mutedClassName="text-[10px]"
-                            />
-                            <p className="text-[9px] text-muted-foreground">
-                              {item.sell_price !== null
-                                ? CURRENCY_LABELS[item.currency]
-                                : item.deposit_price !== null
-                                  ? "Harga deposit"
-                                  : "—"}
-                            </p>
+                            {item.is_sellable ? (
+                              <div className="space-y-0.5">
+                                <p className="flex items-center justify-end gap-1">
+                                  <span className="text-[8px] tracking-wide text-muted-foreground uppercase">
+                                    Putih
+                                  </span>
+                                  <Money
+                                    value={item.sell_price}
+                                    className="text-xs font-medium text-gold"
+                                    mutedClassName="text-[9px]"
+                                  />
+                                </p>
+                                <p className="flex items-center justify-end gap-1">
+                                  <span className="text-[8px] tracking-wide text-muted-foreground uppercase">
+                                    Merah
+                                  </span>
+                                  <Money
+                                    value={item.sell_price_kotor}
+                                    className="text-xs font-medium text-rose-300"
+                                    mutedClassName="text-[9px]"
+                                  />
+                                </p>
+                              </div>
+                            ) : (
+                              <>
+                                <Money
+                                  value={item.deposit_price}
+                                  className="text-xs font-medium text-gold"
+                                  mutedClassName="text-[10px]"
+                                />
+                                <p className="text-[9px] text-muted-foreground">
+                                  Harga deposit
+                                </p>
+                              </>
+                            )}
                           </TableCell>
                           <TableCell className="tnum text-right text-xs font-semibold text-foreground">
                             {item.physical_stock}{" "}
@@ -377,7 +399,11 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                           · min {item.min_stock}
                         </span>
                         <Money
-                          value={item.sell_price ?? item.deposit_price}
+                          value={
+                            item.is_sellable
+                              ? item.sell_price ?? item.sell_price_kotor
+                              : item.deposit_price
+                          }
                           className="text-xs font-medium text-gold"
                           mutedClassName="text-[10px]"
                         />

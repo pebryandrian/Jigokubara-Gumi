@@ -567,15 +567,16 @@ check(
     ) === 15000
 );
 check(
-  "attachment memakai Uang Merah (kotor)",
-  (await scalar(`
-    select currency::text from public.items where name = 'EXTENDED PISTOL'
-  `)) === "kotor" &&
-    Number(
-      await scalar(
-        "select sell_price from public.items where name = 'COMPENSATOR PYTHON'"
-      )
-    ) === 120000
+  "harga Uang Merah lama dipindah ke kolom baru",
+  (await scalar(
+    "select sell_price from public.items where name = 'EXTENDED PISTOL'"
+  )) === null &&
+    Number(await scalar(
+      "select sell_price_kotor from public.items where name = 'EXTENDED PISTOL'"
+    )) === 80000 &&
+    Number(await scalar(
+      "select sell_price_kotor from public.items where name = 'COMPENSATOR PYTHON'"
+    )) === 120000
 );
 check(
   "Rolex belum punya harga",
@@ -779,7 +780,7 @@ check(
 
 // Ambang minimum
 await db.query(
-  "select public.save_item($1, (select category_id from public.items where id = $1), 'Bulu Ayam', null, 'paket', '100 Pcs', 15000, null, 'bersih', 10, null, false, true, 1, false)",
+  "select public.save_item($1, (select category_id from public.items where id = $1), 'Bulu Ayam', null, 'paket', '100 Pcs', 15000, null, null, 'bersih', 10, null, false, true, 1, false)",
   [buluAyamId]
 );
 await db.query(
@@ -799,7 +800,7 @@ check("Waka dapat membuat kategori", typeof newCategoryId === "string");
 const newItemId = await scalar(
   `select public.save_item(
     null, $1, 'Barang Uji', 'Sub Uji', 'pcs'::public.item_unit, null,
-    12345, null, 'bersih'::public.currency_kind, 5, 'Catatan uji', false, true, 99, true
+    12345, null, null, 'bersih'::public.currency_kind, 5, 'Catatan uji', false, true, 99, true
   )`,
   [newCategoryId]
 );
@@ -813,7 +814,7 @@ await expectError(
     db.query(
       `select public.save_item(
         null, $1, 'Barang Uji', null, 'pcs'::public.item_unit, null,
-        null, null, 'bersih'::public.currency_kind, 0, null, false, true, 100, true
+        null, null, null, 'bersih'::public.currency_kind, 0, null, false, true, 100, true
       )`,
       [newCategoryId]
     ),
@@ -912,6 +913,75 @@ await expectError(
     ]),
   "hanya untuk deposit"
 );
+await reset();
+
+// ------------------------------------------------------------
+// Dua harga: Uang Putih vs Uang Merah
+// ------------------------------------------------------------
+await reset();
+await db.query(
+  "update public.items set sell_price = 50000, sell_price_kotor = 90000 where id = $1",
+  [sellableItemId]
+);
+
+await setUser(member);
+const dualOrder = await scalar(
+  "select public.create_order($1::jsonb, 'Uji dua harga', null)",
+  [JSON.stringify([{ item_id: sellableItemId, quantity: 1, currency: "kotor" }])]
+);
+await reset();
+check(
+  "withdraw dengan Uang Merah memakai harga kotor",
+  (await scalar(
+    "select currency_snapshot::text from public.order_items where order_id = $1",
+    [dualOrder]
+  )) === "kotor" &&
+    Number(await scalar(
+      "select price_snapshot from public.order_items where order_id = $1",
+      [dualOrder]
+    )) === 90000 &&
+    Number(await scalar(
+      "select total_kotor from public.orders where id = $1",
+      [dualOrder]
+    )) === 90000
+);
+
+await setUser(member);
+const dualOrderBersih = await scalar(
+  "select public.create_order($1::jsonb, 'Uji dua harga putih', null)",
+  [JSON.stringify([{ item_id: sellableItemId, quantity: 2, currency: "bersih" }])]
+);
+await reset();
+check(
+  "withdraw dengan Uang Putih memakai harga bersih",
+  (await scalar(
+    "select currency_snapshot::text from public.order_items where order_id = $1",
+    [dualOrderBersih]
+  )) === "bersih" &&
+    Number(await scalar(
+      "select total_bersih from public.orders where id = $1",
+      [dualOrderBersih]
+    )) === 100000
+);
+
+await reset();
+await db.query(
+  "update public.items set sell_price_kotor = null where id = $1",
+  [sellableItemId]
+);
+await setUser(member);
+await expectError(
+  "mata uang tanpa harga ditolak",
+  () =>
+    db.query("select public.create_order($1::jsonb, 'Tanpa harga kotor', null)", [
+      JSON.stringify([{ item_id: sellableItemId, quantity: 1, currency: "kotor" }]),
+    ]),
+  "Harga Uang Merah"
+);
+
+// Bersihkan reservasi dari uji dua harga agar tidak mengganggu uji berikutnya.
+await db.query("select public.cancel_order($1)", [dualOrder]);
+await db.query("select public.cancel_order($1)", [dualOrderBersih]);
 await reset();
 
 await setUser(aniki);

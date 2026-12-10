@@ -119,6 +119,7 @@ export interface Item {
   unit: ItemUnit;
   pack_contents: string | null;
   sell_price: number | null;
+  sell_price_kotor: number | null;
   deposit_price: number | null;
   currency: CurrencyKind;
   min_stock: number;
