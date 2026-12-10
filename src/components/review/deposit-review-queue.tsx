@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { BadgeCheck, Clock3, HandCoins, ShieldAlert } from "lucide-react";
 import {
   countDepositsByStatus,
@@ -220,10 +221,45 @@ export async function DepositReviewQueue({
                   </div>
 
                   {deposit.note ? (
-                    <p className="text-[11px] text-muted-foreground">
-                      Catatan anggota: {deposit.note}
+                    <p className="rounded-md border border-border/60 bg-background/25 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
+                      <span className="font-medium text-foreground">
+                        Catatan:
+                      </span>{" "}
+                      {deposit.note}
                     </p>
                   ) : null}
+
+                  {deposit.batch_id ? (
+                    <p className="text-[10px] text-muted-foreground">
+                      Batch #{deposit.batch_id.slice(0, 8).toUpperCase()} — satu
+                      kiriman bersama barang lain.
+                    </p>
+                  ) : null}
+
+                  {deposit.proof_url ? (
+                    <a
+                      href={deposit.proof_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block w-fit overflow-hidden rounded-lg border border-border/70 transition-colors hover:border-gold/40"
+                    >
+                      <Image
+                        src={deposit.proof_url}
+                        alt="Bukti deposit"
+                        width={640}
+                        height={360}
+                        unoptimized
+                        className="max-h-48 w-auto object-contain"
+                      />
+                      <span className="block border-t border-border/60 px-3 py-1.5 text-[10px] text-gold">
+                        Buka bukti di tab baru
+                      </span>
+                    </a>
+                  ) : (
+                    <p className="text-[10px] text-muted-foreground italic">
+                      Tanpa bukti screenshot.
+                    </p>
+                  )}
 
                   {deposit.rejection_reason ? (
                     <p className="rounded-md border border-status-rejected/25 bg-status-rejected/8 px-3 py-2 text-[11px] leading-relaxed text-status-rejected">

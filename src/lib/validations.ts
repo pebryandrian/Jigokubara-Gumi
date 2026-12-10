@@ -154,9 +154,14 @@ export const orderLineSchema = z.object({
 export const createOrderSchema = z.object({
   items: z
     .array(orderLineSchema)
-    .min(1, "Order harus berisi minimal satu barang.")
-    .max(20, "Satu order maksimal 20 jenis barang."),
-  note: z.string().trim().max(300).optional(),
+    .min(1, "Pilih minimal satu barang untuk di-withdraw.")
+    .max(20, "Satu withdraw maksimal 20 jenis barang."),
+  note: z
+    .string()
+    .trim()
+    .min(5, "Catatan wajib diisi minimal 5 karakter.")
+    .max(300, "Catatan maksimal 300 karakter."),
+  proof_path: z.string().trim().max(300).optional(),
 });
 
 export const decideOrderSchema = z.object({
@@ -240,6 +245,19 @@ export const submitDepositSchema = z.object({
   note: z.string().trim().max(300).optional(),
 });
 
+export const submitDepositsSchema = z.object({
+  items: z
+    .array(orderLineSchema)
+    .min(1, "Pilih minimal satu barang untuk di-deposit.")
+    .max(20, "Satu deposit maksimal 20 jenis barang."),
+  note: z
+    .string()
+    .trim()
+    .min(5, "Catatan wajib diisi minimal 5 karakter.")
+    .max(300, "Catatan maksimal 300 karakter."),
+  proof_path: z.string().trim().max(300).optional(),
+});
+
 export const verifyDepositSchema = z.object({
   deposit_id: z.string().uuid("Setoran tidak valid."),
   approve: z.boolean(),
@@ -261,3 +279,4 @@ export const payPayrollSchema = z.object({
 
 export type DepositRuleInput = z.infer<typeof depositRuleSchema>;
 export type SubmitDepositInput = z.infer<typeof submitDepositSchema>;
+export type SubmitDepositsInput = z.infer<typeof submitDepositsSchema>;

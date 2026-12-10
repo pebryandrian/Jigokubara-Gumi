@@ -3,11 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUserWithPermissions } from "@/lib/permissions";
+import { checkRateLimit } from "@/lib/rate-limit";
 import {
   depositRuleSchema,
   payPayrollSchema,
   ruleIdSchema,
   submitDepositSchema,
+  submitDepositsSchema,
   verifyDepositSchema,
 } from "@/lib/validations";
 import type { PermissionCode } from "@/types";
@@ -57,6 +59,12 @@ function mapRpcError(message: string) {
   }
   if (normalized.includes("belum aktif") || normalized.includes("anggota aktif")) {
     return "Akun belum aktif.";
+  }
+  if (
+    normalized.includes("could not find the function") ||
+    normalized.includes("does not exist")
+  ) {
+    return "Fitur deposit belum tersedia di database. Jalankan supabase/apply_all.sql di SQL Editor, lalu coba lagi.";
   }
 
   console.error("RPC setoran gagal:", message);
@@ -181,6 +189,53 @@ export async function submitDepositAction(input: {
     ok: true,
     id: typeof data === "string" ? data : undefined,
     message: "Terkirim dan menunggu verifikasi.",
+  };
+}
+
+export async function submitDepositsAction(input: {
+  items: { item_id: string; quantity: number }[];
+  note?: string;
+  proof_path?: string;
+}): Promise<DepositActionResult> {
+  const current = await getCurrentUserWithPermissions();
+
+  if (!current) {
+    return { error: "Sesi tidak valid. Silakan masuk ulang." };
+  }
+  if (current.profile.status !== "active") {
+    return { error: "Akun belum aktif." };
+  }
+
+  const limit = checkRateLimit(`deposit:create:${current.user.id}`, {
+    limit: 10,
+    windowMs: 60_000,
+  });
+
+  if (!limit.allowed) {
+    return {
+      error: `Terlalu banyak deposit dalam waktu singkat. Coba lagi dalam ${limit.retryAfterSeconds} detik.`,
+    };
+  }
+
+  const parsed = submitDepositsSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Data tidak valid." };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("submit_deposits", {
+    p_items: parsed.data.items,
+    p_note: parsed.data.note ?? null,
+    p_proof_path: parsed.data.proof_path ?? null,
+  });
+
+  if (error) return { error: mapRpcError(error.message) };
+
+  revalidateDeposits();
+  return {
+    ok: true,
+    id: typeof data === "string" ? data : undefined,
+    message: "Deposit dikirim dan menunggu verifikasi.",
   };
 }
 

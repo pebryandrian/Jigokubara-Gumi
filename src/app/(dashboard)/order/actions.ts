@@ -56,6 +56,12 @@ function mapRpcError(message: string) {
   if (normalized.includes("anggota aktif")) {
     return "Akun belum aktif.";
   }
+  if (
+    normalized.includes("could not find the function") ||
+    normalized.includes("does not exist")
+  ) {
+    return "Fitur withdraw belum tersedia di database. Jalankan supabase/apply_all.sql di SQL Editor, lalu coba lagi.";
+  }
 
   console.error("RPC order gagal:", message);
   return "Tindakan gagal diproses. Coba lagi atau periksa audit log.";
@@ -74,6 +80,7 @@ function revalidateOrders() {
 export async function createOrderAction(input: {
   items: { item_id: string; quantity: number }[];
   note?: string;
+  proof_path?: string;
 }): Promise<OrderActionResult> {
   const current = await getCurrentUserWithPermissions();
 
@@ -104,6 +111,7 @@ export async function createOrderAction(input: {
   const { data, error } = await supabase.rpc("create_order", {
     p_items: parsed.data.items,
     p_note: parsed.data.note ?? null,
+    p_proof_path: parsed.data.proof_path ?? null,
   });
 
   if (error) return { error: mapRpcError(error.message) };

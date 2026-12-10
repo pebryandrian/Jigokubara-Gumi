@@ -123,7 +123,10 @@ keamanan. Cakupannya:
 - Barang setoran ditolak saat diambil lewat `create_order`.
 - Barang jualan ditolak saat disetor lewat `submit_deposit`.
 - Setoran tanpa aturan tetap tercatat dengan `rule_id = null`.
+- `submit_deposits` membuat beberapa baris dengan `batch_id` sama.
+- Bukti di folder pengguna lain ditolak ("Bukti tidak valid").
 - Halaman `/order` menampilkan tab Deposit, Withdraw, dan Riwayat.
+- Deposit/withdraw banyak barang: satu batch, catatan wajib, bukti screenshot.
 - `/brankas` tidak memiliki tombol aksi (hanya melihat stok).
 - Ikon barang terisi di `items.image_path` untuk 44 barang; 15 barang memakai
   ikon kategori.

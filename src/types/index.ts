@@ -198,6 +198,7 @@ export interface Order {
   total_bersih: number;
   total_kotor: number;
   note: string | null;
+  proof_path: string | null;
   rejection_reason: string | null;
   processed_by: string | null;
   decided_at: string | null;
@@ -205,6 +206,7 @@ export interface Order {
   created_at: string;
   updated_at: string;
   items?: OrderItem[];
+  proof_url?: string | null;
   requester?: {
     ic_name: string;
     username: string;
@@ -326,9 +328,12 @@ export interface Deposit {
   verified_at: string | null;
   rejection_reason: string | null;
   payroll_id: string | null;
+  batch_id: string | null;
+  proof_path: string | null;
   created_at: string;
   item_name?: string | null;
   item_image?: string | null;
+  proof_url?: string | null;
   unit?: ItemUnit | null;
   requester?: {
     ic_name: string;

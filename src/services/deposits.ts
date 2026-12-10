@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
+import { getProofUrls } from "@/services/proofs";
 import type {
   Deposit,
   DepositPeriod,
@@ -138,7 +139,7 @@ async function attachDepositItems(
 }
 
 const DEPOSIT_COLUMNS =
-  "id, user_id, item_id, rule_id, quantity, unit_price, value, status, period_start, period_end, note, verified_by, verified_at, rejection_reason, payroll_id, created_at";
+  "id, user_id, item_id, rule_id, quantity, unit_price, value, status, period_start, period_end, note, verified_by, verified_at, rejection_reason, payroll_id, batch_id, proof_path, created_at";
 
 function normalizeDeposit(row: Record<string, unknown>): Deposit {
   return {
@@ -147,6 +148,17 @@ function normalizeDeposit(row: Record<string, unknown>): Deposit {
     value: toNumber(row.value),
     quantity: Number(row.quantity ?? 0),
   };
+}
+
+async function withProofUrls(rows: Deposit[]): Promise<Deposit[]> {
+  if (rows.length === 0) return rows;
+
+  const urls = await getProofUrls(rows.map((row) => row.proof_path));
+
+  return rows.map((row) => ({
+    ...row,
+    proof_url: row.proof_path ? (urls.get(row.proof_path) ?? null) : null,
+  }));
 }
 
 export async function listMyDeposits(options?: {
@@ -178,7 +190,7 @@ export async function listMyDeposits(options?: {
   }
 
   const rows = ((data ?? []) as Record<string, unknown>[]).map(normalizeDeposit);
-  return { items: await attachDepositItems(rows, supabase) };
+  return { items: await withProofUrls(await attachDepositItems(rows, supabase)) };
 }
 
 export async function getMyDepositProgress(): Promise<{
@@ -332,11 +344,15 @@ export async function listDepositsForReview(options: {
     );
   }
 
-  return {
-    items: rows.map((row) => ({
+  const withRequester = await withProofUrls(
+    rows.map((row) => ({
       ...row,
       requester: memberMap.get(row.user_id) ?? null,
-    })),
+    }))
+  );
+
+  return {
+    items: withRequester,
     total: count ?? 0,
     page,
     perPage,

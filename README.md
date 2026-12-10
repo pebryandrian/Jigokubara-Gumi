@@ -34,7 +34,7 @@ jigokubara-gumi/
 ├── src/middleware.ts                # refresh sesi + proteksi rute (Next 16 masih mendukung)
 ├── public/images/                   # logo & pola seigaiha/asanoha
 ├── supabase/
-│   ├── migrations/                  # 19 migrasi berurutan
+│   ├── migrations/                  # 20 migrasi berurutan
 │   ├── apply_all.sql                # gabungan migrasi untuk SQL Editor
 │   ├── seed.sql                     # seed idempoten (opsional, migrasi sudah seed)
 │   └── bootstrap_oyabun.sql         # jalankan manual untuk Oyabun pertama
@@ -155,6 +155,7 @@ langkah, jalankan file berikut **berurutan**:
 17. `supabase/migrations/20261210001700_item_images.sql`
 18. `supabase/migrations/20261210001800_prepare_weapons.sql`
 19. `supabase/migrations/20261210001900_prepare_heavy_weapons.sql`
+20. `supabase/migrations/20261210002000_proofs.sql`
 
 Migrasi terakhir sudah menjalankan seed. `supabase/seed.sql` idempoten dan boleh
 dijalankan ulang bila perlu.
@@ -334,14 +335,18 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
   "100 Pcs" = 1 paket berisi 100 pcs). Barang Disnaker dan Barang Haram diberi
   penanda **Khusus deposit** dan menampilkan harga deposit; sisanya menampilkan
   harga jual.
-- `/order` — **Deposit/Withdraw**:
-  - Tab **Deposit**: semua barang khusus deposit beserta stok pcs dan harga
-    deposit per satuan. Deposit tanpa aturan tetap diterima dan menambah
-    pendapatan.
-  - Tab **Withdraw**: barang jualan beserta harga dan stok. Dialog menampilkan
-    stok tersedia, harga satuan, perkiraan total, dan catatan opsional.
-  - Tab **Riwayat**: gabungan deposit dan withdraw, status, nilai, alasan
-    penolakan, serta tombol **Batalkan** untuk withdraw yang masih menunggu.
+- `/order` — **Deposit/Withdraw** (satu form untuk banyak barang):
+  - Tab **Deposit** dan **Withdraw** memakai daftar barang yang dapat dicentang.
+    Isi jumlah per barang; subtotal dan total dihitung langsung.
+  - **Catatan wajib** (minimal 5 karakter), mis. "Wd prepare perang lawan
+    KKMC". Catatan ini yang dibaca Waka saat meninjau.
+  - **Bukti screenshot opsional** (PNG/JPG/WEBP, maks. 5 MB) diunggah ke bucket
+    privat `bukti`; Waka melihat pratinjaunya di halaman Persetujuan.
+  - Satu kiriman deposit disimpan dengan `batch_id` yang sama untuk semua
+    barangnya.
+  - Tab **Riwayat**: gabungan deposit dan withdraw, status, nilai, catatan,
+    pratinjau bukti, alasan penolakan, serta tombol **Batalkan** untuk withdraw
+    yang masih menunggu.
   - Tautan lama `?tab=setor` dan `?tab=ambil` tetap diarahkan ke tab yang benar.
 - `/permintaan` — **dialihkan** ke `/persetujuan?tab=withdraw`.
 - `/persetujuan` — antrean peninjauan gabungan untuk Waka/Oyabun, dua tab:

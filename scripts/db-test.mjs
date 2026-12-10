@@ -910,7 +910,7 @@ await expectError(
     db.query("select public.create_order($1::jsonb, null)", [
       JSON.stringify([{ item_id: buluAyamId, quantity: 1 }]),
     ]),
-  "hanya untuk setoran"
+  "hanya untuk deposit"
 );
 await reset();
 
@@ -1415,6 +1415,53 @@ await expectError(
 );
 await reset();
 
+// ============================================================
+// Deposit banyak barang + bukti screenshot
+// ============================================================
+await setUser(aniki);
+const pupukId = await scalar("select id from public.items where name = 'Pupuk'");
+const batchId = await scalar(
+  "select public.submit_deposits($1::jsonb, 'Wd prepare perang lawan KKMC', $2)",
+  [
+    JSON.stringify([
+      { item_id: buluId, quantity: 2 },
+      { item_id: pupukId, quantity: 1 },
+    ]),
+    `${aniki}/bukti-uji.webp`,
+  ]
+);
+await reset();
+check("deposit massal mengembalikan batch id", typeof batchId === "string");
+check(
+  "deposit massal membuat baris per barang dengan batch sama",
+  (await scalar(
+    "select count(*)::int from public.deposits where batch_id = $1",
+    [batchId]
+  )) === 2
+);
+check(
+  "catatan dan bukti tersimpan di baris batch",
+  (await scalar(
+    "select note from public.deposits where batch_id = $1 limit 1",
+    [batchId]
+  )) === "Wd prepare perang lawan KKMC" &&
+    (await scalar(
+      "select proof_path from public.deposits where batch_id = $1 limit 1",
+      [batchId]
+    )) === `${aniki}/bukti-uji.webp`
+);
+await setUser(aniki);
+await expectError(
+  "bukti di folder orang lain ditolak",
+  () =>
+    db.query("select public.submit_deposits($1::jsonb, 'Catatan uji bukti', $2)", [
+      JSON.stringify([{ item_id: buluId, quantity: 1 }]),
+      `${oyabun}/bukti-palsu.webp`,
+    ]),
+  "Bukti tidak valid"
+);
+await reset();
+
 // Oyabun membayar pendapatan Aniki
 await setUser(oyabun);
 const payrollId = await scalar(
@@ -1498,7 +1545,7 @@ await setUser(aniki);
 await expectError(
   "barang tanpa harga setor tidak bisa disetor",
   () => db.query("select public.submit_deposit($1, 3, null)", [karetId]),
-  "harga setor"
+  "harga deposit"
 );
 await reset();
 

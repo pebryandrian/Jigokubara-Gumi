@@ -4,20 +4,17 @@ import {
   ArrowDownToLine,
   ArrowUpFromLine,
   Clock3,
-  HandCoins,
   History,
   Package,
-  ShoppingBag,
 } from "lucide-react";
 import { requireActiveMember } from "@/lib/permissions";
 import { listCatalog } from "@/services/inventory";
 import { listMyDeposits } from "@/services/deposits";
 import { listMyOrders } from "@/services/orders";
 import { PageHeader } from "@/components/layout/page-header";
-import { DepositDialog } from "@/components/deposits/deposit-dialog";
-import { OrderDialog } from "@/components/orders/order-dialog";
-import { ItemThumb } from "@/components/inventory/item-thumb";
+import { DepositWithdrawForm } from "@/components/orders/deposit-withdraw-form";
 import { CancelOrderButton } from "@/components/orders/cancel-order-button";
+import { ItemThumb } from "@/components/inventory/item-thumb";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -26,12 +23,9 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDateTime } from "@/lib/utils";
 import {
-  CURRENCY_LABELS,
   DEPOSIT_STATUS_LABELS,
-  ITEM_UNIT_LABELS,
   ORDER_STATUS_LABELS,
   type Deposit,
-  type ItemStock,
   type Order,
 } from "@/types";
 
@@ -39,7 +33,7 @@ export const metadata: Metadata = { title: "Deposit/Withdraw" };
 
 type Tab = "deposit" | "withdraw" | "riwayat";
 
-const TABS: { value: Tab; label: string; icon: typeof HandCoins }[] = [
+const TABS: { value: Tab; label: string; icon: typeof History }[] = [
   { value: "deposit", label: "Deposit", icon: ArrowDownToLine },
   { value: "withdraw", label: "Withdraw", icon: ArrowUpFromLine },
   { value: "riwayat", label: "Riwayat", icon: History },
@@ -66,167 +60,10 @@ interface HistoryEntry {
   status: string;
   statusLabel: string;
   note: string | null;
+  proofUrl: string | null;
   rejection: string | null;
   orderId?: string;
   cancellable?: boolean;
-}
-
-function StockLabel({ item }: { item: ItemStock }) {
-  return (
-    <span className="tnum text-xl leading-tight font-semibold text-foreground">
-      {item.available_pcs}{" "}
-      <span className="text-[11px] font-normal text-muted-foreground">Pcs</span>
-    </span>
-  );
-}
-
-function ItemMeta({ item }: { item: ItemStock }) {
-  return (
-    <p className="mt-0.5 truncate text-[10px] tracking-[0.12em] text-muted-foreground uppercase">
-      {item.category_name ?? "Tanpa kategori"}
-      {item.subcategory ? ` · ${item.subcategory}` : ""}
-      {item.pack_size > 1 ? ` · 1 paket = ${item.pack_size} pcs` : ""}
-    </p>
-  );
-}
-
-function CardHeaderRow({ item }: { item: ItemStock }) {
-  return (
-    <div className="flex items-start gap-2.5 border-b border-border/60 px-4 pt-3.5 pb-3">
-      <ItemThumb
-        imagePath={item.image_path}
-        categoryName={item.category_name}
-      />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-foreground">{item.name}</p>
-        <ItemMeta item={item} />
-      </div>
-    </div>
-  );
-}
-
-function DepositCard({ item }: { item: ItemStock }) {
-  const disabled = item.deposit_price === null;
-
-  return (
-    <article className="flex flex-col overflow-hidden rounded-xl border border-border/70 bg-background/30 transition-colors hover:border-gold/35">
-      <CardHeaderRow item={item} />
-      <div className="flex flex-1 flex-col gap-3 px-4 py-3.5">
-        <div className="flex items-end justify-between gap-2">
-          <div>
-            <p className="text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
-              Stok brankas
-            </p>
-            <StockLabel item={item} />
-          </div>
-          <div className="text-right">
-            <p className="text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
-              Harga deposit
-            </p>
-            <p className="mt-0.5 flex items-center justify-end gap-1.5">
-              <Money
-                value={item.deposit_price}
-                className="text-sm font-semibold text-gold"
-                mutedClassName="text-[11px]"
-              />
-              <span className="text-[9px] tracking-wide text-muted-foreground uppercase">
-                / {ITEM_UNIT_LABELS[item.unit]}
-              </span>
-            </p>
-          </div>
-        </div>
-
-        {disabled ? (
-          <p className="rounded-md border border-status-pending/25 bg-status-pending/8 px-2.5 py-1.5 text-[10px] leading-relaxed text-status-pending">
-            Harga deposit belum diatur. Hubungi pengelola.
-          </p>
-        ) : null}
-
-        <div className="mt-auto border-t border-border/50 pt-3">
-          <DepositDialog
-            item={{
-              id: item.id,
-              name: item.name,
-              unit: item.unit,
-              deposit_price: item.deposit_price,
-            }}
-            trigger={
-              <Button
-                type="button"
-                size="sm"
-                disabled={disabled}
-                className="h-8 w-full gap-1.5 bg-gold text-[11px] text-[#0B0614] hover:bg-[#c5a133] disabled:bg-muted disabled:text-muted-foreground"
-              >
-                <ArrowDownToLine className="size-3.5" />
-                Deposit
-              </Button>
-            }
-          />
-        </div>
-      </div>
-    </article>
-  );
-}
-
-function WithdrawCard({ item }: { item: ItemStock }) {
-  const empty = item.available_stock <= 0;
-
-  return (
-    <article className="flex flex-col overflow-hidden rounded-xl border border-border/70 bg-background/30 transition-colors hover:border-gold/35">
-      <CardHeaderRow item={item} />
-      <div className="flex flex-1 flex-col gap-3 px-4 py-3.5">
-        <div className="flex items-end justify-between gap-2">
-          <div>
-            <p className="text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
-              Stok brankas
-            </p>
-            <StockLabel item={item} />
-          </div>
-          <div className="text-right">
-            <p className="text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
-              Harga jual
-            </p>
-            <p className="mt-0.5 flex items-center justify-end gap-1.5">
-              <Money
-                value={item.sell_price}
-                className="text-sm font-semibold text-gold"
-                mutedClassName="text-[11px]"
-              />
-              {item.sell_price !== null ? (
-                <span className="rounded border border-border/70 px-1.5 py-0.5 text-[9px] tracking-wide text-muted-foreground uppercase">
-                  {CURRENCY_LABELS[item.currency]}
-                </span>
-              ) : null}
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-auto border-t border-border/50 pt-3">
-          <OrderDialog
-            item={{
-              id: item.id,
-              name: item.name,
-              unit: item.unit,
-              available_stock: item.available_stock,
-              sell_price: item.sell_price,
-              currency: item.currency,
-            }}
-            trigger={
-              <Button
-                type="button"
-                size="sm"
-                disabled={empty}
-                className="h-8 w-full gap-1.5 bg-gold text-[11px] text-[#0B0614] hover:bg-[#c5a133] disabled:bg-muted disabled:text-muted-foreground"
-              >
-                <ArrowUpFromLine className="size-3.5" />
-                {empty ? "Stok habis" : "Withdraw"}
-              </Button>
-            }
-          />
-        </div>
-      </div>
-    </article>
-  );
 }
 
 function buildHistory(deposits: Deposit[], orders: Order[]): HistoryEntry[] {
@@ -238,12 +75,15 @@ function buildHistory(deposits: Deposit[], orders: Order[]): HistoryEntry[] {
       kind: "deposit",
       created_at: deposit.created_at,
       title: `${deposit.quantity}× ${deposit.item_name ?? "Barang"}`,
-      detail: deposit.unit ? ITEM_UNIT_LABELS[deposit.unit] : "",
+      detail: deposit.batch_id
+        ? `Batch #${deposit.batch_id.slice(0, 6).toUpperCase()}`
+        : "",
       amount: deposit.value,
       amountKotor: 0,
       status: deposit.status,
       statusLabel: DEPOSIT_STATUS_LABELS[deposit.status],
       note: deposit.note,
+      proofUrl: deposit.proof_url ?? null,
       rejection: deposit.rejection_reason,
     });
   }
@@ -264,6 +104,7 @@ function buildHistory(deposits: Deposit[], orders: Order[]): HistoryEntry[] {
       status: order.status,
       statusLabel: ORDER_STATUS_LABELS[order.status],
       note: order.note,
+      proofUrl: order.proof_url ?? null,
       rejection: order.rejection_reason,
       orderId: order.id,
       cancellable: order.status === "menunggu",
@@ -304,7 +145,7 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
       <PageHeader
         eyebrow="Brankas Barang"
         title="Deposit/Withdraw"
-        description="Deposit barang Disnaker dan Barang Haram ke brankas, atau withdraw Prepare, Attachment, dan Alat Rampok/Heist."
+        description="Pilih beberapa barang sekaligus, lampirkan screenshot bukti, dan tulis catatan agar Waka mudah memverifikasi."
         actions={
           <div className="flex items-center gap-2">
             {pendingCount > 0 ? (
@@ -360,9 +201,9 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
           <div className="flex items-start gap-3 rounded-lg border border-gold/20 bg-gold/5 px-4 py-3">
             <ArrowDownToLine className="mt-0.5 size-4 shrink-0 text-gold" />
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Barang Disnaker dan Barang Haram tidak dijual di kantor. Deposit ke
-              brankas; stok dan pendapatanmu bertambah setelah Waka
-              memverifikasi.
+              Barang Disnaker dan Barang Haram tidak dijual di kantor. Centang
+              barang, isi jumlah, lalu kirim satu kali untuk beberapa barang
+              sekaligus.
             </p>
           </div>
 
@@ -370,22 +211,8 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
             <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs text-destructive">
               {catalog.error}
             </div>
-          ) : depositItems.length === 0 ? (
-            <Card className="surface-panel border-gold/15">
-              <CardContent>
-                <EmptyState
-                  icon={HandCoins}
-                  title="Belum ada barang deposit"
-                  description="Pengelola perlu menandai barang Disnaker atau Barang Haram di Kelola Barang."
-                />
-              </CardContent>
-            </Card>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {depositItems.map((item) => (
-                <DepositCard key={item.id} item={item} />
-              ))}
-            </div>
+            <DepositWithdrawForm mode="deposit" items={depositItems} />
           )}
         </>
       ) : null}
@@ -396,8 +223,7 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
             <ArrowUpFromLine className="mt-0.5 size-4 shrink-0 text-gold" />
             <p className="text-xs leading-relaxed text-muted-foreground">
               Prepare, Attachment, dan Alat Rampok/Heist dijual di kantor. Stok
-              dicadangkan saat permintaan dikirim, lalu Waka menyetujui
-              withdraw.
+              dicadangkan saat dikirim, lalu Waka menyetujui withdraw.
             </p>
           </div>
 
@@ -405,22 +231,8 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
             <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs text-destructive">
               {catalog.error}
             </div>
-          ) : withdrawItems.length === 0 ? (
-            <Card className="surface-panel border-gold/15">
-              <CardContent>
-                <EmptyState
-                  icon={ShoppingBag}
-                  title="Belum ada barang yang dijual"
-                  description="Barang Prepare, Attachment, atau Alat Rampok/Heist akan muncul di sini."
-                />
-              </CardContent>
-            </Card>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {withdrawItems.map((item) => (
-                <WithdrawCard key={item.id} item={item} />
-              ))}
-            </div>
+            <DepositWithdrawForm mode="withdraw" items={withdrawItems} />
           )}
         </>
       ) : null}
@@ -475,6 +287,21 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
                             <p className="mt-1 rounded-md border border-status-rejected/25 bg-status-rejected/8 px-2.5 py-1.5 text-[11px] leading-relaxed text-status-rejected">
                               Alasan: {entry.rejection}
                             </p>
+                          ) : null}
+                          {entry.proofUrl ? (
+                            <a
+                              href={entry.proofUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="mt-2 inline-flex items-center gap-1.5 text-[10px] text-gold hover:underline"
+                            >
+                              <ItemThumb
+                                imagePath={entry.proofUrl}
+                                size="sm"
+                                className="size-9"
+                              />
+                              Lihat bukti
+                            </a>
                           ) : null}
                         </div>
                       </div>

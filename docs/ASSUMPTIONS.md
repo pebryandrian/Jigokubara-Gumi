@@ -353,14 +353,26 @@ paling aman untuk keamanan dan operasional organisasi.
 88. **Brankas hanya untuk melihat stok.** Tombol deposit/withdraw dihapus dari
     `/brankas`; semua aksi dipusatkan di `/order` agar tidak ada dua jalur yang
     harus dijaga konsisten.
+89. **Deposit/withdraw banyak barang sekaligus.** Satu kiriman memuat hingga 20
+    jenis barang. Deposit memakai RPC `submit_deposits()` dan menyimpan
+    `batch_id` yang sama untuk semua barisnya; withdraw memakai `create_order()`
+    yang sejak awal sudah mendukung banyak `order_items`.
+90. **Catatan wajib, bukti opsional.** Catatan minimal 5 karakter agar Waka tahu
+    konteksnya (mis. "Wd prepare perang lawan KKMC"). Screenshot bukti bersifat
+    opsional; bila diunggah, berkas disimpan di bucket privat `bukti` pada
+    folder `<user_id>/` dan ditampilkan lewat signed URL 1 jam. RPC menolak
+    `proof_path` yang tidak diawali id pengunggah.
+91. **Bucket `bukti` privat.** Policy storage: anggota hanya dapat menulis dan
+    menghapus di foldernya sendiri, seluruh anggota aktif dapat membaca. Migrasi
+    `0020` melewati bagian ini bila proyek tidak memakai Supabase Storage.
 
 ## Fase 7 dan seterusnya (belum dikerjakan)
 
-89. Arsip dan pengumuman masih placeholder bertema; keduanya berprioritas P2 di
+92. Arsip dan pengumuman masih placeholder bertema; keduanya berprioritas P2 di
     PRD.
-90. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
+93. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
     sehingga fitur ini ditunda tanpa rencana.
-91. Ekspor CSV dan dashboard statistik lanjutan belum dikerjakan (P2).
-92. Lima belas barang belum punya berkas gambar: Bulu Babi, Bulu Rubah, tiga
+94. Ekspor CSV dan dashboard statistik lanjutan belum dikerjakan (P2).
+95. Lima belas barang belum punya berkas gambar: Bulu Babi, Bulu Rubah, tiga
     barang Singkong, Kotoran Hewan, Pupuk, Serbuk Kayu, empat Attachment, dan
     tiga jenis peluru. Semuanya tampil dengan ikon kategori.

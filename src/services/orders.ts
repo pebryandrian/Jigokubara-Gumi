@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
+import { getProofUrls } from "@/services/proofs";
 import type { Order, OrderItem, OrderStatus } from "@/types";
 
 export interface OrderListResult {
@@ -116,6 +117,17 @@ async function attachRequesters(
   });
 }
 
+async function withProofUrls(rows: Order[]): Promise<Order[]> {
+  if (rows.length === 0) return rows;
+
+  const urls = await getProofUrls(rows.map((row) => row.proof_path));
+
+  return rows.map((row) => ({
+    ...row,
+    proof_url: row.proof_path ? (urls.get(row.proof_path) ?? null) : null,
+  }));
+}
+
 export async function listMyOrders(options?: {
   status?: OrderStatus | "all";
   limit?: number;
@@ -130,7 +142,7 @@ export async function listMyOrders(options?: {
   let query = supabase
     .from("orders")
     .select(
-      "id, user_id, status, total_bersih, total_kotor, note, rejection_reason, processed_by, decided_at, completed_at, created_at, updated_at"
+      "id, user_id, status, total_bersih, total_kotor, note, proof_path, rejection_reason, processed_by, decided_at, completed_at, created_at, updated_at"
     )
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
@@ -152,7 +164,7 @@ export async function listMyOrders(options?: {
     total_kotor: toNumber(row.total_kotor),
   }));
 
-  return { items: await attachItems(rows, supabase) };
+  return { items: await withProofUrls(await attachItems(rows, supabase)) };
 }
 
 export async function listOrdersForReview(options: {
@@ -169,7 +181,7 @@ export async function listOrdersForReview(options: {
   let query = supabase
     .from("orders")
     .select(
-      "id, user_id, status, total_bersih, total_kotor, note, rejection_reason, processed_by, decided_at, completed_at, created_at, updated_at",
+      "id, user_id, status, total_bersih, total_kotor, note, proof_path, rejection_reason, processed_by, decided_at, completed_at, created_at, updated_at",
       { count: "exact" }
     );
 
@@ -199,7 +211,7 @@ export async function listOrdersForReview(options: {
   }));
 
   rows = await attachRequesters(rows, supabase);
-  rows = await attachItems(rows, supabase);
+  rows = await withProofUrls(await attachItems(rows, supabase));
 
   const search = (options.search ?? "").trim().toLowerCase();
   const filtered = search
