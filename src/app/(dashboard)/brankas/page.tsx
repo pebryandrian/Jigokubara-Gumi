@@ -18,6 +18,7 @@ import {
 import { PageHeader } from "@/components/layout/page-header";
 import { Pagination } from "@/components/layout/pagination";
 import { StockBadge } from "@/components/inventory/stock-badge";
+import { ItemThumb } from "@/components/inventory/item-thumb";
 import { OrderDialog } from "@/components/orders/order-dialog";
 import { DepositDialog } from "@/components/deposits/deposit-dialog";
 import { Card, CardContent } from "@/components/ui/card";
@@ -240,14 +241,20 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
                   className="group relative flex flex-col overflow-hidden rounded-xl border border-border/70 bg-background/30 transition-colors hover:border-gold/35"
                 >
                   <div className="flex items-start justify-between gap-2 border-b border-border/60 px-4 pt-3.5 pb-3">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-foreground">
-                        {item.name}
-                      </p>
-                      <p className="mt-0.5 truncate text-[10px] tracking-[0.12em] text-muted-foreground uppercase">
-                        {item.category_name ?? "Tanpa kategori"}
-                        {item.subcategory ? ` · ${item.subcategory}` : ""}
-                      </p>
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <ItemThumb
+                        imagePath={item.image_path}
+                        categoryName={item.category_name}
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-foreground">
+                          {item.name}
+                        </p>
+                        <p className="mt-0.5 truncate text-[10px] tracking-[0.12em] text-muted-foreground uppercase">
+                          {item.category_name ?? "Tanpa kategori"}
+                          {item.subcategory ? ` · ${item.subcategory}` : ""}
+                        </p>
+                      </div>
                     </div>
                     <StockBadge status={item.stock_status} />
                   </div>

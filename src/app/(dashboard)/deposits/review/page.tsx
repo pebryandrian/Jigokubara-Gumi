@@ -4,7 +4,6 @@ import {
   BadgeCheck,
   Clock3,
   HandCoins,
-  Package,
   ShieldAlert,
 } from "lucide-react";
 import { requirePermission } from "@/lib/permissions";
@@ -15,6 +14,7 @@ import {
 import { PageHeader } from "@/components/layout/page-header";
 import { Pagination } from "@/components/layout/pagination";
 import { DepositReviewActions } from "@/components/deposits/deposit-review-actions";
+import { ItemThumb } from "@/components/inventory/item-thumb";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Money } from "@/components/ui/money";
@@ -211,8 +211,12 @@ export default async function DepositReviewPage({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border border-border/60 bg-background/25 px-3 py-2 text-xs">
-                    <span className="flex items-center gap-1.5">
-                      <Package className="size-3.5 text-gold/60" />
+                    <span className="flex items-center gap-2">
+                      <ItemThumb
+                        imagePath={deposit.item_image}
+                        size="sm"
+                        className="size-7"
+                      />
                       <span className="text-foreground">
                         {deposit.quantity}× {deposit.item_name ?? "Barang"}
                       </span>

@@ -187,6 +187,8 @@ export interface OrderItem {
   price_snapshot: number | null;
   currency_snapshot: CurrencyKind;
   subtotal: number | null;
+  item_image?: string | null;
+  category_name?: string | null;
 }
 
 export interface Order {
@@ -326,6 +328,7 @@ export interface Deposit {
   payroll_id: string | null;
   created_at: string;
   item_name?: string | null;
+  item_image?: string | null;
   unit?: ItemUnit | null;
   requester?: {
     ic_name: string;

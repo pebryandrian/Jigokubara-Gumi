@@ -4,7 +4,6 @@ import {
   BadgeCheck,
   ClipboardList,
   Clock3,
-  Package,
   ShieldAlert,
   ShoppingBag,
 } from "lucide-react";
@@ -16,6 +15,7 @@ import {
 import { PageHeader } from "@/components/layout/page-header";
 import { Pagination } from "@/components/layout/pagination";
 import { OrderReviewActions } from "@/components/orders/order-review-actions";
+import { ItemThumb } from "@/components/inventory/item-thumb";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Money } from "@/components/ui/money";
@@ -219,7 +219,11 @@ export default async function PermintaanPage({
                         className="flex items-center justify-between gap-3 text-xs"
                       >
                         <span className="flex min-w-0 items-center gap-2">
-                          <Package className="size-3.5 shrink-0 text-gold/60" />
+                          <ItemThumb
+                            imagePath={item.item_image}
+                            size="sm"
+                            className="size-7"
+                          />
                           <span className="truncate text-foreground">
                             {item.item_name}
                           </span>

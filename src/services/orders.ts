@@ -47,9 +47,29 @@ async function attachItems(
       rows.map((row) => row.id)
     );
 
+  const rawItems = (data ?? []) as Record<string, unknown>[];
+  const itemIds = [...new Set(rawItems.map((row) => String(row.item_id)))];
+
+  // Ikon barang diambil dari katalog: order hanya menyimpan snapshot nama.
+  const { data: catalog } = itemIds.length
+    ? await supabase
+        .from("items")
+        .select("id, image_path")
+        .in("id", itemIds)
+    : { data: [] as { id: string; image_path: string | null }[] };
+
+  const imageMap = new Map(
+    ((catalog ?? []) as { id: string; image_path: string | null }[]).map(
+      (item) => [item.id, item.image_path]
+    )
+  );
+
   const grouped = new Map<string, OrderItem[]>();
-  for (const raw of (data ?? []) as Record<string, unknown>[]) {
-    const item = normalizeItem(raw);
+  for (const raw of rawItems) {
+    const item: OrderItem = {
+      ...normalizeItem(raw),
+      item_image: imageMap.get(String(raw.item_id)) ?? null,
+    };
     const list = grouped.get(item.order_id) ?? [];
     list.push(item);
     grouped.set(item.order_id, list);

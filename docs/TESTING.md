@@ -124,6 +124,8 @@ keamanan. Cakupannya:
 - Barang jualan ditolak saat disetor lewat `submit_deposit`.
 - Setoran tanpa aturan tetap tercatat dengan `rule_id = null`.
 - Halaman `/order` menampilkan tab Setor, Ambil, dan Riwayat.
+- Ikon barang terisi di `items.image_path` untuk 39 barang; 15 barang memakai
+  ikon kategori.
 
 > Catatan: PGlite memvalidasi perilaku PostgreSQL, bukan Auth/PostgREST Supabase
 > sungguhan. Karena itu ada dua skrip tambahan yang berjalan terhadap proyek

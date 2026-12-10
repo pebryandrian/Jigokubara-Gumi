@@ -316,11 +316,22 @@ paling aman untuk keamanan dan operasional organisasi.
 81. **Nilai stok memakai harga jual atau harga setor.** `stock_value` memakai
     `coalesce(sell_price, deposit_price)` agar stok Disnaker/Haram tetap punya
     nilai meskipun tidak dijual.
+82. **Ikon barang disimpan di `items.image_path`.** Migrasi `0017` mengisi jalur
+    ke `public/images/item-inventory` untuk 39 dari 54 barang. Hanya mengisi
+    yang masih kosong, sehingga ikon yang diganti manual tidak tertimpa. Barang
+    tanpa berkas gambar memakai ikon kategori sebagai penanda.
+83. **Ikon tidak memakai optimizer Next.** Berkasnya sudah webp kecil (1–4 KB),
+    jadi `unoptimized` menghindari permintaan `/_next/image` yang tidak memberi
+    manfaat. Nama berkas tidak boleh diawali titik: Next menolaknya sebagai file
+    tersembunyi (HTTP 400).
 
 ## Fase 7 dan seterusnya (belum dikerjakan)
 
-82. Arsip dan pengumuman masih placeholder bertema; keduanya berprioritas P2 di
+84. Arsip dan pengumuman masih placeholder bertema; keduanya berprioritas P2 di
     PRD.
-83. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
+85. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
     sehingga fitur ini ditunda tanpa rencana.
-84. Ekspor CSV dan dashboard statistik lanjutan belum dikerjakan (P2).
+86. Ekspor CSV dan dashboard statistik lanjutan belum dikerjakan (P2).
+87. Lima belas barang belum punya berkas gambar: Bulu Babi, Bulu Rubah, tiga
+    barang Singkong, Kotoran Hewan, Pupuk, Serbuk Kayu, empat Attachment, dan
+    tiga jenis peluru. Semuanya tampil dengan ikon kategori.

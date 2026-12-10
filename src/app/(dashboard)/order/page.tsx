@@ -16,6 +16,7 @@ import { listMyOrders } from "@/services/orders";
 import { PageHeader } from "@/components/layout/page-header";
 import { DepositDialog } from "@/components/deposits/deposit-dialog";
 import { OrderDialog } from "@/components/orders/order-dialog";
+import { ItemThumb } from "@/components/inventory/item-thumb";
 import { CancelOrderButton } from "@/components/orders/cancel-order-button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -83,15 +84,27 @@ function ItemMeta({ item }: { item: ItemStock }) {
   );
 }
 
+function CardHeaderRow({ item }: { item: ItemStock }) {
+  return (
+    <div className="flex items-start gap-2.5 border-b border-border/60 px-4 pt-3.5 pb-3">
+      <ItemThumb
+        imagePath={item.image_path}
+        categoryName={item.category_name}
+      />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium text-foreground">{item.name}</p>
+        <ItemMeta item={item} />
+      </div>
+    </div>
+  );
+}
+
 function SetorCard({ item }: { item: ItemStock }) {
   const disabled = item.deposit_price === null;
 
   return (
     <article className="flex flex-col overflow-hidden rounded-xl border border-border/70 bg-background/30 transition-colors hover:border-gold/35">
-      <div className="border-b border-border/60 px-4 pt-3.5 pb-3">
-        <p className="truncate text-sm font-medium text-foreground">{item.name}</p>
-        <ItemMeta item={item} />
-      </div>
+      <CardHeaderRow item={item} />
       <div className="flex flex-1 flex-col gap-3 px-4 py-3.5">
         <div className="flex items-end justify-between gap-2">
           <div>
@@ -154,10 +167,7 @@ function AmbilCard({ item }: { item: ItemStock }) {
 
   return (
     <article className="flex flex-col overflow-hidden rounded-xl border border-border/70 bg-background/30 transition-colors hover:border-gold/35">
-      <div className="border-b border-border/60 px-4 pt-3.5 pb-3">
-        <p className="truncate text-sm font-medium text-foreground">{item.name}</p>
-        <ItemMeta item={item} />
-      </div>
+      <CardHeaderRow item={item} />
       <div className="flex flex-1 flex-col gap-3 px-4 py-3.5">
         <div className="flex items-end justify-between gap-2">
           <div>

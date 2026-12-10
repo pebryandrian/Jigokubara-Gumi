@@ -686,6 +686,21 @@ check(
   "Prepare tetap dapat dijual",
   (await scalar("select is_sellable from public.items where name = 'PYTHON'")) === true
 );
+check(
+  "ikon barang terisi dari folder item-inventory",
+  (await scalar(
+    "select image_path from public.items where name = 'Bulu Ayam'"
+  )) === "/images/item-inventory/bulu-ayam.webp" &&
+    (await scalar(
+      "select image_path from public.items where name = 'Thermite'"
+    )) === "/images/item-inventory/thermite.webp"
+);
+check(
+  "barang tanpa berkas gambar dibiarkan kosong",
+  (await scalar(
+    "select image_path from public.items where name = 'Bulu Babi'"
+  )) === null
+);
 await reset();
 check(
   "restock menulis audit log",

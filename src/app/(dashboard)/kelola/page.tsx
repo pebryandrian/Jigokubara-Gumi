@@ -18,6 +18,7 @@ import {
 } from "@/services/inventory";
 import { PageHeader } from "@/components/layout/page-header";
 import { StockBadge } from "@/components/inventory/stock-badge";
+import { ItemThumb } from "@/components/inventory/item-thumb";
 import { ItemFormDialog } from "@/components/inventory/item-form-dialog";
 import { RestockDialog } from "@/components/inventory/restock-dialog";
 import { CategoryFormDialog } from "@/components/inventory/category-form-dialog";
@@ -221,31 +222,42 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                       {items.items.map((item) => (
                         <TableRow key={item.id} className="border-border/50">
                           <TableCell>
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-medium text-foreground">
-                                {item.name}
-                              </span>
-                              {!item.is_active ? (
-                                <Badge
-                                  variant="outline"
-                                  className="border-border text-[9px] text-muted-foreground"
-                                >
-                                  Nonaktif
-                                </Badge>
-                              ) : null}
-                              {!item.is_sellable ? (
-                                <Badge
-                                  variant="outline"
-                                  className="border-gold/30 bg-gold/8 text-[9px] text-gold"
-                                >
-                                  Setoran
-                                </Badge>
-                              ) : null}
+                            <div className="flex items-center gap-2.5">
+                              <ItemThumb
+                                imagePath={item.image_path}
+                                categoryName={item.category_name}
+                                size="sm"
+                              />
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-xs font-medium text-foreground">
+                                    {item.name}
+                                  </span>
+                                  {!item.is_active ? (
+                                    <Badge
+                                      variant="outline"
+                                      className="border-border text-[9px] text-muted-foreground"
+                                    >
+                                      Nonaktif
+                                    </Badge>
+                                  ) : null}
+                                  {!item.is_sellable ? (
+                                    <Badge
+                                      variant="outline"
+                                      className="border-gold/30 bg-gold/8 text-[9px] text-gold"
+                                    >
+                                      Setoran
+                                    </Badge>
+                                  ) : null}
+                                </div>
+                                <p className="text-[10px] text-muted-foreground">
+                                  {item.subcategory ?? ITEM_UNIT_LABELS[item.unit]}
+                                  {item.pack_contents
+                                    ? ` · ${item.pack_contents}`
+                                    : ""}
+                                </p>
+                              </div>
                             </div>
-                            <p className="text-[10px] text-muted-foreground">
-                              {item.subcategory ?? ITEM_UNIT_LABELS[item.unit]}
-                              {item.pack_contents ? ` · ${item.pack_contents}` : ""}
-                            </p>
                           </TableCell>
                           <TableCell className="text-xs text-muted-foreground">
                             {item.category_name ?? "—"}
@@ -334,13 +346,22 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                       className="rounded-lg border border-border/70 bg-background/25 p-3.5"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-medium">{item.name}</p>
-                          <p className="truncate text-[10px] text-muted-foreground">
-                            {item.category_name ?? "—"}
-                            {item.subcategory ? ` · ${item.subcategory}` : ""}
-                            {!item.is_sellable ? " · Barang setoran" : ""}
-                          </p>
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <ItemThumb
+                            imagePath={item.image_path}
+                            categoryName={item.category_name}
+                            size="sm"
+                          />
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium">
+                              {item.name}
+                            </p>
+                            <p className="truncate text-[10px] text-muted-foreground">
+                              {item.category_name ?? "—"}
+                              {item.subcategory ? ` · ${item.subcategory}` : ""}
+                              {!item.is_sellable ? " · Barang setoran" : ""}
+                            </p>
+                          </div>
                         </div>
                         <StockBadge status={item.stock_status} />
                       </div>

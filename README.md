@@ -34,7 +34,7 @@ jigokubara-gumi/
 ├── src/middleware.ts                # refresh sesi + proteksi rute (Next 16 masih mendukung)
 ├── public/images/                   # logo & pola seigaiha/asanoha
 ├── supabase/
-│   ├── migrations/                  # 16 migrasi berurutan
+│   ├── migrations/                  # 17 migrasi berurutan
 │   ├── apply_all.sql                # gabungan migrasi untuk SQL Editor
 │   ├── seed.sql                     # seed idempoten (opsional, migrasi sudah seed)
 │   └── bootstrap_oyabun.sql         # jalankan manual untuk Oyabun pertama
@@ -152,6 +152,7 @@ langkah, jalankan file berikut **berurutan**:
 14. `supabase/migrations/20261210001400_deposits.sql`
 15. `supabase/migrations/20261210001500_deposits_rpc.sql`
 16. `supabase/migrations/20261210001600_deposit_withdraw.sql`
+17. `supabase/migrations/20261210001700_item_images.sql`
 
 Migrasi terakhir sudah menjalankan seed. `supabase/seed.sql` idempoten dan boleh
 dijalankan ulang bila perlu.
@@ -320,6 +321,8 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
   - Restock dan koreksi stok lewat dialog; koreksi wajib menyertakan alasan.
   - Riwayat stok menampilkan pelaku, waktu, jumlah bertanda, dan catatan.
 - Stok **dihitung dari riwayat** (`item_stock`), bukan kolom yang bisa diubah.
+- Setiap barang punya **ikon** dari `public/images/item-inventory`. Barang yang
+  belum punya berkas gambar memakai ikon kategori.
 - Katalog awal: 5 kategori (Disnaker, Barang Haram, Prepare, Attachment,
   Alat Rampok/Heist) dengan 54 barang.
 
