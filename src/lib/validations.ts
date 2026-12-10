@@ -112,6 +112,7 @@ export const itemSchema = z.object({
   min_stock: z.coerce.number().int().min(0).max(1_000_000).default(0),
   description: z.string().trim().max(500).optional(),
   requires_deposit: z.boolean().default(false),
+  is_sellable: z.boolean().default(true),
   is_active: z.boolean().default(true),
   sort_order: z.coerce.number().int().min(0).max(9999).default(0),
 });

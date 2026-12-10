@@ -1,56 +1,293 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Clock3, Package, ShoppingBag, ShoppingCart } from "lucide-react";
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  Clock3,
+  HandCoins,
+  History,
+  Package,
+  ShoppingBag,
+} from "lucide-react";
 import { requireActiveMember } from "@/lib/permissions";
+import { listCatalog } from "@/services/inventory";
+import { listMyDeposits } from "@/services/deposits";
 import { listMyOrders } from "@/services/orders";
 import { PageHeader } from "@/components/layout/page-header";
+import { DepositDialog } from "@/components/deposits/deposit-dialog";
+import { OrderDialog } from "@/components/orders/order-dialog";
 import { CancelOrderButton } from "@/components/orders/cancel-order-button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Money } from "@/components/ui/money";
 import { Badge } from "@/components/ui/badge";
+import { Money } from "@/components/ui/money";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDateTime } from "@/lib/utils";
 import {
   CURRENCY_LABELS,
+  DEPOSIT_STATUS_LABELS,
   ITEM_UNIT_LABELS,
   ORDER_STATUS_LABELS,
-  type OrderStatus,
+  type Deposit,
+  type ItemStock,
+  type Order,
 } from "@/types";
 
-export const metadata: Metadata = { title: "Order Saya" };
+export const metadata: Metadata = { title: "Deposit/Withdraw" };
 
-const FILTERS: { value: OrderStatus | "all"; label: string }[] = [
-  { value: "all", label: "Semua" },
-  { value: "menunggu", label: "Menunggu" },
-  { value: "disetujui", label: "Disetujui" },
-  { value: "selesai", label: "Selesai" },
-  { value: "ditolak", label: "Ditolak" },
-  { value: "dibatalkan", label: "Dibatalkan" },
+type Tab = "setor" | "ambil" | "riwayat";
+
+const TABS: { value: Tab; label: string; icon: typeof HandCoins }[] = [
+  { value: "setor", label: "Setor", icon: ArrowDownToLine },
+  { value: "ambil", label: "Ambil", icon: ArrowUpFromLine },
+  { value: "riwayat", label: "Riwayat", icon: History },
 ];
 
 interface OrderPageProps {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ tab?: string }>;
+}
+
+interface HistoryEntry {
+  key: string;
+  kind: "setor" | "ambil";
+  created_at: string;
+  title: string;
+  detail: string;
+  amount: number | null;
+  amountKotor: number;
+  status: string;
+  statusLabel: string;
+  note: string | null;
+  rejection: string | null;
+  orderId?: string;
+  cancellable?: boolean;
+}
+
+function StockLabel({ item }: { item: ItemStock }) {
+  return (
+    <span className="tnum text-xl leading-tight font-semibold text-foreground">
+      {item.available_pcs}{" "}
+      <span className="text-[11px] font-normal text-muted-foreground">Pcs</span>
+    </span>
+  );
+}
+
+function ItemMeta({ item }: { item: ItemStock }) {
+  return (
+    <p className="mt-0.5 truncate text-[10px] tracking-[0.12em] text-muted-foreground uppercase">
+      {item.category_name ?? "Tanpa kategori"}
+      {item.subcategory ? ` · ${item.subcategory}` : ""}
+      {item.pack_size > 1 ? ` · 1 paket = ${item.pack_size} pcs` : ""}
+    </p>
+  );
+}
+
+function SetorCard({ item }: { item: ItemStock }) {
+  const disabled = item.deposit_price === null;
+
+  return (
+    <article className="flex flex-col overflow-hidden rounded-xl border border-border/70 bg-background/30 transition-colors hover:border-gold/35">
+      <div className="border-b border-border/60 px-4 pt-3.5 pb-3">
+        <p className="truncate text-sm font-medium text-foreground">{item.name}</p>
+        <ItemMeta item={item} />
+      </div>
+      <div className="flex flex-1 flex-col gap-3 px-4 py-3.5">
+        <div className="flex items-end justify-between gap-2">
+          <div>
+            <p className="text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
+              Stok brankas
+            </p>
+            <StockLabel item={item} />
+          </div>
+          <div className="text-right">
+            <p className="text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+              Harga setor
+            </p>
+            <p className="mt-0.5 flex items-center justify-end gap-1.5">
+              <Money
+                value={item.deposit_price}
+                className="text-sm font-semibold text-gold"
+                mutedClassName="text-[11px]"
+              />
+              <span className="text-[9px] tracking-wide text-muted-foreground uppercase">
+                / {ITEM_UNIT_LABELS[item.unit]}
+              </span>
+            </p>
+          </div>
+        </div>
+
+        {disabled ? (
+          <p className="rounded-md border border-status-pending/25 bg-status-pending/8 px-2.5 py-1.5 text-[10px] leading-relaxed text-status-pending">
+            Harga setor belum diatur. Hubungi pengelola.
+          </p>
+        ) : null}
+
+        <div className="mt-auto border-t border-border/50 pt-3">
+          <DepositDialog
+            item={{
+              id: item.id,
+              name: item.name,
+              unit: item.unit,
+              deposit_price: item.deposit_price,
+            }}
+            trigger={
+              <Button
+                type="button"
+                size="sm"
+                disabled={disabled}
+                className="h-8 w-full gap-1.5 bg-gold text-[11px] text-[#0B0614] hover:bg-[#c5a133] disabled:bg-muted disabled:text-muted-foreground"
+              >
+                <ArrowDownToLine className="size-3.5" />
+                Setor
+              </Button>
+            }
+          />
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function AmbilCard({ item }: { item: ItemStock }) {
+  const empty = item.available_stock <= 0;
+
+  return (
+    <article className="flex flex-col overflow-hidden rounded-xl border border-border/70 bg-background/30 transition-colors hover:border-gold/35">
+      <div className="border-b border-border/60 px-4 pt-3.5 pb-3">
+        <p className="truncate text-sm font-medium text-foreground">{item.name}</p>
+        <ItemMeta item={item} />
+      </div>
+      <div className="flex flex-1 flex-col gap-3 px-4 py-3.5">
+        <div className="flex items-end justify-between gap-2">
+          <div>
+            <p className="text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
+              Stok brankas
+            </p>
+            <StockLabel item={item} />
+          </div>
+          <div className="text-right">
+            <p className="text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+              Harga jual
+            </p>
+            <p className="mt-0.5 flex items-center justify-end gap-1.5">
+              <Money
+                value={item.sell_price}
+                className="text-sm font-semibold text-gold"
+                mutedClassName="text-[11px]"
+              />
+              {item.sell_price !== null ? (
+                <span className="rounded border border-border/70 px-1.5 py-0.5 text-[9px] tracking-wide text-muted-foreground uppercase">
+                  {CURRENCY_LABELS[item.currency]}
+                </span>
+              ) : null}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-auto border-t border-border/50 pt-3">
+          <OrderDialog
+            item={{
+              id: item.id,
+              name: item.name,
+              unit: item.unit,
+              available_stock: item.available_stock,
+              sell_price: item.sell_price,
+              currency: item.currency,
+            }}
+            trigger={
+              <Button
+                type="button"
+                size="sm"
+                disabled={empty}
+                className="h-8 w-full gap-1.5 bg-gold text-[11px] text-[#0B0614] hover:bg-[#c5a133] disabled:bg-muted disabled:text-muted-foreground"
+              >
+                <ArrowUpFromLine className="size-3.5" />
+                {empty ? "Stok habis" : "Ambil"}
+              </Button>
+            }
+          />
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function buildHistory(deposits: Deposit[], orders: Order[]): HistoryEntry[] {
+  const entries: HistoryEntry[] = [];
+
+  for (const deposit of deposits) {
+    entries.push({
+      key: `setor-${deposit.id}`,
+      kind: "setor",
+      created_at: deposit.created_at,
+      title: `${deposit.quantity}× ${deposit.item_name ?? "Barang"}`,
+      detail: deposit.unit ? ITEM_UNIT_LABELS[deposit.unit] : "",
+      amount: deposit.value,
+      amountKotor: 0,
+      status: deposit.status,
+      statusLabel: DEPOSIT_STATUS_LABELS[deposit.status],
+      note: deposit.note,
+      rejection: deposit.rejection_reason,
+    });
+  }
+
+  for (const order of orders) {
+    const lines = (order.items ?? [])
+      .map((item) => `${item.quantity}× ${item.item_name}`)
+      .join(", ");
+
+    entries.push({
+      key: `ambil-${order.id}`,
+      kind: "ambil",
+      created_at: order.created_at,
+      title: lines || "Permintaan ambil",
+      detail: `#${order.id.slice(0, 8).toUpperCase()}`,
+      amount: order.total_bersih || null,
+      amountKotor: order.total_kotor,
+      status: order.status,
+      statusLabel: ORDER_STATUS_LABELS[order.status],
+      note: order.note,
+      rejection: order.rejection_reason,
+      orderId: order.id,
+      cancellable: order.status === "menunggu",
+    });
+  }
+
+  return entries.sort(
+    (a, b) =>
+      new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+  );
 }
 
 export default async function OrderPage({ searchParams }: OrderPageProps) {
   await requireActiveMember();
   const params = await searchParams;
 
-  const status = FILTERS.some((filter) => filter.value === params.status)
-    ? (params.status as OrderStatus | "all")
-    : "all";
+  const tab: Tab = TABS.some((item) => item.value === params.tab)
+    ? (params.tab as Tab)
+    : "setor";
 
-  const { items, error } = await listMyOrders({ status });
-  const pendingCount = items.filter((order) => order.status === "menunggu").length;
+  const [catalog, deposits, orders] = await Promise.all([
+    listCatalog({ sort: "nama", perPage: 200 }),
+    listMyDeposits({ limit: 50 }),
+    listMyOrders({ limit: 50 }),
+  ]);
+
+  const setorItems = catalog.items.filter((item) => !item.is_sellable);
+  const ambilItems = catalog.items.filter((item) => item.is_sellable);
+  const history = buildHistory(deposits.items, orders.items);
+
+  const pendingCount =
+    deposits.items.filter((deposit) => deposit.status === "menunggu").length +
+    orders.items.filter((order) => order.status === "menunggu").length;
 
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Permintaan Barang"
-        title="Order Saya"
-        description="Ajukan permintaan barang dari brankas dan pantau statusnya. Stok dicadangkan selama order menunggu."
+        eyebrow="Brankas Barang"
+        title="Deposit/Withdraw"
+        description="Setor barang Disnaker dan Barang Haram ke brankas, atau ambil Prepare, Attachment, dan Alat Rampok/Heist."
         actions={
           <div className="flex items-center gap-2">
             {pendingCount > 0 ? (
@@ -65,10 +302,11 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
             <Button
               asChild
               size="sm"
-              className="h-8 gap-1.5 bg-gold text-[#0B0614] hover:bg-[#c5a133]"
+              variant="outline"
+              className="h-8 gap-1.5 text-[11px]"
             >
               <Link href="/brankas">
-                <ShoppingCart className="size-3.5" />
+                <Package className="size-3.5 text-gold" />
                 Lihat Brankas
               </Link>
             </Button>
@@ -77,141 +315,186 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
       />
 
       <div className="flex flex-wrap items-center gap-2 border-b border-border/70 pb-1">
-        {FILTERS.map((filter) => (
+        {TABS.map((item) => (
           <Link
-            key={filter.value}
-            href={
-              filter.value === "all" ? "/order" : `/order?status=${filter.value}`
-            }
+            key={item.value}
+            href={item.value === "setor" ? "/order" : `/order?tab=${item.value}`}
             className={`-mb-px inline-flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm transition-colors ${
-              status === filter.value
+              tab === item.value
                 ? "border-gold text-gold"
                 : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
-            {filter.label}
+            <item.icon className="size-3.5" />
+            {item.label}
+            {item.value === "riwayat" && history.length > 0 ? (
+              <span className="tnum rounded-full border border-border/70 px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                {history.length}
+              </span>
+            ) : null}
           </Link>
         ))}
       </div>
 
-      {error ? (
-        <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs text-destructive">
-          {error}
-        </div>
-      ) : items.length === 0 ? (
+      {tab === "setor" ? (
+        <>
+          <div className="flex items-start gap-3 rounded-lg border border-gold/20 bg-gold/5 px-4 py-3">
+            <ArrowDownToLine className="mt-0.5 size-4 shrink-0 text-gold" />
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Barang Disnaker dan Barang Haram tidak dijual di kantor. Setorkan
+              ke brankas; stok dan pendapatanmu bertambah setelah Waka
+              memverifikasi.
+            </p>
+          </div>
+
+          {catalog.error ? (
+            <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs text-destructive">
+              {catalog.error}
+            </div>
+          ) : setorItems.length === 0 ? (
+            <Card className="surface-panel border-gold/15">
+              <CardContent>
+                <EmptyState
+                  icon={HandCoins}
+                  title="Belum ada barang setoran"
+                  description="Pengelola perlu menandai barang Disnaker atau Barang Haram di Kelola Barang."
+                />
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {setorItems.map((item) => (
+                <SetorCard key={item.id} item={item} />
+              ))}
+            </div>
+          )}
+        </>
+      ) : null}
+
+      {tab === "ambil" ? (
+        <>
+          <div className="flex items-start gap-3 rounded-lg border border-gold/20 bg-gold/5 px-4 py-3">
+            <ArrowUpFromLine className="mt-0.5 size-4 shrink-0 text-gold" />
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Prepare, Attachment, dan Alat Rampok/Heist dijual di kantor. Stok
+              dicadangkan saat permintaan dikirim, lalu Waka menyetujui
+              pengambilan.
+            </p>
+          </div>
+
+          {catalog.error ? (
+            <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs text-destructive">
+              {catalog.error}
+            </div>
+          ) : ambilItems.length === 0 ? (
+            <Card className="surface-panel border-gold/15">
+              <CardContent>
+                <EmptyState
+                  icon={ShoppingBag}
+                  title="Belum ada barang yang dijual"
+                  description="Barang Prepare, Attachment, atau Alat Rampok/Heist akan muncul di sini."
+                />
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {ambilItems.map((item) => (
+                <AmbilCard key={item.id} item={item} />
+              ))}
+            </div>
+          )}
+        </>
+      ) : null}
+
+      {tab === "riwayat" ? (
         <Card className="surface-panel border-gold/15">
           <CardContent>
-            <EmptyState
-              icon={ShoppingBag}
-              title={
-                status === "all"
-                  ? "Belum ada order"
-                  : `Tidak ada order berstatus ${ORDER_STATUS_LABELS[status as OrderStatus].toLowerCase()}`
-              }
-              description="Buka Brankas untuk melihat barang yang tersedia dan ajukan permintaan pertamamu."
-            />
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="space-y-3">
-          {items.map((order) => (
-            <Card key={order.id} className="surface-panel border-gold/12">
-              <CardContent className="space-y-3 p-4 sm:p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <StatusBadge status={order.status} />
-                      <span className="text-[10px] text-muted-foreground">
-                        {formatDateTime(order.created_at)}
-                      </span>
-                    </div>
-                    <p className="mt-1.5 font-mono text-[10px] text-muted-foreground/70">
-                      #{order.id.slice(0, 8).toUpperCase()}
-                    </p>
-                  </div>
+            {deposits.error || orders.error ? (
+              <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs text-destructive">
+                {deposits.error ?? orders.error}
+              </div>
+            ) : history.length === 0 ? (
+              <EmptyState
+                icon={History}
+                title="Belum ada riwayat"
+                description="Setoran dan pengambilan yang kamu kirim akan muncul di sini."
+              />
+            ) : (
+              <ul className="divide-y divide-border/60">
+                {history.map((entry) => (
+                  <li key={entry.key} className="py-3 first:pt-0 last:pb-0">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-start gap-3">
+                        <span
+                          className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md border ${
+                            entry.kind === "setor"
+                              ? "border-gold/25 bg-gold/8 text-gold"
+                              : "border-status-completed/25 bg-status-completed/8 text-status-completed"
+                          }`}
+                        >
+                          {entry.kind === "setor" ? (
+                            <ArrowDownToLine className="size-4" />
+                          ) : (
+                            <ArrowUpFromLine className="size-4" />
+                          )}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-medium text-foreground">
+                            {entry.title}
+                          </p>
+                          <p className="text-[10px] text-muted-foreground">
+                            {entry.kind === "setor" ? "Setor" : "Ambil"}
+                            {entry.detail ? ` · ${entry.detail}` : ""} ·{" "}
+                            {formatDateTime(entry.created_at)}
+                          </p>
+                          {entry.note ? (
+                            <p className="mt-1 text-[11px] text-muted-foreground">
+                              Catatan: {entry.note}
+                            </p>
+                          ) : null}
+                          {entry.rejection ? (
+                            <p className="mt-1 rounded-md border border-status-rejected/25 bg-status-rejected/8 px-2.5 py-1.5 text-[11px] leading-relaxed text-status-rejected">
+                              Alasan: {entry.rejection}
+                            </p>
+                          ) : null}
+                        </div>
+                      </div>
 
-                  <div className="flex items-center gap-3">
-                    <div className="text-right">
-                      <p className="text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
-                        Total
-                      </p>
-                      <div className="flex flex-col items-end">
-                        <Money
-                          value={order.total_bersih || null}
-                          className="text-sm font-semibold text-gold"
-                          mutedClassName="text-[10px]"
-                        />
-                        {order.total_kotor > 0 ? (
-                          <span className="text-[10px] text-rose-300">
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <div className="text-right">
+                          {entry.amount && entry.amount > 0 ? (
                             <Money
-                              value={order.total_kotor}
-                              className="text-[10px] font-medium"
-                            />{" "}
-                            Uang Merah
-                          </span>
+                              value={entry.amount}
+                              className="text-sm font-semibold text-gold"
+                              mutedClassName="text-[10px]"
+                            />
+                          ) : null}
+                          {entry.amountKotor > 0 ? (
+                            <p className="text-[10px] text-rose-300">
+                              <Money
+                                value={entry.amountKotor}
+                                className="text-[10px] font-medium"
+                              />{" "}
+                              Uang Merah
+                            </p>
+                          ) : null}
+                        </div>
+                        <StatusBadge
+                          status={entry.status}
+                          label={entry.statusLabel}
+                        />
+                        {entry.cancellable && entry.orderId ? (
+                          <CancelOrderButton orderId={entry.orderId} />
                         ) : null}
                       </div>
                     </div>
-                    {order.status === "menunggu" ? (
-                      <CancelOrderButton orderId={order.id} />
-                    ) : null}
-                  </div>
-                </div>
-
-                <div className="space-y-1.5 rounded-md border border-border/60 bg-background/25 p-3">
-                  {(order.items ?? []).map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex items-center justify-between gap-3 text-xs"
-                    >
-                      <span className="flex min-w-0 items-center gap-2">
-                        <Package className="size-3.5 shrink-0 text-gold/60" />
-                        <span className="truncate text-foreground">
-                          {item.item_name}
-                        </span>
-                        <span className="tnum shrink-0 text-muted-foreground">
-                          ×{item.quantity} {ITEM_UNIT_LABELS[item.unit]}
-                        </span>
-                      </span>
-                      <span className="shrink-0 text-right">
-                        <Money
-                          value={item.subtotal}
-                          className="text-xs text-foreground"
-                          mutedClassName="text-[10px]"
-                        />
-                        {item.price_snapshot !== null ? (
-                          <span className="ml-1.5 text-[9px] tracking-wide text-muted-foreground uppercase">
-                            {CURRENCY_LABELS[item.currency_snapshot]}
-                          </span>
-                        ) : null}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-
-                {order.note ? (
-                  <p className="text-[11px] text-muted-foreground">
-                    Catatan: {order.note}
-                  </p>
-                ) : null}
-
-                {order.rejection_reason ? (
-                  <p className="rounded-md border border-status-rejected/25 bg-status-rejected/8 px-3 py-2 text-[11px] leading-relaxed text-status-rejected">
-                    Alasan penolakan: {order.rejection_reason}
-                  </p>
-                ) : null}
-
-                {order.status === "disetujui" ? (
-                  <p className="text-[11px] text-muted-foreground">
-                    Sudah disetujui. Ambil barang di dalam game; Waka akan
-                    menandai selesai setelah serah terima.
-                  </p>
-                ) : null}
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
     </div>
   );
 }

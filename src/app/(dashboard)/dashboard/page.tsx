@@ -78,14 +78,14 @@ export default async function DashboardPage() {
   const today = formatDate(new Date(), { dateStyle: "full" });
 
   const quickLinks = [
-    { href: "/order", label: "Ajukan order", icon: ShoppingBag },
+    { href: "/order", label: "Deposit/Withdraw", icon: ShoppingBag },
     { href: "/deposits", label: "Lapor setoran", icon: HandCoins },
   ];
 
   if (current.isOyabun || current.permissions.includes("orders.review")) {
     quickLinks.push({
       href: "/permintaan",
-      label: "Tinjau order",
+      label: "Tinjau ambil",
       icon: BadgeCheck,
     });
   }
@@ -350,7 +350,7 @@ export default async function DashboardPage() {
         <div className="space-y-4">
           <Card className="surface-panel border-gold/15">
             <CardHeader>
-              <CardTitle className="text-sm">Order & Setoran</CardTitle>
+              <CardTitle className="text-sm">Ambil &amp; Setor</CardTitle>
               <p className="text-[10px] text-muted-foreground">
                 Antrean operasional dan kewajibanmu
               </p>
@@ -359,7 +359,7 @@ export default async function DashboardPage() {
               {[
                 {
                   icon: ShoppingBag,
-                  label: "Order menunggu",
+                  label: "Ambil menunggu",
                   value: pendingOrders === null ? "—" : String(pendingOrders),
                   href: canReviewOrders ? "/permintaan" : "/order",
                 },
@@ -407,7 +407,7 @@ export default async function DashboardPage() {
                 );
               })}
               <p className="text-[10px] leading-relaxed text-muted-foreground">
-                Angka diperbarui otomatis dari antrean order, setoran, dan
+                Angka diperbarui otomatis dari antrean ambil, setor, dan
                 penarikan yang masih menunggu.
               </p>
             </CardContent>

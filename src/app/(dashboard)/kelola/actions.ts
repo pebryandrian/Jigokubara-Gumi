@@ -119,6 +119,7 @@ export async function saveItemAction(input: {
   min_stock: number;
   description?: string;
   requires_deposit: boolean;
+  is_sellable: boolean;
   is_active: boolean;
   sort_order: number;
 }): Promise<InventoryActionResult> {
@@ -147,6 +148,7 @@ export async function saveItemAction(input: {
     p_requires_deposit: data.requires_deposit,
     p_is_active: data.is_active,
     p_sort_order: data.sort_order,
+    p_is_sellable: data.is_sellable,
   });
 
   if (error) return { error: mapRpcError(error.message) };

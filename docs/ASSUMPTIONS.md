@@ -291,10 +291,36 @@ paling aman untuk keamanan dan operasional organisasi.
 74. **Tanpa denda otomatis.** Keterlambatan hanya ditandai `terlambat` pada
     progres, sesuai keputusan PRD bahwa tidak ada potongan saldo.
 
-## Fase 6 dan seterusnya (belum dikerjakan)
+## Fase 6 — Deposit/Withdraw (keputusan)
 
-75. Arsip dan pengumuman masih placeholder bertema; keduanya berprioritas P2 di
+75. **Order Saya menjadi Deposit/Withdraw.** Halaman `/order` berganti nama
+    menjadi **Deposit/Withdraw** dengan tiga tab: **Setor**, **Ambil**, dan
+    **Riwayat**. Rute tetap `/order` agar tautan lama tidak mati.
+76. **Hanya Disnaker & Barang Haram yang disetor.** Kedua kategori ditandai
+    `items.is_sellable = false` dan `sell_price` dikosongkan, sehingga tidak
+    muncul sebagai barang jualan dan tidak bisa diambil lewat order.
+77. **Prepare, Attachment, dan Alat Rampok/Heist dapat diambil.** Ketiganya
+    ditandai `is_sellable = true`. Alat Rampok/Heist dapat diambil tetapi belum
+    punya harga jual sampai Waka mengisinya di Kelola Barang.
+78. **Stok brankas ditampilkan per pcs.** Isi paket dibaca dari
+    `pack_contents` ("100 Pcs" = 1 paket berisi 100 pcs). View `item_stock`
+    menambah `pack_size`, `physical_pcs`, `reserved_pcs`, dan `available_pcs`.
+    Untuk barang tanpa keterangan isi, 1 satuan = 1 pcs.
+79. **Setoran tetap dicatat per satuan (paket/pcs).** `deposits.quantity`
+    memakai satuan barang, bukan pcs, sesuai keputusan pengguna: brankas
+    menampilkan pcs, setoran memakai paket.
+80. **Setoran tanpa aturan tetap diterima.** `submit_deposit` kini mengizinkan
+    barang setoran yang belum punya aturan aktif; setoran tetap menambah stok
+    dan pendapatan, tetapi tidak dihitung ke target periode. Barang jualan
+    ditolak saat disetor.
+81. **Nilai stok memakai harga jual atau harga setor.** `stock_value` memakai
+    `coalesce(sell_price, deposit_price)` agar stok Disnaker/Haram tetap punya
+    nilai meskipun tidak dijual.
+
+## Fase 7 dan seterusnya (belum dikerjakan)
+
+82. Arsip dan pengumuman masih placeholder bertema; keduanya berprioritas P2 di
     PRD.
-76. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
+83. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
     sehingga fitur ini ditunda tanpa rencana.
-77. Ekspor CSV dan dashboard statistik lanjutan belum dikerjakan (P2).
+84. Ekspor CSV dan dashboard statistik lanjutan belum dikerjakan (P2).

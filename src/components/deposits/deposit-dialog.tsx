@@ -22,23 +22,26 @@ import { Money } from "@/components/ui/money";
 import { ITEM_UNIT_LABELS, type ItemUnit } from "@/types";
 
 interface DepositDialogProps {
-  rule: {
-    item_id: string;
-    item_name: string;
+  item: {
+    id: string;
+    name: string;
     unit: ItemUnit;
-    target_quantity: number;
     deposit_price: number | null;
-    remaining: number;
   };
+  target?: {
+    target_quantity: number;
+    remaining: number;
+  } | null;
   trigger: ReactNode;
 }
 
-export function DepositDialog({ rule, trigger }: DepositDialogProps) {
+export function DepositDialog({ item, target, trigger }: DepositDialogProps) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const [quantity, setQuantity] = useState(
-    String(Math.max(1, rule.remaining || 1))
+  const initialQuantity = String(
+    target ? Math.max(1, target.remaining || 1) : 1
   );
+  const [open, setOpen] = useState(false);
+  const [quantity, setQuantity] = useState(initialQuantity);
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -46,7 +49,7 @@ export function DepositDialog({ rule, trigger }: DepositDialogProps) {
   const parsed = Number(quantity);
   const valid = Number.isInteger(parsed) && parsed > 0;
   const value =
-    valid && rule.deposit_price !== null ? rule.deposit_price * parsed : null;
+    valid && item.deposit_price !== null ? item.deposit_price * parsed : null;
 
   function handleOpenChange(next: boolean) {
     if (isPending) return;
@@ -54,7 +57,7 @@ export function DepositDialog({ rule, trigger }: DepositDialogProps) {
     if (!next) {
       setError(null);
       setNote("");
-      setQuantity(String(Math.max(1, rule.remaining || 1)));
+      setQuantity(initialQuantity);
     }
   }
 
@@ -68,7 +71,7 @@ export function DepositDialog({ rule, trigger }: DepositDialogProps) {
 
     startTransition(async () => {
       const result = await submitDepositAction({
-        item_id: rule.item_id,
+        item_id: item.id,
         quantity: parsed,
         note: note.trim() || undefined,
       });
@@ -91,12 +94,13 @@ export function DepositDialog({ rule, trigger }: DepositDialogProps) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <HandCoins className="size-4 text-gold" />
-            Lapor setoran
+            Setor ke brankas
           </DialogTitle>
           <DialogDescription>
-            <span className="font-medium text-foreground">{rule.item_name}</span>{" "}
-            — target {rule.target_quantity} {ITEM_UNIT_LABELS[rule.unit]} per
-            periode.
+            <span className="font-medium text-foreground">{item.name}</span>
+            {target
+              ? ` — target ${target.target_quantity} ${ITEM_UNIT_LABELS[item.unit]} per periode.`
+              : ` — dicatat per ${ITEM_UNIT_LABELS[item.unit]}.`}
           </DialogDescription>
         </DialogHeader>
 
@@ -128,9 +132,11 @@ export function DepositDialog({ rule, trigger }: DepositDialogProps) {
 
         <div className="space-y-1.5 rounded-md border border-border/70 bg-background/40 px-3 py-2 text-xs">
           <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Harga setor</span>
+            <span className="text-muted-foreground">
+              Harga setor / {ITEM_UNIT_LABELS[item.unit].toLowerCase()}
+            </span>
             <Money
-              value={rule.deposit_price}
+              value={item.deposit_price}
               className="text-xs font-medium text-foreground"
               mutedClassName="text-[11px]"
             />
@@ -163,7 +169,7 @@ export function DepositDialog({ rule, trigger }: DepositDialogProps) {
           <Button
             type="button"
             onClick={handleSubmit}
-            disabled={isPending || rule.deposit_price === null}
+            disabled={isPending || item.deposit_price === null}
             className="bg-gold text-[#0B0614] hover:bg-[#c5a133]"
           >
             {isPending ? (

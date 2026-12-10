@@ -99,7 +99,7 @@ export function OrderDialog({ item, trigger }: OrderDialogProps) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ShoppingBag className="size-4 text-gold" />
-            Ajukan order
+            Ambil dari brankas
           </DialogTitle>
           <DialogDescription>
             <span className="font-medium text-foreground">{item.name}</span> —
@@ -120,8 +120,8 @@ export function OrderDialog({ item, trigger }: OrderDialogProps) {
             onChange={(event) => setQuantity(event.target.value)}
           />
           <p className="text-[11px] text-muted-foreground">
-            Stok langsung dicadangkan setelah order dikirim, lalu menunggu ACC
-            dari Waka.
+            Stok langsung dicadangkan setelah permintaan dikirim, lalu menunggu
+            ACC dari Waka.
           </p>
         </div>
 
@@ -191,7 +191,7 @@ export function OrderDialog({ item, trigger }: OrderDialogProps) {
             ) : (
               <ShoppingBag className="size-4" />
             )}
-            Kirim order
+            Kirim permintaan ambil
           </Button>
         </DialogFooter>
       </DialogContent>

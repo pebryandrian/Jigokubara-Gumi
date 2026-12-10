@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import {
   AlertTriangle,
+  ArrowDownToLine,
+  ArrowUpFromLine,
   Boxes,
   Package,
   PackageX,
-  ShoppingBag,
   Wallet,
 } from "lucide-react";
 import { requireActiveMember } from "@/lib/permissions";
@@ -18,6 +19,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Pagination } from "@/components/layout/pagination";
 import { StockBadge } from "@/components/inventory/stock-badge";
 import { OrderDialog } from "@/components/orders/order-dialog";
+import { DepositDialog } from "@/components/deposits/deposit-dialog";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { FilterForm } from "@/components/ui/filter-form";
@@ -252,16 +254,27 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
 
                   <div className="flex flex-1 flex-col gap-3 px-4 py-3.5">
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="text-muted-foreground">Harga jual</span>
+                      <span className="text-muted-foreground">
+                        {item.is_sellable ? "Harga jual" : "Harga setor"}
+                      </span>
                       <span className="flex items-center gap-1.5">
                         <Money
-                          value={item.sell_price}
+                          value={
+                            item.is_sellable
+                              ? item.sell_price
+                              : item.deposit_price
+                          }
                           className="text-sm font-semibold text-gold"
                           mutedClassName="text-xs"
                         />
-                        {item.sell_price !== null ? (
+                        {item.is_sellable && item.sell_price !== null ? (
                           <span className="rounded border border-border/70 px-1.5 py-0.5 text-[9px] tracking-wide text-muted-foreground uppercase">
                             {CURRENCY_LABELS[item.currency]}
+                          </span>
+                        ) : null}
+                        {!item.is_sellable ? (
+                          <span className="text-[9px] tracking-wide text-muted-foreground uppercase">
+                            / {ITEM_UNIT_LABELS[item.unit]}
                           </span>
                         ) : null}
                       </span>
@@ -279,17 +292,27 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
                           Stok
                         </p>
                         <p className="tnum text-xl leading-tight font-semibold text-foreground">
-                          {item.available_stock}{" "}
+                          {item.available_pcs}{" "}
                           <span className="text-[11px] font-normal text-muted-foreground">
-                            {ITEM_UNIT_LABELS[item.unit]}
+                            Pcs
                           </span>
                         </p>
+                        {item.pack_size > 1 ? (
+                          <p className="text-[10px] text-muted-foreground">
+                            = {item.available_stock}{" "}
+                            {ITEM_UNIT_LABELS[item.unit].toLowerCase()}
+                          </p>
+                        ) : null}
                       </div>
                       <div className="text-right">
                         <p className="text-[10px] text-muted-foreground">
                           Min. {item.min_stock}
                         </p>
-                        {item.requires_deposit ? (
+                        {!item.is_sellable ? (
+                          <span className="mt-1 inline-block rounded border border-gold/25 bg-gold/8 px-1.5 py-0.5 text-[9px] tracking-wide text-gold uppercase">
+                            Barang setoran
+                          </span>
+                        ) : item.requires_deposit ? (
                           <span className="mt-1 inline-block rounded border border-gold/25 bg-gold/8 px-1.5 py-0.5 text-[9px] tracking-wide text-gold uppercase">
                             Wajib setor
                           </span>
@@ -298,29 +321,53 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
                     </div>
 
                     <div className="border-t border-border/50 pt-3">
-                      <OrderDialog
-                        item={{
-                          id: item.id,
-                          name: item.name,
-                          unit: item.unit,
-                          available_stock: item.available_stock,
-                          sell_price: item.sell_price,
-                          currency: item.currency,
-                        }}
-                        trigger={
-                          <Button
-                            type="button"
-                            size="sm"
-                            disabled={item.available_stock <= 0}
-                            className="h-8 w-full gap-1.5 bg-gold text-[11px] text-[#0B0614] hover:bg-[#c5a133] disabled:bg-muted disabled:text-muted-foreground"
-                          >
-                            <ShoppingBag className="size-3.5" />
-                            {item.available_stock > 0
-                              ? "Ajukan Order"
-                              : "Stok habis"}
-                          </Button>
-                        }
-                      />
+                      {item.is_sellable ? (
+                        <OrderDialog
+                          item={{
+                            id: item.id,
+                            name: item.name,
+                            unit: item.unit,
+                            available_stock: item.available_stock,
+                            sell_price: item.sell_price,
+                            currency: item.currency,
+                          }}
+                          trigger={
+                            <Button
+                              type="button"
+                              size="sm"
+                              disabled={item.available_stock <= 0}
+                              className="h-8 w-full gap-1.5 bg-gold text-[11px] text-[#0B0614] hover:bg-[#c5a133] disabled:bg-muted disabled:text-muted-foreground"
+                            >
+                              <ArrowUpFromLine className="size-3.5" />
+                              {item.available_stock > 0
+                                ? "Ambil dari brankas"
+                                : "Stok habis"}
+                            </Button>
+                          }
+                        />
+                      ) : (
+                        <DepositDialog
+                          item={{
+                            id: item.id,
+                            name: item.name,
+                            unit: item.unit,
+                            deposit_price: item.deposit_price,
+                          }}
+                          trigger={
+                            <Button
+                              type="button"
+                              size="sm"
+                              disabled={item.deposit_price === null}
+                              className="h-8 w-full gap-1.5 bg-gold text-[11px] text-[#0B0614] hover:bg-[#c5a133] disabled:bg-muted disabled:text-muted-foreground"
+                            >
+                              <ArrowDownToLine className="size-3.5" />
+                              {item.deposit_price === null
+                                ? "Harga setor kosong"
+                                : "Setor ke brankas"}
+                            </Button>
+                          }
+                        />
+                      )}
                     </div>
                   </div>
                 </article>

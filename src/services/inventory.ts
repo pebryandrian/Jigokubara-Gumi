@@ -38,11 +38,15 @@ function normalizeItem(row: Record<string, unknown>): ItemStock {
     physical_stock: Number(row.physical_stock ?? 0),
     reserved_stock: Number(row.reserved_stock ?? 0),
     available_stock: Number(row.available_stock ?? 0),
+    pack_size: Math.max(1, Number(row.pack_size ?? 1)),
+    physical_pcs: Number(row.physical_pcs ?? 0),
+    reserved_pcs: Number(row.reserved_pcs ?? 0),
+    available_pcs: Number(row.available_pcs ?? 0),
   };
 }
 
 const ITEM_COLUMNS =
-  "id, category_id, name, subcategory, unit, pack_contents, sell_price, deposit_price, currency, min_stock, image_path, description, requires_deposit, is_active, sort_order, created_at, updated_at, physical_stock, reserved_stock, available_stock, stock_status, stock_value";
+  "id, category_id, name, subcategory, unit, pack_contents, sell_price, deposit_price, currency, min_stock, image_path, description, requires_deposit, is_sellable, is_active, sort_order, created_at, updated_at, physical_stock, reserved_stock, available_stock, pack_size, physical_pcs, reserved_pcs, available_pcs, stock_status, stock_value";
 
 export async function listCategories(options?: {
   includeInactive?: boolean;

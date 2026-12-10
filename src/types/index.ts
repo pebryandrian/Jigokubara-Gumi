@@ -96,8 +96,8 @@ export const STOCK_STATUS_LABELS: Record<StockStatus, string> = {
 
 export const STOCK_MOVEMENT_LABELS: Record<StockMovementType, string> = {
   restock: "Restock",
-  order: "Order",
-  setoran: "Setoran",
+  order: "Ambil",
+  setoran: "Setor",
   koreksi: "Koreksi",
 };
 
@@ -125,6 +125,7 @@ export interface Item {
   image_path: string | null;
   description: string | null;
   requires_deposit: boolean;
+  is_sellable: boolean;
   is_active: boolean;
   sort_order: number;
   created_at: string;
@@ -135,6 +136,11 @@ export interface ItemStock extends Item {
   physical_stock: number;
   reserved_stock: number;
   available_stock: number;
+  /** Jumlah pcs per satuan transaksi (mis. 1 paket = 100 pcs). */
+  pack_size: number;
+  physical_pcs: number;
+  reserved_pcs: number;
+  available_pcs: number;
   stock_status: StockStatus;
   stock_value: number | null;
   category_name?: string | null;

@@ -68,12 +68,14 @@ export default async function DepositsPage() {
   ]);
 
   const ruleItemIds = new Set(rules.items.map((rule) => rule.item_id));
-  const catalogItems = catalog.items.map((item) => ({
-    id: item.id,
-    name: item.name,
-    unit: item.unit,
-    deposit_price: item.deposit_price,
-  }));
+  const catalogItems = catalog.items
+    .filter((item) => !item.is_sellable)
+    .map((item) => ({
+      id: item.id,
+      name: item.name,
+      unit: item.unit,
+      deposit_price: item.deposit_price,
+    }));
   const selectableItems = catalogItems.filter(
     (item) => !ruleItemIds.has(item.id)
   );
@@ -245,12 +247,14 @@ export default async function DepositsPage() {
                         />
                       </span>
                       <DepositDialog
-                        rule={{
-                          item_id: row.item_id,
-                          item_name: row.item_name,
+                        item={{
+                          id: row.item_id,
+                          name: row.item_name,
                           unit: row.unit,
-                          target_quantity: row.target_quantity,
                           deposit_price: row.deposit_price,
+                        }}
+                        target={{
+                          target_quantity: row.target_quantity,
                           remaining,
                         }}
                         trigger={

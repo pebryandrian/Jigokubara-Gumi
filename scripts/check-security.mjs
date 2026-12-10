@@ -382,6 +382,37 @@ const firstItem = await fetch(`${url}/rest/v1/items?select=id,category_id&limit=
   report("Order tidak bisa diubah lewat tabel", !r.ok, `HTTP ${r.status}`);
 }
 
+// 24a. Barang setoran tidak bisa diambil lewat order
+const catalogResponse = await fetch(
+  `${url}/rest/v1/items?select=id,name,is_sellable`,
+  { headers: admin }
+).then((res) => res.json()).catch(() => []);
+const catalogRows = Array.isArray(catalogResponse) ? catalogResponse : [];
+const setoranItem = catalogRows.find((row) => row.name === "Berlian");
+const jualanItem = catalogRows.find((row) => row.name === "EXTENDED PISTOL");
+
+{
+  const r = await request("/rest/v1/rpc/create_order", {
+    token: aniki.access_token,
+    method: "POST",
+    body: {
+      p_items: [{ item_id: setoranItem?.id, quantity: 1 }],
+      p_note: null,
+    },
+  });
+  report("Barang setoran ditolak diambil lewat order", !r.ok, `HTTP ${r.status}`);
+}
+
+// 24b. Barang jualan tidak bisa disetor
+{
+  const r = await request("/rest/v1/rpc/submit_deposit", {
+    token: aniki.access_token,
+    method: "POST",
+    body: { p_item_id: jualanItem?.id, p_quantity: 1, p_note: null },
+  });
+  report("Barang jualan ditolak disetor", !r.ok, `HTTP ${r.status}`);
+}
+
 // ------------------------------------------------------------
 // Fase 4 — Treasury
 // ------------------------------------------------------------

@@ -225,6 +225,29 @@ if (url) {
 
   try {
     const { response, body } = await getJson(
+      "/rest/v1/item_stock?select=name,is_sellable,pack_size,physical_stock,available_pcs,sell_price&limit=100",
+      secret
+    );
+    const rows = Array.isArray(body) ? body : [];
+    const bulu = rows.find((row) => row.name === "Bulu Ayam");
+    const python = rows.find((row) => row.name === "PYTHON");
+    check(
+      "View item_stock memuat mode jual/setor dan stok pcs",
+      response.ok &&
+        bulu?.is_sellable === false &&
+        bulu?.sell_price === null &&
+        Number(bulu?.pack_size) === 100 &&
+        Number(bulu?.available_pcs) ===
+          Number(bulu?.pack_size) * Number(bulu?.physical_stock) &&
+        python?.is_sellable === true,
+      `HTTP ${response.status}, bulu=${JSON.stringify(bulu ?? null)}`
+    );
+  } catch (error) {
+    check("View item_stock memuat mode jual/setor dan stok pcs", false, error.message);
+  }
+
+  try {
+    const { response, body } = await getJson(
       "/rest/v1/treasury_accounts?select=code,name&order=sort_order.asc",
       secret
     );

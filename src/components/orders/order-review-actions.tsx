@@ -59,7 +59,7 @@ export function OrderReviewActions({
         return;
       }
 
-      toast.success(result.message ?? "Order disetujui.");
+      toast.success(result.message ?? "Permintaan ambil disetujui.");
       setMode(null);
       router.refresh();
     });
@@ -85,7 +85,7 @@ export function OrderReviewActions({
         return;
       }
 
-      toast.success(result.message ?? "Order ditolak.");
+      toast.success(result.message ?? "Permintaan ambil ditolak.");
       setMode(null);
       router.refresh();
     });
@@ -102,7 +102,7 @@ export function OrderReviewActions({
         return;
       }
 
-      toast.success(result.message ?? "Order selesai.");
+      toast.success(result.message ?? "Pengambilan selesai.");
       router.refresh();
     });
   }
@@ -116,7 +116,7 @@ export function OrderReviewActions({
             size="sm"
             onClick={() => setMode("approve")}
             disabled={isSelf}
-            title={isSelf ? "Order milik sendiri tidak dapat diproses" : undefined}
+            title={isSelf ? "Permintaan milik sendiri tidak dapat diproses" : undefined}
             className="h-7 gap-1 bg-status-approved/15 text-[11px] text-status-approved hover:bg-status-approved/25"
           >
             <Check className="size-3.5" />
@@ -128,7 +128,7 @@ export function OrderReviewActions({
             size="sm"
             onClick={() => setMode("reject")}
             disabled={isSelf}
-            title={isSelf ? "Order milik sendiri tidak dapat diproses" : undefined}
+            title={isSelf ? "Permintaan milik sendiri tidak dapat diproses" : undefined}
             className="h-7 gap-1 text-[11px] text-status-rejected hover:bg-destructive/10 hover:text-status-rejected"
           >
             <X className="size-3.5" />
@@ -139,7 +139,7 @@ export function OrderReviewActions({
         <Dialog open={mode === "approve"} onOpenChange={(open) => !open && close()}>
           <DialogContent className="surface-panel border-gold/20 sm:max-w-md">
             <DialogHeader>
-              <DialogTitle>Setujui order</DialogTitle>
+              <DialogTitle>Setujui permintaan ambil</DialogTitle>
               <DialogDescription>
                 Order dari{" "}
                 <span className="font-medium text-foreground">{requesterName}</span>{" "}
@@ -169,7 +169,7 @@ export function OrderReviewActions({
                 ) : (
                   <Check className="size-4" />
                 )}
-                Setujui order
+                Setujui permintaan ambil
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -180,7 +180,7 @@ export function OrderReviewActions({
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <ShieldX className="size-4 text-status-rejected" />
-                Tolak order
+                Tolak permintaan ambil
               </DialogTitle>
               <DialogDescription>
                 Stok cadangan akan dilepas kembali. Alasan terlihat oleh pemohon.
@@ -223,7 +223,7 @@ export function OrderReviewActions({
                 ) : (
                   <X className="size-4" />
                 )}
-                Tolak order
+                Tolak permintaan ambil
               </Button>
             </DialogFooter>
           </DialogContent>

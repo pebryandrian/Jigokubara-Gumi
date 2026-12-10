@@ -74,6 +74,7 @@ export function ItemFormDialog({ categories, item, trigger }: ItemFormDialogProp
   const [requiresDeposit, setRequiresDeposit] = useState(
     item?.requires_deposit ?? false
   );
+  const [isSellable, setIsSellable] = useState(item?.is_sellable ?? true);
   const [isActive, setIsActive] = useState(item?.is_active ?? true);
   const [sortOrder, setSortOrder] = useState(String(item?.sort_order ?? 0));
 
@@ -98,6 +99,7 @@ export function ItemFormDialog({ categories, item, trigger }: ItemFormDialogProp
     setMinStock(String(item?.min_stock ?? 0));
     setDescription(item?.description ?? "");
     setRequiresDeposit(item?.requires_deposit ?? false);
+    setIsSellable(item?.is_sellable ?? true);
     setIsActive(item?.is_active ?? true);
     setSortOrder(String(item?.sort_order ?? 0));
   }
@@ -135,6 +137,7 @@ export function ItemFormDialog({ categories, item, trigger }: ItemFormDialogProp
         min_stock: Number(minStock) || 0,
         description: description.trim() || undefined,
         requires_deposit: requiresDeposit,
+        is_sellable: isSellable,
         is_active: isActive,
         sort_order: Number(sortOrder) || 0,
       });
@@ -233,6 +236,10 @@ export function ItemFormDialog({ categories, item, trigger }: ItemFormDialogProp
               placeholder="Contoh: 100 Pcs"
               maxLength={120}
             />
+            <p className="text-[10px] leading-relaxed text-muted-foreground">
+              Tulis &quot;100 Pcs&quot; agar stok brankas dihitung per pcs
+              (1 paket = 100 pcs). Kosongkan bila 1 satuan = 1 pcs.
+            </p>
           </div>
 
           <div className="space-y-2">
@@ -317,6 +324,22 @@ export function ItemFormDialog({ categories, item, trigger }: ItemFormDialogProp
                 className="size-4 accent-gold"
               />
               Barang wajib setor
+            </label>
+            <label className="flex items-start gap-2 text-xs text-foreground">
+              <input
+                type="checkbox"
+                checked={isSellable}
+                onChange={(event) => setIsSellable(event.target.checked)}
+                className="mt-0.5 size-4 accent-gold"
+              />
+              <span>
+                Dapat dijual / diambil dari brankas
+                <span className="block text-[10px] text-muted-foreground">
+                  Matikan untuk barang setoran seperti Disnaker dan Barang
+                  Haram. Barang non-jual tidak bisa diambil lewat
+                  Deposit/Withdraw.
+                </span>
+              </span>
             </label>
             <label className="flex items-center gap-2 text-xs text-foreground">
               <input

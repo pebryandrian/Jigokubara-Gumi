@@ -560,10 +560,11 @@ check(
   )) === null
 );
 check(
-  "harga Bulu Ayam 15.000",
-  Number(
-    await scalar("select sell_price from public.items where name = 'Bulu Ayam'")
-  ) === 15000
+  "Bulu Ayam tidak dijual tetapi punya harga setor 15.000",
+  (await scalar("select sell_price from public.items where name = 'Bulu Ayam'")) === null &&
+    Number(
+      await scalar("select deposit_price from public.items where name = 'Bulu Ayam'")
+    ) === 15000
 );
 check(
   "attachment memakai Uang Merah (kotor)",
@@ -668,6 +669,23 @@ check(
   "status stok menjadi tersedia",
   (await scalar("select stock_status from public.item_stock where id = $1", [buluAyamId])) === "tersedia"
 );
+check(
+  "Bulu Ayam ditandai barang setoran (tidak dijual)",
+  (await scalar("select is_sellable from public.item_stock where id = $1", [buluAyamId])) === false
+);
+check(
+  "harga jual Disnaker dikosongkan",
+  (await scalar("select sell_price from public.items where id = $1", [buluAyamId])) === null
+);
+check(
+  "stok brankas dihitung per pcs",
+  (await scalar("select pack_size from public.item_stock where id = $1", [buluAyamId])) === 100 &&
+    (await scalar("select available_pcs from public.item_stock where id = $1", [buluAyamId])) === 5000
+);
+check(
+  "Prepare tetap dapat dijual",
+  (await scalar("select is_sellable from public.items where name = 'PYTHON'")) === true
+);
 await reset();
 check(
   "restock menulis audit log",
@@ -708,7 +726,7 @@ check(
 
 // Ambang minimum
 await db.query(
-  "select public.save_item($1, (select category_id from public.items where id = $1), 'Bulu Ayam', null, 'paket', '100 Pcs', 15000, null, 'bersih', 10, null, false, true, 1)",
+  "select public.save_item($1, (select category_id from public.items where id = $1), 'Bulu Ayam', null, 'paket', '100 Pcs', 15000, null, 'bersih', 10, null, false, true, 1, false)",
   [buluAyamId]
 );
 await db.query(
@@ -728,7 +746,7 @@ check("Waka dapat membuat kategori", typeof newCategoryId === "string");
 const newItemId = await scalar(
   `select public.save_item(
     null, $1, 'Barang Uji', 'Sub Uji', 'pcs'::public.item_unit, null,
-    12345, null, 'bersih'::public.currency_kind, 5, 'Catatan uji', false, true, 99
+    12345, null, 'bersih'::public.currency_kind, 5, 'Catatan uji', false, true, 99, true
   )`,
   [newCategoryId]
 );
@@ -742,7 +760,7 @@ await expectError(
     db.query(
       `select public.save_item(
         null, $1, 'Barang Uji', null, 'pcs'::public.item_unit, null,
-        null, null, 'bersih'::public.currency_kind, 0, null, false, true, 100
+        null, null, 'bersih'::public.currency_kind, 0, null, false, true, 100, true
       )`,
       [newCategoryId]
     ),
@@ -782,23 +800,23 @@ await expectError(
 // FASE 3 — Order
 // ============================================================
 await setUser(waka);
-const berlianId = await scalar(
-  "select id from public.items where name = 'Berlian'"
+const sellableItemId = await scalar(
+  "select id from public.items where name = 'EXTENDED PISTOL'"
 );
 await db.query(
   "select public.record_stock_movement($1, 'restock', 20, 'Stok uji order', null)",
-  [berlianId]
+  [sellableItemId]
 );
 await reset();
 check(
-  "stok awal Berlian 20",
-  (await scalar("select physical_stock from public.item_stock where id = $1", [berlianId])) === 20
+  "stok awal EXTENDED PISTOL 20",
+  (await scalar("select physical_stock from public.item_stock where id = $1", [sellableItemId])) === 20
 );
 
 await setUser(member);
 const orderId = await scalar(
   "select public.create_order($1::jsonb, 'Tolong siapkan')",
-  [JSON.stringify([{ item_id: berlianId, quantity: 8 }])]
+  [JSON.stringify([{ item_id: sellableItemId, quantity: 8 }])]
 );
 check("anggota dapat membuat order", typeof orderId === "string");
 await reset();
@@ -808,21 +826,21 @@ check(
 );
 check(
   "stok fisik belum berkurang saat order dibuat",
-  (await scalar("select physical_stock from public.item_stock where id = $1", [berlianId])) === 20
+  (await scalar("select physical_stock from public.item_stock where id = $1", [sellableItemId])) === 20
 );
 check(
   "stok tercadang 8",
-  (await scalar("select reserved_stock from public.item_stock where id = $1", [berlianId])) === 8
+  (await scalar("select reserved_stock from public.item_stock where id = $1", [sellableItemId])) === 8
 );
 check(
   "stok tersedia 12",
-  (await scalar("select available_stock from public.item_stock where id = $1", [berlianId])) === 12
+  (await scalar("select available_stock from public.item_stock where id = $1", [sellableItemId])) === 12
 );
 check(
   "harga snapshot tersimpan",
   Number(
     await scalar("select price_snapshot from public.order_items where order_id = $1", [orderId])
-  ) === 3000
+  ) === 80000
 );
 check(
   "order.create menulis audit log",
@@ -832,12 +850,23 @@ check(
   )) === 1
 );
 
+await setUser(member);
+await expectError(
+  "barang setoran tidak bisa diambil lewat order",
+  () =>
+    db.query("select public.create_order($1::jsonb, null)", [
+      JSON.stringify([{ item_id: buluAyamId, quantity: 1 }]),
+    ]),
+  "hanya untuk setoran"
+);
+await reset();
+
 await setUser(aniki);
 await expectError(
   "order melebihi stok tersedia ditolak",
   () =>
     db.query("select public.create_order($1::jsonb, null)", [
-      JSON.stringify([{ item_id: berlianId, quantity: 13 }]),
+      JSON.stringify([{ item_id: sellableItemId, quantity: 13 }]),
     ]),
   "tidak mencukupi"
 );
@@ -853,11 +882,11 @@ await db.query("select public.decide_order($1, true, null)", [orderId]);
 await reset();
 check(
   "ACC order mengurangi stok fisik",
-  (await scalar("select physical_stock from public.item_stock where id = $1", [berlianId])) === 12
+  (await scalar("select physical_stock from public.item_stock where id = $1", [sellableItemId])) === 12
 );
 check(
   "reservasi lepas setelah ACC",
-  (await scalar("select reserved_stock from public.item_stock where id = $1", [berlianId])) === 0
+  (await scalar("select reserved_stock from public.item_stock where id = $1", [sellableItemId])) === 0
 );
 check(
   "order berstatus disetujui",
@@ -875,12 +904,12 @@ check(
 await setUser(member);
 const memberOrderForReason = await scalar(
   "select public.create_order($1::jsonb, null)",
-  [JSON.stringify([{ item_id: berlianId, quantity: 1 }])]
+  [JSON.stringify([{ item_id: sellableItemId, quantity: 1 }])]
 );
 await setUser(waka);
 const wakaOrder = await scalar(
   "select public.create_order($1::jsonb, null)",
-  [JSON.stringify([{ item_id: berlianId, quantity: 1 }])]
+  [JSON.stringify([{ item_id: sellableItemId, quantity: 1 }])]
 );
 await expectError(
   "Waka tidak bisa ACC order sendiri",
@@ -904,7 +933,7 @@ await db.query(
 await reset();
 check(
   "penolakan mengembalikan cadangan",
-  (await scalar("select reserved_stock from public.item_stock where id = $1", [berlianId])) === 0 &&
+  (await scalar("select reserved_stock from public.item_stock where id = $1", [sellableItemId])) === 0 &&
     (await scalar("select status::text from public.orders where id = $1", [wakaOrder])) === "ditolak"
 );
 
@@ -912,20 +941,20 @@ check(
 await setUser(member);
 const cancelOrder = await scalar(
   "select public.create_order($1::jsonb, null)",
-  [JSON.stringify([{ item_id: berlianId, quantity: 2 }])]
+  [JSON.stringify([{ item_id: sellableItemId, quantity: 2 }])]
 );
 await db.query("select public.cancel_order($1)", [cancelOrder]);
 await reset();
 check(
   "pembatalan mengembalikan cadangan",
-  (await scalar("select reserved_stock from public.item_stock where id = $1", [berlianId])) === 0 &&
+  (await scalar("select reserved_stock from public.item_stock where id = $1", [sellableItemId])) === 0 &&
     (await scalar("select status::text from public.orders where id = $1", [cancelOrder])) === "dibatalkan"
 );
 
 await setUser(aniki);
 const anikiOrder = await scalar(
   "select public.create_order($1::jsonb, null)",
-  [JSON.stringify([{ item_id: berlianId, quantity: 1 }])]
+  [JSON.stringify([{ item_id: sellableItemId, quantity: 1 }])]
 );
 await setUser(member);
 await expectError(
@@ -954,7 +983,7 @@ check(
 await setUser(waka);
 const holdOrder = await scalar(
   "select public.create_order($1::jsonb, null)",
-  [JSON.stringify([{ item_id: berlianId, quantity: 5 }])]
+  [JSON.stringify([{ item_id: sellableItemId, quantity: 5 }])]
 );
 check("cadangan 5 aktif", typeof holdOrder === "string");
 await expectError(
@@ -962,7 +991,7 @@ await expectError(
   () =>
     db.query(
       "select public.record_stock_movement($1, 'koreksi', -7, 'Barang rusak', null)",
-      [berlianId]
+      [sellableItemId]
     ),
   "dicadangkan"
 );
@@ -1218,6 +1247,14 @@ check(
   )) === 1
 );
 
+await setUser(aniki);
+await expectError(
+  "barang jualan tidak bisa disetor",
+  () => db.query("select public.submit_deposit($1, 1, null)", [sellableItemId]),
+  "dijual di kantor"
+);
+await reset();
+
 // Anggota mengirim setoran
 const stockBeforeDeposit = await scalar(
   "select physical_stock from public.item_stock where id = $1",
@@ -1362,6 +1399,20 @@ await expectError(
   "belum dibayar"
 );
 await reset();
+
+// Setoran tanpa aturan tetap tercatat dan menambah pendapatan,
+// tetapi tidak masuk target periode.
+await setUser(aniki);
+const freeDepositId = await scalar(
+  "select public.submit_deposit((select id from public.items where name = 'Pupuk'), 3, 'Setoran tanpa aturan')"
+);
+await reset();
+check(
+  "setoran tanpa aturan tetap tercatat",
+  typeof freeDepositId === "string" &&
+    (await scalar("select rule_id from public.deposits where id = $1", [freeDepositId])) === null &&
+    Number(await scalar("select value from public.deposits where id = $1", [freeDepositId])) === 3000
+);
 
 // Integritas setoran
 await expectError(

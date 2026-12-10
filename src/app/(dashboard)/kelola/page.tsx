@@ -233,6 +233,14 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                                   Nonaktif
                                 </Badge>
                               ) : null}
+                              {!item.is_sellable ? (
+                                <Badge
+                                  variant="outline"
+                                  className="border-gold/30 bg-gold/8 text-[9px] text-gold"
+                                >
+                                  Setoran
+                                </Badge>
+                              ) : null}
                             </div>
                             <p className="text-[10px] text-muted-foreground">
                               {item.subcategory ?? ITEM_UNIT_LABELS[item.unit]}
@@ -244,21 +252,28 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                           </TableCell>
                           <TableCell className="text-right">
                             <Money
-                              value={item.sell_price}
+                              value={item.sell_price ?? item.deposit_price}
                               className="text-xs font-medium text-gold"
                               mutedClassName="text-[10px]"
                             />
-                            {item.sell_price !== null ? (
-                              <p className="text-[9px] text-muted-foreground">
-                                {CURRENCY_LABELS[item.currency]}
-                              </p>
-                            ) : null}
+                            <p className="text-[9px] text-muted-foreground">
+                              {item.sell_price !== null
+                                ? CURRENCY_LABELS[item.currency]
+                                : item.deposit_price !== null
+                                  ? "Harga setor"
+                                  : "—"}
+                            </p>
                           </TableCell>
                           <TableCell className="tnum text-right text-xs font-semibold text-foreground">
                             {item.physical_stock}{" "}
                             <span className="text-[10px] font-normal text-muted-foreground">
                               {ITEM_UNIT_LABELS[item.unit]}
                             </span>
+                            {item.pack_size > 1 ? (
+                              <p className="text-[9px] font-normal text-muted-foreground">
+                                = {item.physical_pcs} pcs
+                              </p>
+                            ) : null}
                           </TableCell>
                           <TableCell className="tnum text-right text-xs text-muted-foreground">
                             {item.min_stock}
@@ -324,6 +339,7 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                           <p className="truncate text-[10px] text-muted-foreground">
                             {item.category_name ?? "—"}
                             {item.subcategory ? ` · ${item.subcategory}` : ""}
+                            {!item.is_sellable ? " · Barang setoran" : ""}
                           </p>
                         </div>
                         <StockBadge status={item.stock_status} />
@@ -333,11 +349,14 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                           Stok{" "}
                           <span className="tnum font-medium text-foreground">
                             {item.physical_stock} {ITEM_UNIT_LABELS[item.unit]}
-                          </span>{" "}
+                          </span>
+                          {item.pack_size > 1
+                            ? ` (${item.physical_pcs} pcs)`
+                            : ""}{" "}
                           · min {item.min_stock}
                         </span>
                         <Money
-                          value={item.sell_price}
+                          value={item.sell_price ?? item.deposit_price}
                           className="text-xs font-medium text-gold"
                           mutedClassName="text-[10px]"
                         />

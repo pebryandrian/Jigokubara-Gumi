@@ -4,11 +4,11 @@ Sistem administrasi organisasi roleplay **Jigokubara-Gumi** untuk server
 **FiveM Kotakita**. Aplikasi ini adalah buku catatan resmi yang dapat diaudit;
 seluruh transaksi dan serah terima tetap dilakukan manual di dalam game.
 
-**Status: Fase 5 — Setoran Wajib & Payroll.** Autentikasi, pendaftaran pending,
+**Status: Fase 6 — Deposit/Withdraw.** Autentikasi, pendaftaran pending,
 jabatan & permission, kerangka layout, manajemen anggota, audit log, **katalog
-brankas, stok, riwayat stok**, **order dengan reservasi stok**, **brankas uang
-dua saldo**, serta **setoran wajib dan pendapatan anggota** sudah berfungsi.
-Modul arsip dan pengumuman masih berupa halaman placeholder bertema.
+brankas, stok, riwayat stok**, **deposit/withdraw dengan reservasi stok**,
+**brankas uang dua saldo**, serta **setoran wajib dan pendapatan anggota** sudah
+berfungsi. Modul arsip dan pengumuman masih berupa halaman placeholder bertema.
 
 ---
 
@@ -34,7 +34,7 @@ jigokubara-gumi/
 ├── src/middleware.ts                # refresh sesi + proteksi rute (Next 16 masih mendukung)
 ├── public/images/                   # logo & pola seigaiha/asanoha
 ├── supabase/
-│   ├── migrations/                  # 15 migrasi berurutan
+│   ├── migrations/                  # 16 migrasi berurutan
 │   ├── apply_all.sql                # gabungan migrasi untuk SQL Editor
 │   ├── seed.sql                     # seed idempoten (opsional, migrasi sudah seed)
 │   └── bootstrap_oyabun.sql         # jalankan manual untuk Oyabun pertama
@@ -131,7 +131,7 @@ Buka <http://localhost:3000> → diarahkan ke `/login`.
 
 **Opsi A — sekali jalan (paling mudah).** Buka **SQL Editor → New query**, tempel
 seluruh isi `supabase/apply_all.sql`, lalu klik **Run**. File tersebut adalah
-gabungan berurutan dari kelima migrasi dan sudah termasuk seed.
+gabungan berurutan dari seluruh migrasi dan sudah termasuk seed.
 
 **Opsi B — jalankan migrasi satu per satu.** Jika lebih suka memeriksa tiap
 langkah, jalankan file berikut **berurutan**:
@@ -141,6 +141,17 @@ langkah, jalankan file berikut **berurutan**:
 3. `supabase/migrations/20261210000300_rls.sql`
 4. `supabase/migrations/20261210000400_rpc.sql`
 5. `supabase/migrations/20261210000500_seed.sql`
+6. `supabase/migrations/20261210000600_inventory.sql`
+7. `supabase/migrations/20261210000700_inventory_rpc.sql`
+8. `supabase/migrations/20261210000800_inventory_seed.sql`
+9. `supabase/migrations/20261210000900_orders.sql`
+10. `supabase/migrations/20261210001000_orders_rpc.sql`
+11. `supabase/migrations/20261210001100_categories.sql`
+12. `supabase/migrations/20261210001200_treasury.sql`
+13. `supabase/migrations/20261210001300_treasury_rpc.sql`
+14. `supabase/migrations/20261210001400_deposits.sql`
+15. `supabase/migrations/20261210001500_deposits_rpc.sql`
+16. `supabase/migrations/20261210001600_deposit_withdraw.sql`
 
 Migrasi terakhir sudah menjalankan seed. `supabase/seed.sql` idempoten dan boleh
 dijalankan ulang bila perlu.
@@ -243,8 +254,8 @@ khusus (cukup status aktif).
 | Lihat katalog & stok | Ya | Ya | Ya |
 | Tambah/ubah barang & kategori | Ya | Ya | Tidak |
 | Restock & koreksi stok | Ya | Ya | Tidak |
-| Ajukan order | Ya | Ya | Ya |
-| ACC/tolak/selesaikan order | Ya | Ya (bukan milik sendiri) | Tidak |
+| Setor barang / ambil dari brankas | Ya | Ya | Ya |
+| ACC/tolak/selesaikan permintaan ambil | Ya | Ya (bukan milik sendiri) | Tidak |
 | Lihat treasury & transaksi | Ya | Ya | Ya |
 | Catat pemasukan/pengeluaran/setoran | Ya | Ya | Tidak |
 | Ajukan penarikan | Ya | Ya | Ya |
@@ -304,7 +315,7 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
 - `/kelola`: tiga tab — **Barang**, **Kategori**, dan **Riwayat Stok**.
   - Tambah/ubah barang: nama, kategori, sub-kategori, satuan, isi paket, harga
     jual, harga setor, jenis uang (Uang Putih/Uang Merah), ambang stok, deskripsi,
-    penanda wajib setor, dan status aktif.
+    penanda wajib setor, penanda dapat dijual/diambil, dan status aktif.
   - Tambah/ubah kategori dengan urutan tampil dan status aktif.
   - Restock dan koreksi stok lewat dialog; koreksi wajib menyertakan alasan.
   - Riwayat stok menampilkan pelaku, waktu, jumlah bertanda, dan catatan.
@@ -312,25 +323,34 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
 - Katalog awal: 5 kategori (Disnaker, Barang Haram, Prepare, Attachment,
   Alat Rampok/Heist) dengan 54 barang.
 
-## 7c. Fitur Fase 3 — Order
+## 7c. Fitur Fase 3 & 6 — Deposit/Withdraw
 
-- `/brankas`: tombol **Ajukan Order** pada setiap kartu barang (nonaktif bila
-  stok habis). Dialog menampilkan stok tersedia, harga satuan, perkiraan total,
-  dan catatan opsional.
-- `/order`: riwayat order milik sendiri dengan filter status, rincian barang,
-  total Uang Putih/Merah, alasan penolakan, dan tombol **Batalkan** selama
-  statusnya masih menunggu.
-- `/permintaan`: antrean peninjauan untuk Waka/Oyabun.
+- `/brankas`: stok ditampilkan per **pcs** (isi paket dibaca dari
+  `pack_contents`, mis. "100 Pcs" = 1 paket berisi 100 pcs).
+  - Barang **Disnaker** dan **Barang Haram** menampilkan harga setor dan tombol
+    **Setor**. Barang ini tidak dijual di kantor.
+  - **Prepare**, **Attachment**, dan **Alat Rampok/Heist** menampilkan harga
+    jual dan tombol **Ambil dari brankas** (nonaktif bila stok habis).
+- `/order` — **Deposit/Withdraw**:
+  - Tab **Setor**: semua barang setoran beserta stok pcs dan harga setor per
+    satuan. Setoran tanpa aturan tetap diterima dan menambah pendapatan.
+  - Tab **Ambil**: barang jualan beserta harga dan stok. Dialog menampilkan
+    stok tersedia, harga satuan, perkiraan total, dan catatan opsional.
+  - Tab **Riwayat**: gabungan setoran dan pengambilan, status, nilai, alasan
+    penolakan, serta tombol **Batalkan** untuk pengambilan yang masih menunggu.
+- `/permintaan`: antrean peninjauan pengambilan untuk Waka/Oyabun.
   - Tab **Menunggu**, **Disetujui**, **Selesai**, dan **Semua**, plus paginasi.
   - **ACC** mengurangi stok fisik dan menulis pergerakan stok.
   - **Tolak** mewajibkan alasan dan melepas stok cadangan.
   - **Selesai** menandai barang sudah diserahkan di dalam game.
-  - Order milik sendiri ditandai dan tombolnya dinonaktifkan.
-- Reservasi: stok tercadang selama order berstatus menunggu, sehingga
+  - Permintaan milik sendiri ditandai dan tombolnya dinonaktifkan.
+- Reservasi: stok tercadang selama permintaan berstatus menunggu, sehingga
   `available_stock = physical_stock − reserved_stock`.
-- Harga disimpan sebagai snapshot saat order dibuat; perubahan harga katalog
-  tidak mengubah order lama.
-- Rate limit 10 order per menit per pengguna (in-memory per instance).
+- Harga disimpan sebagai snapshot saat permintaan dibuat; perubahan harga
+  katalog tidak mengubah riwayat lama.
+- Barang setoran ditolak saat diambil lewat `create_order`; barang jualan
+  ditolak saat disetor lewat `submit_deposit`. Aturan ini ditegakkan di RPC.
+- Rate limit 10 permintaan per menit per pengguna (in-memory per instance).
 
 ## 7d. Fitur Fase 4 — Treasury
 

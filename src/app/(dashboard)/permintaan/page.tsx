@@ -29,7 +29,7 @@ import {
   type OrderStatus,
 } from "@/types";
 
-export const metadata: Metadata = { title: "Permintaan Order" };
+export const metadata: Metadata = { title: "Permintaan Ambil" };
 
 const TABS: { value: OrderStatus | "all"; label: string; icon: typeof Clock3 }[] = [
   { value: "menunggu", label: "Menunggu", icon: Clock3 },
@@ -69,9 +69,9 @@ export default async function PermintaanPage({
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Peninjauan Order"
-        title="Permintaan Order"
-        description="ACC order untuk mengurangi stok, atau tolak dengan alasan. Kamu tidak dapat memproses order milikmu sendiri."
+        eyebrow="Peninjauan Ambil"
+        title="Permintaan Ambil"
+        description="ACC permintaan ambil untuk mengurangi stok, atau tolak dengan alasan. Kamu tidak dapat memproses permintaan milikmu sendiri."
         actions={
           <div className="flex items-center gap-2">
             <Badge
@@ -95,7 +95,7 @@ export default async function PermintaanPage({
       <div className="flex items-start gap-3 rounded-lg border border-gold/20 bg-gold/5 px-4 py-3">
         <ShieldAlert className="mt-0.5 size-4 shrink-0 text-gold" />
         <p className="text-xs leading-relaxed text-muted-foreground">
-          Order milikmu sendiri ditandai dan tombol ACC/Tolak dinonaktifkan.
+          Permintaan milikmu sendiri ditandai dan tombol ACC/Tolak dinonaktifkan.
           Aturan ini juga ditegakkan di RPC database, jadi tidak bisa dilewati.
         </p>
       </div>
@@ -133,10 +133,10 @@ export default async function PermintaanPage({
               icon={ClipboardList}
               title={
                 tab === "menunggu"
-                  ? "Tidak ada order menunggu"
-                  : "Tidak ada order pada filter ini"
+                  ? "Tidak ada permintaan ambil menunggu"
+                  : "Tidak ada permintaan pada filter ini"
               }
-              description="Order baru dari anggota akan muncul di sini untuk ditinjau."
+              description="Permintaan ambil baru dari anggota akan muncul di sini untuk ditinjau."
             />
           </CardContent>
         </Card>
@@ -167,7 +167,7 @@ export default async function PermintaanPage({
                               variant="outline"
                               className="border-gold/30 bg-gold/8 text-[9px] text-gold"
                             >
-                              Order kamu
+                              Milikmu
                             </Badge>
                           ) : null}
                           <StatusBadge status={order.status} />
@@ -265,13 +265,13 @@ export default async function PermintaanPage({
               <span className="tnum font-medium text-foreground">
                 {result.total}
               </span>{" "}
-              order
+              permintaan
             </p>
             <Pagination
               page={result.page}
               totalPages={result.totalPages}
               makeHref={(target) => buildUrl({ tab, page: target })}
-              label="order"
+              label="permintaan"
             />
           </div>
         </div>

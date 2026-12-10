@@ -37,6 +37,9 @@ function mapRpcError(message: string) {
   if (normalized.includes("wajib setor")) {
     return "Barang ini tidak termasuk daftar wajib setor.";
   }
+  if (normalized.includes("dijual di kantor")) {
+    return "Barang ini dijual di kantor dan tidak dapat disetor.";
+  }
   if (normalized.includes("alasan")) {
     return "Alasan penolakan wajib diisi minimal 5 karakter.";
   }

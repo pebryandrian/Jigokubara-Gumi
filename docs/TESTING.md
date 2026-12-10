@@ -115,6 +115,16 @@ keamanan. Cakupannya:
 - Anggota hanya melihat setoran dan baris pendapatannya sendiri.
 - Waka melihat rekap pendapatan seluruh anggota.
 
+### Fase 6 — Deposit/Withdraw
+
+- Disnaker & Barang Haram: `is_sellable = false`, `sell_price` kosong.
+- Prepare, Attachment, Alat Rampok/Heist: `is_sellable = true`.
+- Stok brankas dihitung per pcs (`pack_size` × stok satuan).
+- Barang setoran ditolak saat diambil lewat `create_order`.
+- Barang jualan ditolak saat disetor lewat `submit_deposit`.
+- Setoran tanpa aturan tetap tercatat dengan `rule_id = null`.
+- Halaman `/order` menampilkan tab Setor, Ambil, dan Riwayat.
+
 > Catatan: PGlite memvalidasi perilaku PostgreSQL, bukan Auth/PostgREST Supabase
 > sungguhan. Karena itu ada dua skrip tambahan yang berjalan terhadap proyek
 > Supabase nyata (bagian 2 dan 3 di bawah).
@@ -199,18 +209,21 @@ Dijalankan dengan Chromium headless pada `localhost:3000`.
 | Mobile 390px: tab, filter, dan kartu `/kelola` + `/brankas` | Lulus |
 | Console error di `/brankas` dan `/kelola` | Tidak ada |
 
-### 3.2 Order (Fase 3)
+### 3.2 Deposit/Withdraw (Fase 3 & 6)
 
 | Skenario | Hasil |
 |---|---|
-| Anggota mengajukan order dari `/brankas` | Lulus, stok tersedia berkurang (tercadang) |
-| `/order`: order muncul dengan status Menunggu | Lulus |
-| Anggota membatalkan order miliknya | Lulus, cadangan dilepas |
-| Waka membuka `/permintaan` | Lulus, order pending tampil |
-| Waka ACC order anggota | Lulus, stok fisik berkurang |
-| Waka menolak order dengan alasan | Lulus, alasan tampil di `/order` |
-| Waka menandai order disetujui sebagai selesai | Lulus |
-| Order milik Waka sendiri: tombol ACC/Tolak nonaktif | Lulus |
+| Anggota membuka `/order` tab Setor | Lulus, barang Disnaker/Haram tampil dengan stok pcs |
+| Anggota menyetor barang dari `/order` atau `/brankas` | Lulus, setoran menunggu verifikasi |
+| Anggota membuka `/order` tab Ambil | Lulus, barang Prepare/Attachment/Alat Rampok tampil |
+| Anggota mengajukan ambil dari `/brankas` | Lulus, stok tersedia berkurang (tercadang) |
+| `/order` tab Riwayat: setoran dan pengambilan tampil | Lulus |
+| Anggota membatalkan permintaan ambil miliknya | Lulus, cadangan dilepas |
+| Waka membuka `/permintaan` | Lulus, permintaan ambil tampil |
+| Waka ACC permintaan ambil anggota | Lulus, stok fisik berkurang |
+| Waka menolak permintaan ambil dengan alasan | Lulus, alasan tampil di `/order` |
+| Waka menandai permintaan disetujui sebagai selesai | Lulus |
+| Permintaan milik Waka sendiri: tombol ACC/Tolak nonaktif | Lulus |
 | Aniki buka `/permintaan` | Ditolak ke `/no-access` |
 | Console error di `/order` dan `/permintaan` | Tidak ada |
 
