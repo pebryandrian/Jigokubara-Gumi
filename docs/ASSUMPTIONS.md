@@ -188,9 +188,10 @@ paling aman untuk keamanan dan operasional organisasi.
 44. **Harga kosong berarti "Belum ditentukan".** 26 barang Haram dan Rolex belum
     punya harga patokan; disimpan sebagai `NULL`, bukan 0, agar tidak terbaca
     sebagai gratis.
-45. **Katalog awal 54 item** (23 Disnaker, 30 Haram, 1 Jewelry) di-seed di
-    migrasi `0008` dan idempoten. Stok awal 0 karena PRD tidak menyebut jumlah
-    stok; Waka mencatat restock pertama.
+45. **Katalog awal 54 item** di-seed di migrasi `0008`. Sejak migrasi `0011`,
+    kategori brankas menjadi lima: **Disnaker (23)**, **Barang Haram (12)**,
+    **Prepare (11)**, **Attachment (4)**, dan **Alat Rampok/Heist (4)**. Stok
+    awal 0 karena PRD tidak menyebut jumlah stok; Waka mencatat restock pertama.
 46. **Penulisan katalog hanya lewat RPC.** Tabel `categories`, `items`, dan
     `stock_movements` hanya memberi grant `SELECT` ke `authenticated`. Tidak ada
     policy INSERT/UPDATE/DELETE, sehingga audit log tidak bisa dilewati.
@@ -198,14 +199,57 @@ paling aman untuk keamanan dan operasional organisasi.
     per halaman; halaman kelola memuat hingga 200 untuk kenyamanan operasional.
     Bila katalog tumbuh jauh lebih besar, perlu paginasi server-side.
 
-## Fase 3 dan seterusnya (belum dikerjakan)
+## Fase 3 — Order (keputusan)
 
-48. Saldo Uang Putih/Merah, transaksi, penarikan, order, setoran, payroll, arsip,
-    dan pengumuman masih placeholder bertema. Widget dashboard menampilkan
+48. **Satu order bisa memuat beberapa barang**, tetapi UI saat ini membuat order
+    per barang dari kartu katalog ("langsung membuat permintaan order", sesuai
+    PRD 5.1). Tabel `order_items` sudah mendukung banyak baris sehingga keranjang
+    bisa ditambahkan tanpa migrasi baru.
+49. **Reservasi dihitung, bukan disimpan.** `reserved_stock` berasal dari jumlah
+    `order_items` pada order `menunggu`. Tidak ada kolom cadangan yang bisa
+    melenceng dari data order.
+50. **Stok fisik hanya berubah saat ACC.** Membuat order tidak menulis
+    `stock_movements`; ACC menulis pergerakan `order` bertanda negatif dengan
+    `reference_id = order_id`.
+51. **Total dipisah per jenis uang.** Satu order dapat memuat barang Uang Putih
+    dan Uang Merah sekaligus, sehingga disimpan sebagai `total_bersih` dan
+    `total_kotor`, bukan satu kolom.
+52. **Harga `NULL` tidak dihitung.** Barang tanpa harga patokan membuat subtotal
+    kosong dan total tidak bertambah; Waka mengonfirmasi harga saat serah terima
+    di game.
+53. **Guard stok diperketat.** Selain menolak stok negatif,
+    `guard_stock_not_negative` kini menolak koreksi yang membuat stok fisik turun
+    di bawah jumlah yang sedang dicadangkan.
+54. **Rate limit order** 10 permintaan per menit per pengguna, in-memory per
+    instance (sama seperti rate limit autentikasi).
+
+## Selisih dengan PRD v1.0 (dokumen PDF)
+
+55. **Jabatan.** PRD v1.0 menetapkan jabatan aplikasi hanya **Oyabun** dan
+    **Aniki**, dengan Waka dipetakan ke Aniki. Atas keputusan pengguna, jabatan
+    **Waka tetap dipertahankan** sebagai pengelola operasional. Ini penyimpangan
+    yang disengaja terhadap PRD.
+56. **Kategori inventaris.** PRD v1.0 menyebut dua kategori utama (Disnaker dan
+    Barang Haram). Atas keputusan pengguna, kategori menjadi **lima**: Disnaker,
+    Barang Haram, Prepare, Attachment, dan Alat Rampok/Heist.
+    - Prepare memuat perlengkapan senjata: senjata, amunisi, dan vest/armor.
+    - Attachment memuat empat attachment senjata.
+    - Alat Rampok/Heist memuat Thermite, USB Virus, Alat Peretas, dan Lockpick.
+    - Kategori "Hasil Jewelry" dihapus; Rolex dipindah ke Barang Haram.
+57. **Rute.** PRD v1.0 memakai `/inventory`, `/orders`, `/orders/requests`.
+    Aplikasi memakai `/brankas`, `/order`, `/permintaan` (keputusan sebelumnya).
+    Rute lama dialihkan otomatis, jadi tidak ada tautan mati.
+58. **Katalog.** PRD v1.0 hanya memuat 25 barang Haram dan menyatakan USB Virus,
+    attachment, serta Rolex belum masuk katalog aktif. Karena kategori
+    Attachment dan Alat Rampok/Heist diminta, item tersebut tetap dipertahankan
+    (total 54 barang).
+
+## Fase 4 dan seterusnya (belum dikerjakan)
+
+59. Saldo Uang Putih/Merah, transaksi, penarikan, setoran, payroll, arsip, dan
+    pengumuman masih placeholder bertema. Widget dashboard menampilkan
     "Belum ditentukan"/empty state, bukan data palsu.
-49. Semua operasi multi-data (order, verifikasi setoran, payroll, approval
-    penarikan) wajib memakai RPC atomik dengan `SELECT ... FOR UPDATE` pada fase
-    berikutnya, sesuai aturan bisnis kritis di PRD.
-50. `reserved_stock` pada `item_stock` masih 0 sampai modul order Fase 3 selesai.
-51. Notifikasi Discord belum ada. PRD v2 menyatakan webhook tidak diperlukan,
+60. Semua operasi multi-data (verifikasi setoran, payroll, approval penarikan)
+    wajib memakai RPC atomik dengan `SELECT ... FOR UPDATE`, mengikuti pola order.
+61. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
     sehingga fitur ini ditunda tanpa rencana.

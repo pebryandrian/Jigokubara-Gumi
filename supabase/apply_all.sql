@@ -1697,3 +1697,829 @@ where not exists (
 
 notify pgrst, 'reload schema';
 -- <<<<<<<<<< 20261210000800_inventory_seed.sql <<<<<<<<<<
+
+-- >>>>>>>>>> 20261210000900_orders.sql >>>>>>>>>>
+-- ============================================================
+-- Jigokubara-Gumi — Fase 3 (Order)
+-- 0009: Order, item order, reservasi stok, dan RLS
+-- ============================================================
+
+do $$
+begin
+  create type public.order_status as enum (
+    'menunggu', 'disetujui', 'ditolak', 'selesai', 'dibatalkan'
+  );
+exception
+  when duplicate_object then null;
+end
+$$;
+
+-- ------------------------------------------------------------
+-- Order
+-- total dipisah per jenis uang karena satu order bisa memuat
+-- barang Uang Putih dan Uang Merah sekaligus.
+-- ------------------------------------------------------------
+create table if not exists public.orders (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles (id) on delete restrict,
+  status public.order_status not null default 'menunggu',
+  total_bersih numeric(14, 2) not null default 0 check (total_bersih >= 0),
+  total_kotor numeric(14, 2) not null default 0 check (total_kotor >= 0),
+  note text,
+  rejection_reason text,
+  processed_by uuid references public.profiles (id) on delete set null,
+  decided_at timestamptz,
+  completed_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists orders_user_idx
+  on public.orders (user_id, created_at desc);
+
+create index if not exists orders_status_idx
+  on public.orders (status, created_at desc);
+
+drop trigger if exists orders_set_updated_at on public.orders;
+create trigger orders_set_updated_at
+before update on public.orders
+for each row execute function public.set_updated_at();
+
+-- ------------------------------------------------------------
+-- Item order (snapshot nama, satuan, dan harga saat order dibuat)
+-- ------------------------------------------------------------
+create table if not exists public.order_items (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references public.orders (id) on delete cascade,
+  item_id uuid not null references public.items (id) on delete restrict,
+  item_name text not null,
+  unit public.item_unit not null,
+  quantity integer not null check (quantity > 0),
+  price_snapshot numeric(14, 2),
+  currency_snapshot public.currency_kind not null,
+  subtotal numeric(14, 2),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists order_items_order_idx
+  on public.order_items (order_id);
+
+create index if not exists order_items_item_idx
+  on public.order_items (item_id);
+
+-- ------------------------------------------------------------
+-- Reservasi stok: jumlah pada order berstatus menunggu
+-- ------------------------------------------------------------
+create or replace function public.reserved_stock_of(p_item_id uuid)
+returns integer
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select coalesce(sum(oi.quantity), 0)::integer
+  from public.order_items oi
+  join public.orders o on o.id = oi.order_id
+  where oi.item_id = p_item_id
+    and o.status = 'menunggu';
+$$;
+
+revoke all on function public.reserved_stock_of(uuid) from public, anon;
+grant execute on function public.reserved_stock_of(uuid) to authenticated;
+
+-- ------------------------------------------------------------
+-- View stok: physical - reserved, dihitung ulang dari riwayat
+-- ------------------------------------------------------------
+drop view if exists public.item_stock;
+create view public.item_stock
+with (security_invoker = true) as
+select
+  i.id,
+  i.category_id,
+  i.name,
+  i.subcategory,
+  i.unit,
+  i.pack_contents,
+  i.sell_price,
+  i.deposit_price,
+  i.currency,
+  i.min_stock,
+  i.image_path,
+  i.description,
+  i.requires_deposit,
+  i.is_active,
+  i.sort_order,
+  i.created_at,
+  i.updated_at,
+  coalesce(m.total, 0)::integer as physical_stock,
+  coalesce(r.total, 0)::integer as reserved_stock,
+  (coalesce(m.total, 0) - coalesce(r.total, 0))::integer as available_stock,
+  case
+    when coalesce(m.total, 0) - coalesce(r.total, 0) <= 0 then 'habis'
+    when i.min_stock > 0
+      and coalesce(m.total, 0) - coalesce(r.total, 0) <= i.min_stock then 'menipis'
+    else 'tersedia'
+  end as stock_status,
+  case
+    when i.sell_price is null then null
+    else round(coalesce(m.total, 0) * i.sell_price, 2)
+  end as stock_value
+from public.items i
+left join (
+  select item_id, sum(quantity) as total
+  from public.stock_movements
+  group by item_id
+) m on m.item_id = i.id
+left join (
+  select oi.item_id, sum(oi.quantity) as total
+  from public.order_items oi
+  join public.orders o on o.id = oi.order_id
+  where o.status = 'menunggu'
+  group by oi.item_id
+) r on r.item_id = i.id;
+
+revoke all on public.item_stock from public, anon;
+grant select on public.item_stock to authenticated, service_role;
+
+-- ------------------------------------------------------------
+-- Guard stok: fisik tidak boleh negatif DAN tidak boleh
+-- lebih kecil dari jumlah yang sedang dicadangkan.
+-- ------------------------------------------------------------
+create or replace function public.guard_stock_not_negative()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_current integer;
+  v_reserved integer;
+  v_next integer;
+begin
+  perform 1
+  from public.items
+  where id = new.item_id
+  for update;
+
+  select coalesce(sum(m.quantity), 0)::integer
+  into v_current
+  from public.stock_movements m
+  where m.item_id = new.item_id;
+
+  v_next := v_current + new.quantity;
+
+  if v_next < 0 then
+    raise exception 'Stok tidak mencukupi: tersedia %, diminta %.',
+      v_current, abs(new.quantity)
+      using errcode = '23514';
+  end if;
+
+  v_reserved := public.reserved_stock_of(new.item_id);
+
+  if v_next < v_reserved then
+    raise exception 'Stok fisik (%) tidak boleh lebih kecil dari stok yang dicadangkan (%).',
+      v_next, v_reserved
+      using errcode = '23514';
+  end if;
+
+  return new;
+end;
+$$;
+
+-- ------------------------------------------------------------
+-- RLS
+-- ------------------------------------------------------------
+alter table public.orders enable row level security;
+alter table public.order_items enable row level security;
+
+revoke all on public.orders from anon;
+revoke all on public.order_items from anon;
+
+grant select on public.orders to authenticated;
+grant select on public.order_items to authenticated;
+
+grant all privileges on public.orders to service_role;
+grant all privileges on public.order_items to service_role;
+
+drop policy if exists "orders_select_own" on public.orders;
+create policy "orders_select_own"
+on public.orders for select
+to authenticated
+using (user_id = (select auth.uid()));
+
+drop policy if exists "orders_select_review" on public.orders;
+create policy "orders_select_review"
+on public.orders for select
+to authenticated
+using (public.has_permission('orders.review'));
+
+drop policy if exists "order_items_select" on public.order_items;
+create policy "order_items_select"
+on public.order_items for select
+to authenticated
+using (
+  exists (
+    select 1
+    from public.orders o
+    where o.id = order_items.order_id
+      and (
+        o.user_id = (select auth.uid())
+        or public.has_permission('orders.review')
+      )
+  )
+);
+
+-- Tanpa policy INSERT/UPDATE/DELETE: semua penulisan lewat RPC 0010.
+
+notify pgrst, 'reload schema';
+-- <<<<<<<<<< 20261210000900_orders.sql <<<<<<<<<<
+
+-- >>>>>>>>>> 20261210001000_orders_rpc.sql >>>>>>>>>>
+-- ============================================================
+-- Jigokubara-Gumi — Fase 3 (Order)
+-- 0010: RPC atomik order
+-- Semua aksi menulis activity_logs dalam transaksi yang sama.
+-- ============================================================
+
+-- ------------------------------------------------------------
+-- create_order
+-- p_items: [{ "item_id": uuid, "quantity": int }, ...]
+-- Stok yang diminta langsung tercadang lewat status 'menunggu'.
+-- ------------------------------------------------------------
+create or replace function public.create_order(
+  p_items jsonb,
+  p_note text default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_order_id uuid;
+  v_row record;
+  v_item record;
+  v_physical integer;
+  v_reserved integer;
+  v_available integer;
+  v_total_bersih numeric(14, 2) := 0;
+  v_total_kotor numeric(14, 2) := 0;
+  v_lines jsonb := '[]'::jsonb;
+  v_subtotal numeric(14, 2);
+  v_note text := nullif(btrim(coalesce(p_note, '')), '');
+begin
+  if v_actor is null or not public.is_active_member() then
+    raise exception 'Hanya anggota aktif yang dapat membuat order.'
+      using errcode = '42501';
+  end if;
+
+  if p_items is null
+     or jsonb_typeof(p_items) <> 'array'
+     or jsonb_array_length(p_items) = 0 then
+    raise exception 'Order harus berisi minimal satu barang.'
+      using errcode = '22023';
+  end if;
+
+  if jsonb_array_length(p_items) > 20 then
+    raise exception 'Satu order maksimal memuat 20 jenis barang.'
+      using errcode = '22023';
+  end if;
+
+  for v_row in
+    select
+      (entry ->> 'item_id')::uuid as item_id,
+      sum((entry ->> 'quantity')::integer)::integer as quantity
+    from jsonb_array_elements(p_items) as entry
+    group by 1
+    order by 1
+  loop
+    if v_row.item_id is null then
+      raise exception 'Barang pada order tidak valid.'
+        using errcode = '22023';
+    end if;
+
+    if v_row.quantity is null or v_row.quantity <= 0 then
+      raise exception 'Jumlah barang harus lebih dari nol.'
+        using errcode = '22023';
+    end if;
+
+    if v_row.quantity > 9999 then
+      raise exception 'Jumlah barang melebihi batas wajar.'
+        using errcode = '22023';
+    end if;
+
+    -- Kunci baris barang: mencegah dua order serentak mengambil stok yang sama.
+    select i.id, i.name, i.unit, i.sell_price, i.currency, i.is_active
+    into v_item
+    from public.items i
+    where i.id = v_row.item_id
+    for update;
+
+    if not found then
+      raise exception 'Barang tidak ditemukan.'
+        using errcode = 'P0002';
+    end if;
+
+    if not v_item.is_active then
+      raise exception 'Barang "%" sudah tidak dijual.', v_item.name
+        using errcode = '22023';
+    end if;
+
+    select coalesce(sum(m.quantity), 0)::integer
+    into v_physical
+    from public.stock_movements m
+    where m.item_id = v_row.item_id;
+
+    v_reserved := public.reserved_stock_of(v_row.item_id);
+    v_available := v_physical - v_reserved;
+
+    if v_available < v_row.quantity then
+      raise exception 'Stok "%" tidak mencukupi: tersedia %, diminta %.',
+        v_item.name, greatest(v_available, 0), v_row.quantity
+        using errcode = '23514';
+    end if;
+
+    v_subtotal := case
+      when v_item.sell_price is null then null
+      else round(v_item.sell_price * v_row.quantity, 2)
+    end;
+
+    if v_subtotal is not null then
+      if v_item.currency = 'kotor' then
+        v_total_kotor := v_total_kotor + v_subtotal;
+      else
+        v_total_bersih := v_total_bersih + v_subtotal;
+      end if;
+    end if;
+
+    v_lines := v_lines || jsonb_build_object(
+      'item_id', v_row.item_id,
+      'item_name', v_item.name,
+      'unit', v_item.unit::text,
+      'quantity', v_row.quantity,
+      'price', v_item.sell_price,
+      'currency', v_item.currency::text,
+      'subtotal', v_subtotal
+    );
+  end loop;
+
+  insert into public.orders (
+    user_id, status, total_bersih, total_kotor, note
+  )
+  values (v_actor, 'menunggu', v_total_bersih, v_total_kotor, v_note)
+  returning id into v_order_id;
+
+  insert into public.order_items (
+    order_id, item_id, item_name, unit, quantity,
+    price_snapshot, currency_snapshot, subtotal
+  )
+  select
+    v_order_id,
+    (line ->> 'item_id')::uuid,
+    line ->> 'item_name',
+    (line ->> 'unit')::public.item_unit,
+    (line ->> 'quantity')::integer,
+    (line ->> 'price')::numeric,
+    (line ->> 'currency')::public.currency_kind,
+    (line ->> 'subtotal')::numeric
+  from jsonb_array_elements(v_lines) as line;
+
+  insert into public.activity_logs (actor_id, action, entity, entity_id, before, after)
+  values (
+    v_actor,
+    'order.create',
+    'orders',
+    v_order_id,
+    null,
+    jsonb_build_object(
+      'status', 'menunggu',
+      'total_bersih', v_total_bersih,
+      'total_kotor', v_total_kotor,
+      'items', v_lines
+    )
+  );
+
+  return v_order_id;
+end;
+$$;
+
+revoke all on function public.create_order(jsonb, text) from public, anon;
+grant execute on function public.create_order(jsonb, text) to authenticated;
+
+-- ------------------------------------------------------------
+-- decide_order — ACC atau tolak
+-- ------------------------------------------------------------
+create or replace function public.decide_order(
+  p_order_id uuid,
+  p_approve boolean,
+  p_reason text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_order public.orders;
+  v_before jsonb;
+  v_after jsonb;
+  v_item record;
+  v_reason text := btrim(coalesce(p_reason, ''));
+begin
+  if v_actor is null or not public.has_permission('orders.review') then
+    raise exception 'Hanya peninjau order yang dapat memproses order.'
+      using errcode = '42501';
+  end if;
+
+  select * into v_order
+  from public.orders
+  where id = p_order_id
+  for update;
+
+  if not found then
+    raise exception 'Order tidak ditemukan.'
+      using errcode = 'P0002';
+  end if;
+
+  if v_order.status <> 'menunggu' then
+    raise exception 'Order ini sudah diproses sebelumnya.'
+      using errcode = '22023';
+  end if;
+
+  if v_order.user_id = v_actor then
+    raise exception 'Tidak dapat memproses order sendiri.'
+      using errcode = '42501';
+  end if;
+
+  v_before := to_jsonb(v_order);
+
+  if p_approve then
+    update public.orders
+    set status = 'disetujui',
+        processed_by = v_actor,
+        decided_at = now(),
+        rejection_reason = null
+    where id = p_order_id;
+
+    -- Status sudah berubah, jadi reservasi order ini otomatis lepas.
+    -- Stok fisik baru dikurangi di sini.
+    for v_item in
+      select item_id, item_name, quantity
+      from public.order_items
+      where order_id = p_order_id
+      order by item_id
+    loop
+      insert into public.stock_movements (
+        item_id, movement_type, quantity, reference_id, actor_id, note
+      )
+      values (
+        v_item.item_id,
+        'order',
+        -v_item.quantity,
+        p_order_id,
+        v_actor,
+        'ACC order'
+      );
+    end loop;
+  else
+    if char_length(v_reason) < 5 then
+      raise exception 'Alasan penolakan wajib diisi minimal 5 karakter.'
+        using errcode = '22023';
+    end if;
+
+    update public.orders
+    set status = 'ditolak',
+        processed_by = v_actor,
+        decided_at = now(),
+        rejection_reason = left(v_reason, 500)
+    where id = p_order_id;
+  end if;
+
+  select to_jsonb(o) into v_after from public.orders o where o.id = p_order_id;
+
+  insert into public.activity_logs (actor_id, action, entity, entity_id, before, after)
+  values (
+    v_actor,
+    case when p_approve then 'order.approve' else 'order.reject' end,
+    'orders',
+    p_order_id,
+    v_before,
+    v_after
+  );
+end;
+$$;
+
+revoke all on function public.decide_order(uuid, boolean, text) from public, anon;
+grant execute on function public.decide_order(uuid, boolean, text) to authenticated;
+
+-- ------------------------------------------------------------
+-- complete_order — barang sudah diserahkan di dalam game
+-- ------------------------------------------------------------
+create or replace function public.complete_order(p_order_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_order public.orders;
+  v_before jsonb;
+  v_after jsonb;
+begin
+  if v_actor is null or not public.has_permission('orders.review') then
+    raise exception 'Hanya peninjau order yang dapat menyelesaikan order.'
+      using errcode = '42501';
+  end if;
+
+  select * into v_order
+  from public.orders
+  where id = p_order_id
+  for update;
+
+  if not found then
+    raise exception 'Order tidak ditemukan.'
+      using errcode = 'P0002';
+  end if;
+
+  if v_order.status <> 'disetujui' then
+    raise exception 'Hanya order yang sudah disetujui yang dapat diselesaikan.'
+      using errcode = '22023';
+  end if;
+
+  v_before := to_jsonb(v_order);
+
+  update public.orders
+  set status = 'selesai',
+      completed_at = now()
+  where id = p_order_id;
+
+  select to_jsonb(o) into v_after from public.orders o where o.id = p_order_id;
+
+  insert into public.activity_logs (actor_id, action, entity, entity_id, before, after)
+  values (v_actor, 'order.complete', 'orders', p_order_id, v_before, v_after);
+end;
+$$;
+
+revoke all on function public.complete_order(uuid) from public, anon;
+grant execute on function public.complete_order(uuid) to authenticated;
+
+-- ------------------------------------------------------------
+-- cancel_order — anggota membatalkan order miliknya yang masih menunggu
+-- ------------------------------------------------------------
+create or replace function public.cancel_order(p_order_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_order public.orders;
+  v_before jsonb;
+  v_after jsonb;
+begin
+  if v_actor is null then
+    raise exception 'Sesi tidak valid.'
+      using errcode = '42501';
+  end if;
+
+  select * into v_order
+  from public.orders
+  where id = p_order_id
+  for update;
+
+  if not found then
+    raise exception 'Order tidak ditemukan.'
+      using errcode = 'P0002';
+  end if;
+
+  if v_order.user_id <> v_actor then
+    raise exception 'Hanya pemilik order yang dapat membatalkannya.'
+      using errcode = '42501';
+  end if;
+
+  if v_order.status <> 'menunggu' then
+    raise exception 'Hanya order yang masih menunggu dapat dibatalkan.'
+      using errcode = '22023';
+  end if;
+
+  v_before := to_jsonb(v_order);
+
+  update public.orders
+  set status = 'dibatalkan',
+      decided_at = now()
+  where id = p_order_id;
+
+  select to_jsonb(o) into v_after from public.orders o where o.id = p_order_id;
+
+  insert into public.activity_logs (actor_id, action, entity, entity_id, before, after)
+  values (v_actor, 'order.cancel', 'orders', p_order_id, v_before, v_after);
+end;
+$$;
+
+revoke all on function public.cancel_order(uuid) from public, anon;
+grant execute on function public.cancel_order(uuid) to authenticated;
+
+notify pgrst, 'reload schema';
+-- <<<<<<<<<< 20261210001000_orders_rpc.sql <<<<<<<<<<
+
+-- >>>>>>>>>> 20261210001100_categories.sql >>>>>>>>>>
+-- ============================================================
+-- Jigokubara-Gumi — Fase 3
+-- 0011: Penyesuaian kategori brankas menjadi lima
+-- Disnaker, Barang Haram, Prepare, Attachment, Alat Rampok/Heist
+-- Idempoten: aman dijalankan berulang.
+-- ============================================================
+
+-- ------------------------------------------------------------
+-- 1. Kategori baru
+-- ------------------------------------------------------------
+insert into public.categories (name, description, sort_order, is_active)
+values
+  (
+    'Prepare',
+    'Perlengkapan senjata: senjata, amunisi, dan vest/armor.',
+    3,
+    true
+  ),
+  (
+    'Attachment',
+    'Attachment dan aksesori senjata.',
+    4,
+    true
+  ),
+  (
+    'Alat Rampok/Heist',
+    'Peralatan untuk aksi perampokan dan heist.',
+    5,
+    true
+  )
+on conflict do nothing;
+
+-- ------------------------------------------------------------
+-- 2. Urutan kategori final
+-- ------------------------------------------------------------
+update public.categories set sort_order = 1 where lower(btrim(name)) = 'disnaker';
+update public.categories set sort_order = 2 where lower(btrim(name)) = 'barang haram';
+update public.categories set sort_order = 3 where lower(btrim(name)) = 'prepare';
+update public.categories set sort_order = 4 where lower(btrim(name)) = 'attachment';
+update public.categories set sort_order = 5 where lower(btrim(name)) = 'alat rampok/heist';
+
+update public.categories
+set description = 'Barang halal hasil kerja legal.'
+where lower(btrim(name)) = 'disnaker'
+  and (description is null or btrim(description) = '');
+
+update public.categories
+set description = 'Narkotika, bahan olahan, dan barang selundupan.'
+where lower(btrim(name)) = 'barang haram'
+  and (description is null or btrim(description) = '');
+
+-- ------------------------------------------------------------
+-- 3. Pindahkan item ke kategori yang benar
+-- ------------------------------------------------------------
+-- Prepare: senjata, amunisi, dan armor/vest
+update public.items i
+set category_id = c.id
+from public.categories c
+where c.name = 'Prepare'
+  and i.name in (
+    'PYTHON',
+    'SMG MK2',
+    'COMBAT',
+    'Medium Armor',
+    'Small Armor',
+    'Light Armor',
+    'Peluru .50 BMG',
+    'Peluru 7.62x39',
+    'Peluru .44 Magnum',
+    'Peluru 9mm',
+    'Peluru .22 Long Rifle'
+  );
+
+update public.items
+set subcategory = 'Senjata',
+    sort_order = case name
+      when 'PYTHON' then 1
+      when 'SMG MK2' then 2
+      when 'COMBAT' then 3
+      else sort_order
+    end
+where name in ('PYTHON', 'SMG MK2', 'COMBAT');
+
+update public.items
+set subcategory = 'Armor',
+    sort_order = case name
+      when 'Medium Armor' then 4
+      when 'Small Armor' then 5
+      when 'Light Armor' then 6
+      else sort_order
+    end
+where name in ('Medium Armor', 'Small Armor', 'Light Armor');
+
+update public.items
+set subcategory = 'Amunisi',
+    sort_order = case name
+      when 'Peluru .50 BMG' then 7
+      when 'Peluru 7.62x39' then 8
+      when 'Peluru .44 Magnum' then 9
+      when 'Peluru 9mm' then 10
+      when 'Peluru .22 Long Rifle' then 11
+      else sort_order
+    end
+where name in (
+  'Peluru .50 BMG',
+  'Peluru 7.62x39',
+  'Peluru .44 Magnum',
+  'Peluru 9mm',
+  'Peluru .22 Long Rifle'
+);
+
+-- Attachment
+update public.items i
+set category_id = c.id
+from public.categories c
+where c.name = 'Attachment'
+  and i.name in (
+    'EXTENDED PISTOL',
+    'EXTENDED SMG',
+    'SUPRESOR SMG',
+    'COMPENSATOR PYTHON'
+  );
+
+update public.items
+set subcategory = null,
+    sort_order = case name
+      when 'EXTENDED PISTOL' then 1
+      when 'EXTENDED SMG' then 2
+      when 'SUPRESOR SMG' then 3
+      when 'COMPENSATOR PYTHON' then 4
+      else sort_order
+    end
+where name in (
+  'EXTENDED PISTOL',
+  'EXTENDED SMG',
+  'SUPRESOR SMG',
+  'COMPENSATOR PYTHON'
+);
+
+-- Alat Rampok/Heist
+update public.items i
+set category_id = c.id
+from public.categories c
+where c.name = 'Alat Rampok/Heist'
+  and i.name in ('Thermite', 'USB Virus', 'Alat Peretas', 'Lockpick');
+
+update public.items
+set subcategory = null,
+    sort_order = case name
+      when 'Thermite' then 1
+      when 'USB Virus' then 2
+      when 'Alat Peretas' then 3
+      when 'Lockpick' then 4
+      else sort_order
+    end
+where name in ('Thermite', 'USB Virus', 'Alat Peretas', 'Lockpick');
+
+-- Rolex pindah ke Barang Haram (kategori Hasil Jewelry dihapus)
+update public.items i
+set category_id = c.id,
+    subcategory = 'Hasil Jewelry',
+    sort_order = 12
+from public.categories c
+where c.name = 'Barang Haram'
+  and i.name = 'Rolex';
+
+-- Pastikan sub-kategori Barang Haram rapi
+update public.items
+set subcategory = 'Narkotika & Olahan'
+where name in (
+  'Bibit jamur',
+  'Jamur Mentah',
+  'Paketan Jamur',
+  'Bibit Singkong',
+  'Singkong Mentah',
+  'Paketan Singkong',
+  'Bibit Borax',
+  'Borax Mentah',
+  'Paketan Borax'
+);
+
+update public.items
+set subcategory = 'Bahan Olahan'
+where name in ('Kulit Jadi', 'Kulit Singa Mentah');
+
+-- ------------------------------------------------------------
+-- 4. Hapus kategori yang tidak dipakai lagi
+-- ------------------------------------------------------------
+delete from public.categories c
+where lower(btrim(c.name)) = 'hasil jewelry'
+  and not exists (
+    select 1 from public.items i where i.category_id = c.id
+  );
+
+notify pgrst, 'reload schema';
+-- <<<<<<<<<< 20261210001100_categories.sql <<<<<<<<<<

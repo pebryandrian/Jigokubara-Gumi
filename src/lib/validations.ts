@@ -137,3 +137,36 @@ export const stockMovementSchema = z
 export type CategoryInput = z.infer<typeof categorySchema>;
 export type ItemInput = z.infer<typeof itemSchema>;
 export type StockMovementInput = z.infer<typeof stockMovementSchema>;
+
+// ------------------------------------------------------------
+// Fase 3 — Order
+// ------------------------------------------------------------
+export const orderLineSchema = z.object({
+  item_id: z.string().uuid("Barang tidak valid."),
+  quantity: z.coerce
+    .number()
+    .int("Jumlah harus bilangan bulat.")
+    .min(1, "Jumlah minimal 1.")
+    .max(9999, "Jumlah terlalu besar."),
+});
+
+export const createOrderSchema = z.object({
+  items: z
+    .array(orderLineSchema)
+    .min(1, "Order harus berisi minimal satu barang.")
+    .max(20, "Satu order maksimal 20 jenis barang."),
+  note: z.string().trim().max(300).optional(),
+});
+
+export const decideOrderSchema = z.object({
+  order_id: z.string().uuid("Order tidak valid."),
+  approve: z.boolean(),
+  reason: z.string().trim().max(500).optional(),
+});
+
+export const orderIdSchema = z.object({
+  order_id: z.string().uuid("Order tidak valid."),
+});
+
+export type CreateOrderInput = z.infer<typeof createOrderSchema>;
+export type DecideOrderInput = z.infer<typeof decideOrderSchema>;

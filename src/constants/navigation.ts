@@ -62,9 +62,9 @@ export const NAVIGATION: NavGroup[] = [
         icon: "kelola",
         anyPermission: ["catalog.manage", "inventory.manage"],
       },
-      { href: "/orders", label: "Order Saya", icon: "orders" },
+      { href: "/order", label: "Order Saya", icon: "orders" },
       {
-        href: "/orders/requests",
+        href: "/permintaan",
         label: "Permintaan Order",
         icon: "orderRequests",
         permission: "orders.review",

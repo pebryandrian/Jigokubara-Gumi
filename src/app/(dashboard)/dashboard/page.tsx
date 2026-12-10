@@ -16,6 +16,7 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { requireActiveMember } from "@/lib/permissions";
 import { countProfilesByStatus } from "@/services/profiles";
+import { countOrdersByStatus } from "@/services/orders";
 import { getActivityActionLabel } from "@/constants/audit";
 import { formatDate, formatDateTime, getInitials } from "@/lib/utils";
 import { PageHeader } from "@/components/layout/page-header";
@@ -42,6 +43,12 @@ export default async function DashboardPage() {
       : Promise.resolve(null),
   ]);
 
+  const canReviewOrders =
+    current.isOyabun || current.permissions.includes("orders.review");
+  const pendingOrders = canReviewOrders
+    ? await countOrdersByStatus("menunggu")
+    : null;
+
   let recentLogs: ActivityLog[] = [];
   if (canReadAudit) {
     const supabase = await createClient();
@@ -57,13 +64,13 @@ export default async function DashboardPage() {
   const today = formatDate(new Date(), { dateStyle: "full" });
 
   const quickLinks = [
-    { href: "/orders", label: "Ajukan order", icon: ShoppingBag },
+    { href: "/order", label: "Ajukan order", icon: ShoppingBag },
     { href: "/deposits", label: "Lapor setoran", icon: HandCoins },
   ];
 
   if (current.isOyabun || current.permissions.includes("orders.review")) {
     quickLinks.push({
-      href: "/orders/requests",
+      href: "/permintaan",
       label: "Tinjau order",
       icon: BadgeCheck,
     });
@@ -316,24 +323,40 @@ export default async function DashboardPage() {
             </CardHeader>
             <CardContent className="space-y-3">
               {[
-                { icon: ShoppingBag, label: "Order menunggu", value: "—" },
-                { icon: HandCoins, label: "Setoran menunggu", value: "—" },
-              ].map((item) => (
-                <div
-                  key={item.label}
-                  className="flex items-center justify-between rounded-md border border-border/60 bg-background/25 px-3 py-2"
-                >
-                  <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <item.icon className="size-3.5 text-gold/70" />
-                    {item.label}
-                  </span>
-                  <span className="tnum text-sm font-semibold text-foreground">
-                    {item.value}
-                  </span>
-                </div>
-              ))}
+                {
+                  icon: ShoppingBag,
+                  label: "Order menunggu",
+                  value: pendingOrders === null ? "—" : String(pendingOrders),
+                  href: canReviewOrders ? "/permintaan" : "/order",
+                },
+                { icon: HandCoins, label: "Setoran menunggu", value: "—", href: null },
+              ].map((item) => {
+                const content = (
+                  <div className="flex items-center justify-between rounded-md border border-border/60 bg-background/25 px-3 py-2">
+                    <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <item.icon className="size-3.5 text-gold/70" />
+                      {item.label}
+                    </span>
+                    <span className="tnum text-sm font-semibold text-foreground">
+                      {item.value}
+                    </span>
+                  </div>
+                );
+
+                return item.href ? (
+                  <Link
+                    key={item.label}
+                    href={item.href}
+                    className="block transition-colors hover:opacity-80"
+                  >
+                    {content}
+                  </Link>
+                ) : (
+                  <div key={item.label}>{content}</div>
+                );
+              })}
               <p className="text-[10px] leading-relaxed text-muted-foreground">
-                Angka akan terisi otomatis setelah modul order dan setoran aktif.
+                Angka setoran akan terisi otomatis setelah modul setoran aktif.
               </p>
             </CardContent>
           </Card>

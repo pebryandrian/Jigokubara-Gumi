@@ -500,8 +500,8 @@ check(
 // FASE 2 — Brankas: katalog, stok, dan riwayat
 // ============================================================
 check(
-  "3 kategori awal",
-  (await scalar("select count(*)::int from public.categories")) === 3
+  "5 kategori brankas",
+  (await scalar("select count(*)::int from public.categories")) === 5
 );
 check(
   "54 barang awal dari PRD",
@@ -516,11 +516,36 @@ const countsByCategory = Object.fromEntries(
   catalogCounts.rows.map((row) => [row.name, row.n])
 );
 check(
-  "jumlah item per kategori benar",
+  "jumlah item per kategori benar (23/12/11/4/4)",
   countsByCategory["Disnaker"] === 23 &&
-    countsByCategory["Barang Haram"] === 30 &&
-    countsByCategory["Hasil Jewelry"] === 1,
+    countsByCategory["Barang Haram"] === 12 &&
+    countsByCategory["Prepare"] === 11 &&
+    countsByCategory["Attachment"] === 4 &&
+    countsByCategory["Alat Rampok/Heist"] === 4,
   JSON.stringify(countsByCategory)
+);
+check(
+  "kategori Hasil Jewelry sudah dihapus",
+  (await scalar(
+    "select count(*)::int from public.categories where lower(btrim(name)) = 'hasil jewelry'"
+  )) === 0
+);
+check(
+  "Rolex kini berada di Barang Haram",
+  (await scalar(`
+    select c.name
+    from public.items i join public.categories c on c.id = i.category_id
+    where i.name = 'Rolex'
+  `)) === "Barang Haram"
+);
+check(
+  "PYTHON, Peluru 9mm, dan Medium Armor ada di Prepare",
+  (await scalar(`
+    select count(*)::int
+    from public.items i join public.categories c on c.id = i.category_id
+    where c.name = 'Prepare'
+      and i.name in ('PYTHON', 'Peluru 9mm', 'Medium Armor')
+  `)) === 3
 );
 check(
   "harga Bulu Ayam 15.000",
@@ -740,6 +765,209 @@ await expectError(
   () => db.query("truncate public.stock_movements"),
   "insert-only"
 );
+
+// ============================================================
+// FASE 3 — Order
+// ============================================================
+await setUser(waka);
+const berlianId = await scalar(
+  "select id from public.items where name = 'Berlian'"
+);
+await db.query(
+  "select public.record_stock_movement($1, 'restock', 20, 'Stok uji order', null)",
+  [berlianId]
+);
+await reset();
+check(
+  "stok awal Berlian 20",
+  (await scalar("select physical_stock from public.item_stock where id = $1", [berlianId])) === 20
+);
+
+await setUser(member);
+const orderId = await scalar(
+  "select public.create_order($1::jsonb, 'Tolong siapkan')",
+  [JSON.stringify([{ item_id: berlianId, quantity: 8 }])]
+);
+check("anggota dapat membuat order", typeof orderId === "string");
+await reset();
+check(
+  "order baru berstatus menunggu",
+  (await scalar("select status::text from public.orders where id = $1", [orderId])) === "menunggu"
+);
+check(
+  "stok fisik belum berkurang saat order dibuat",
+  (await scalar("select physical_stock from public.item_stock where id = $1", [berlianId])) === 20
+);
+check(
+  "stok tercadang 8",
+  (await scalar("select reserved_stock from public.item_stock where id = $1", [berlianId])) === 8
+);
+check(
+  "stok tersedia 12",
+  (await scalar("select available_stock from public.item_stock where id = $1", [berlianId])) === 12
+);
+check(
+  "harga snapshot tersimpan",
+  Number(
+    await scalar("select price_snapshot from public.order_items where order_id = $1", [orderId])
+  ) === 3000
+);
+check(
+  "order.create menulis audit log",
+  (await scalar(
+    "select count(*)::int from public.activity_logs where action = 'order.create' and entity_id = $1",
+    [orderId]
+  )) === 1
+);
+
+await setUser(aniki);
+await expectError(
+  "order melebihi stok tersedia ditolak",
+  () =>
+    db.query("select public.create_order($1::jsonb, null)", [
+      JSON.stringify([{ item_id: berlianId, quantity: 13 }]),
+    ]),
+  "tidak mencukupi"
+);
+await expectError(
+  "Aniki tidak bisa ACC order",
+  () => db.query("select public.decide_order($1, true, null)", [orderId]),
+  "peninjau order"
+);
+await reset();
+
+await setUser(waka);
+await db.query("select public.decide_order($1, true, null)", [orderId]);
+await reset();
+check(
+  "ACC order mengurangi stok fisik",
+  (await scalar("select physical_stock from public.item_stock where id = $1", [berlianId])) === 12
+);
+check(
+  "reservasi lepas setelah ACC",
+  (await scalar("select reserved_stock from public.item_stock where id = $1", [berlianId])) === 0
+);
+check(
+  "order berstatus disetujui",
+  (await scalar("select status::text from public.orders where id = $1", [orderId])) === "disetujui"
+);
+check(
+  "pergerakan stok order tercatat",
+  (await scalar(
+    "select count(*)::int from public.stock_movements where movement_type = 'order' and reference_id = $1",
+    [orderId]
+  )) === 1
+);
+
+// Waka tidak boleh memproses ordernya sendiri
+await setUser(member);
+const memberOrderForReason = await scalar(
+  "select public.create_order($1::jsonb, null)",
+  [JSON.stringify([{ item_id: berlianId, quantity: 1 }])]
+);
+await setUser(waka);
+const wakaOrder = await scalar(
+  "select public.create_order($1::jsonb, null)",
+  [JSON.stringify([{ item_id: berlianId, quantity: 1 }])]
+);
+await expectError(
+  "Waka tidak bisa ACC order sendiri",
+  () => db.query("select public.decide_order($1, true, null)", [wakaOrder]),
+  "order sendiri"
+);
+await expectError(
+  "tolak tanpa alasan minimal ditolak",
+  () => db.query("select public.decide_order($1, false, 'no')", [memberOrderForReason]),
+  "alasan"
+);
+await db.query(
+  "select public.decide_order($1, false, 'Stok dialihkan untuk kebutuhan lain.')",
+  [memberOrderForReason]
+);
+await setUser(oyabun);
+await db.query(
+  "select public.decide_order($1, false, 'Order ganda, gunakan order sebelumnya.')",
+  [wakaOrder]
+);
+await reset();
+check(
+  "penolakan mengembalikan cadangan",
+  (await scalar("select reserved_stock from public.item_stock where id = $1", [berlianId])) === 0 &&
+    (await scalar("select status::text from public.orders where id = $1", [wakaOrder])) === "ditolak"
+);
+
+// Pembatalan oleh pemilik
+await setUser(member);
+const cancelOrder = await scalar(
+  "select public.create_order($1::jsonb, null)",
+  [JSON.stringify([{ item_id: berlianId, quantity: 2 }])]
+);
+await db.query("select public.cancel_order($1)", [cancelOrder]);
+await reset();
+check(
+  "pembatalan mengembalikan cadangan",
+  (await scalar("select reserved_stock from public.item_stock where id = $1", [berlianId])) === 0 &&
+    (await scalar("select status::text from public.orders where id = $1", [cancelOrder])) === "dibatalkan"
+);
+
+await setUser(aniki);
+const anikiOrder = await scalar(
+  "select public.create_order($1::jsonb, null)",
+  [JSON.stringify([{ item_id: berlianId, quantity: 1 }])]
+);
+await setUser(member);
+await expectError(
+  "tidak bisa membatalkan order orang lain",
+  () => db.query("select public.cancel_order($1)", [anikiOrder]),
+  "pemilik"
+);
+await reset();
+
+// Penyelesaian order
+await setUser(waka);
+await expectError(
+  "order menunggu belum bisa diselesaikan",
+  () => db.query("select public.complete_order($1)", [anikiOrder]),
+  "disetujui"
+);
+await db.query("select public.decide_order($1, true, null)", [anikiOrder]);
+await db.query("select public.complete_order($1)", [anikiOrder]);
+await reset();
+check(
+  "order berstatus selesai",
+  (await scalar("select status::text from public.orders where id = $1", [anikiOrder])) === "selesai"
+);
+
+// Stok fisik tidak boleh turun di bawah cadangan
+await setUser(waka);
+const holdOrder = await scalar(
+  "select public.create_order($1::jsonb, null)",
+  [JSON.stringify([{ item_id: berlianId, quantity: 5 }])]
+);
+check("cadangan 5 aktif", typeof holdOrder === "string");
+await expectError(
+  "koreksi di bawah stok cadangan ditolak",
+  () =>
+    db.query(
+      "select public.record_stock_movement($1, 'koreksi', -7, 'Barang rusak', null)",
+      [berlianId]
+    ),
+  "dicadangkan"
+);
+await db.query("select public.cancel_order($1)", [holdOrder]).catch(() => {});
+await reset();
+
+// RLS order
+await setUser(member);
+const ownOrders = await db.query(
+  "select count(*)::int as n from public.orders where user_id <> $1",
+  [member]
+);
+check("anggota hanya melihat order sendiri", ownOrders.rows[0]?.n === 0);
+await setUser(waka);
+const allOrders = await db.query("select count(*)::int as n from public.orders");
+check("Waka melihat seluruh order", (allOrders.rows[0]?.n ?? 0) >= 4);
+await reset();
 
 // ------------------------------------------------------------
 // Hapus akun tetap mempertahankan audit log (tanpa FK actor_id)

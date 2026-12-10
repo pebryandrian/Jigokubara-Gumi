@@ -6,8 +6,8 @@
 |---|---|
 | `npm run lint` | Lulus, 0 error |
 | `npm run typecheck` | Lulus |
-| `npm run build` | Lulus, 26 rute + middleware |
-| `npm run test:db` | **93 pemeriksaan lulus**, 0 gagal (offline, PGlite) |
+| `npm run build` | Lulus, 28 rute + middleware |
+| `npm run test:db` | **118 pemeriksaan lulus**, 0 gagal (offline, PGlite) |
 | `npm run check:supabase` | **Semua lulus** terhadap proyek Supabase nyata |
 | `npm run check:security` | **11/11 lulus** terhadap proyek Supabase nyata |
 | Uji browser (desktop + mobile) | Lulus, 0 console error |
@@ -21,8 +21,8 @@ Akun uji yang dipakai tercatat di [`TEST_ACCOUNTS.md`](TEST_ACCOUNTS.md).
 |---|---|
 | `npm run lint` | Lulus, 0 error |
 | `npm run typecheck` (`tsc --noEmit`) | Lulus |
-| `npm run build` | Lulus, 26 rute + middleware |
-| `npm run test:db` | **93 pemeriksaan lulus**, 0 gagal |
+| `npm run build` | Lulus, 28 rute + middleware |
+| `npm run test:db` | **118 pemeriksaan lulus**, 0 gagal |
 
 `npm run test:db` menjalankan PostgreSQL via **PGlite** dengan mock skema `auth`
 Supabase, lalu mengeksekusi seluruh migrasi, seed, bootstrap, dan skenario
@@ -52,7 +52,7 @@ keamanan. Cakupannya:
 
 ### Fase 2 — Brankas
 
-- Seed 3 kategori dan 54 barang (23 Disnaker, 30 Haram, 1 Jewelry).
+- Seed 5 kategori dan 54 barang (23 Disnaker, 12 Haram, 11 Prepare, 4 Attachment, 4 Alat Rampok/Heist).
 - Harga, jenis uang (`kotor` untuk 4 attachment), dan `NULL` untuk Rolex.
 - Stok awal 0 dan seluruh status `habis`.
 - Aniki dapat membaca katalog, tetapi ditolak `save_category`,
@@ -64,6 +64,22 @@ keamanan. Cakupannya:
 - Ambang minimum mengubah status menjadi `menipis`.
 - Barang/kategori baru dapat dibuat; nama duplikat dalam satu kategori ditolak.
 - UPDATE/DELETE/TRUNCATE `stock_movements` diblokir trigger, termasuk sebagai admin.
+
+### Fase 3 — Order
+
+- Order baru berstatus `menunggu`, stok fisik belum berubah.
+- `reserved_stock` naik sesuai jumlah, `available_stock` turun.
+- Order melebihi stok tersedia ditolak.
+- Aniki tidak dapat ACC order (butuh `orders.review`).
+- ACC mengurangi stok fisik, melepas reservasi, dan menulis pergerakan `order`.
+- Waka tidak dapat ACC order miliknya sendiri.
+- Tolak tanpa alasan minimal 5 karakter ditolak.
+- Penolakan dan pembatalan melepas stok cadangan.
+- Hanya pemilik order yang dapat membatalkan ordernya.
+- Order menunggu belum dapat ditandai selesai.
+- Koreksi stok yang membuat fisik turun di bawah cadangan ditolak.
+- Anggota hanya melihat order sendiri; Waka melihat seluruh order.
+- Harga snapshot tersimpan di `order_items`.
 
 > Catatan: PGlite memvalidasi perilaku PostgreSQL, bukan Auth/PostgREST Supabase
 > sungguhan. Karena itu ada dua skrip tambahan yang berjalan terhadap proyek
@@ -133,6 +149,21 @@ Dijalankan dengan Chromium headless pada `localhost:3000`.
 | Aniki buka `/kelola` | Ditolak ke `/no-access` |
 | Mobile 390px: tab, filter, dan kartu `/kelola` + `/brankas` | Lulus |
 | Console error di `/brankas` dan `/kelola` | Tidak ada |
+
+### 3.2 Order (Fase 3)
+
+| Skenario | Hasil |
+|---|---|
+| Anggota mengajukan order dari `/brankas` | Lulus, stok tersedia berkurang (tercadang) |
+| `/order`: order muncul dengan status Menunggu | Lulus |
+| Anggota membatalkan order miliknya | Lulus, cadangan dilepas |
+| Waka membuka `/permintaan` | Lulus, order pending tampil |
+| Waka ACC order anggota | Lulus, stok fisik berkurang |
+| Waka menolak order dengan alasan | Lulus, alasan tampil di `/order` |
+| Waka menandai order disetujui sebagai selesai | Lulus |
+| Order milik Waka sendiri: tombol ACC/Tolak nonaktif | Lulus |
+| Aniki buka `/permintaan` | Ditolak ke `/no-access` |
+| Console error di `/order` dan `/permintaan` | Tidak ada |
 
 ---
 

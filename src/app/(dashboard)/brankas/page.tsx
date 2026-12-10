@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import {
   AlertTriangle,
   Boxes,
   Package,
   PackageX,
-  Search,
+  ShoppingBag,
   Wallet,
 } from "lucide-react";
 import { requireActiveMember } from "@/lib/permissions";
@@ -18,9 +17,10 @@ import {
 import { PageHeader } from "@/components/layout/page-header";
 import { Pagination } from "@/components/layout/pagination";
 import { StockBadge } from "@/components/inventory/stock-badge";
+import { OrderDialog } from "@/components/orders/order-dialog";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { FilterForm } from "@/components/ui/filter-form";
 import { Money } from "@/components/ui/money";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Badge } from "@/components/ui/badge";
@@ -165,78 +165,52 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
 
       <Card className="surface-panel border-gold/15">
         <CardContent className="space-y-4">
-          <form
-            method="get"
+          <FilterForm
             action="/brankas"
-            className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_auto_auto]"
-          >
-            <div className="relative min-w-0">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                name="q"
-                defaultValue={q}
-                placeholder="Cari nama barang atau sub-kategori…"
-                className="h-9 pl-9"
-                aria-label="Cari barang"
-              />
-            </div>
-
-            <select
-              name="kategori"
-              defaultValue={params.kategori ?? ""}
-              aria-label="Filter kategori"
-              className="h-9 rounded-md border border-input bg-background px-3 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
-            >
-              <option value="">Semua kategori</option>
-              {categories.items.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
-
-            <select
-              name="status"
-              defaultValue={status}
-              aria-label="Filter status stok"
-              className="h-9 rounded-md border border-input bg-background px-3 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
-            >
-              {STATUS_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-
-            <select
-              name="urut"
-              defaultValue={sort}
-              aria-label="Urutkan"
-              className="h-9 rounded-md border border-input bg-background px-3 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
-            >
-              {SORT_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-
-            <div className="flex gap-2">
-              <Button type="submit" variant="outline" size="sm" className="h-9">
-                Terapkan
-              </Button>
-              {hasFilters ? (
-                <Button
-                  asChild
-                  variant="ghost"
-                  size="sm"
-                  className="h-9 text-muted-foreground"
-                >
-                  <Link href="/brankas">Reset</Link>
-                </Button>
-              ) : null}
-            </div>
-          </form>
+            resetHref="/brankas"
+            showReset={hasFilters}
+            fields={[
+              {
+                kind: "search",
+                name: "q",
+                label: "Cari barang",
+                placeholder: "Cari nama barang atau sub-kategori…",
+                defaultValue: q,
+              },
+              {
+                kind: "select",
+                name: "kategori",
+                label: "Filter kategori",
+                defaultValue: params.kategori ?? "",
+                options: [
+                  { value: "", label: "Semua kategori" },
+                  ...categories.items.map((category) => ({
+                    value: category.id,
+                    label: category.name,
+                  })),
+                ],
+              },
+              {
+                kind: "select",
+                name: "status",
+                label: "Filter status stok",
+                defaultValue: status,
+                omit: ["all"],
+                options: STATUS_OPTIONS,
+              },
+              {
+                kind: "select",
+                name: "urut",
+                label: "Urutkan",
+                defaultValue: sort,
+                omit: ["nama"],
+                options: SORT_OPTIONS.map((option) => ({
+                  value: option.value,
+                  label: option.label,
+                })),
+              },
+            ]}
+          />
 
           {result.error ? (
             <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs text-destructive">
@@ -299,7 +273,7 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
                       </p>
                     ) : null}
 
-                    <div className="mt-auto flex items-end justify-between gap-2 border-t border-border/50 pt-3">
+                    <div className="mt-auto flex items-end justify-between gap-2 pt-2">
                       <div>
                         <p className="text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
                           Stok
@@ -321,6 +295,32 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
                           </span>
                         ) : null}
                       </div>
+                    </div>
+
+                    <div className="border-t border-border/50 pt-3">
+                      <OrderDialog
+                        item={{
+                          id: item.id,
+                          name: item.name,
+                          unit: item.unit,
+                          available_stock: item.available_stock,
+                          sell_price: item.sell_price,
+                          currency: item.currency,
+                        }}
+                        trigger={
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={item.available_stock <= 0}
+                            className="h-8 w-full gap-1.5 bg-gold text-[11px] text-[#0B0614] hover:bg-[#c5a133] disabled:bg-muted disabled:text-muted-foreground"
+                          >
+                            <ShoppingBag className="size-3.5" />
+                            {item.available_stock > 0
+                              ? "Ajukan Order"
+                              : "Stok habis"}
+                          </Button>
+                        }
+                      />
                     </div>
                   </div>
                 </article>

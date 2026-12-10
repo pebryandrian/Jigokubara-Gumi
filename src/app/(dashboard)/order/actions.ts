@@ -1,0 +1,212 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { getCurrentUserWithPermissions } from "@/lib/permissions";
+import { checkRateLimit } from "@/lib/rate-limit";
+import {
+  createOrderSchema,
+  decideOrderSchema,
+  orderIdSchema,
+} from "@/lib/validations";
+
+export type OrderActionResult = {
+  ok?: boolean;
+  error?: string;
+  message?: string;
+  id?: string;
+};
+
+function mapRpcError(message: string) {
+  const normalized = message.toLowerCase();
+
+  if (normalized.includes("peninjau order")) {
+    return "Kamu tidak memiliki izin meninjau order.";
+  }
+  if (normalized.includes("order sendiri")) {
+    return "Kamu tidak dapat memproses order milikmu sendiri.";
+  }
+  if (normalized.includes("tidak mencukupi")) {
+    return "Stok tidak mencukupi. Kurangi jumlah atau pilih barang lain.";
+  }
+  if (normalized.includes("sudah diproses")) {
+    return "Order ini sudah diproses. Muat ulang halaman.";
+  }
+  if (normalized.includes("alasan")) {
+    return "Alasan penolakan wajib diisi minimal 5 karakter.";
+  }
+  if (normalized.includes("tidak aktif")) {
+    return "Barang tersebut sudah tidak dijual.";
+  }
+  if (normalized.includes("pemilik order")) {
+    return "Hanya pemilik order yang dapat membatalkannya.";
+  }
+  if (normalized.includes("masih menunggu")) {
+    return "Hanya order yang masih menunggu dapat dibatalkan.";
+  }
+  if (normalized.includes("disetujui")) {
+    return "Hanya order yang sudah disetujui yang dapat diselesaikan.";
+  }
+  if (normalized.includes("tidak ditemukan")) {
+    return "Data tidak ditemukan. Muat ulang halaman.";
+  }
+  if (normalized.includes("anggota aktif")) {
+    return "Akun belum aktif.";
+  }
+
+  console.error("RPC order gagal:", message);
+  return "Tindakan gagal diproses. Coba lagi atau periksa audit log.";
+}
+
+function revalidateOrders() {
+  revalidatePath("/order");
+  revalidatePath("/permintaan");
+  revalidatePath("/brankas");
+  revalidatePath("/kelola");
+  revalidatePath("/dashboard");
+  revalidatePath("/audit-log");
+  revalidatePath("/master/audit");
+}
+
+export async function createOrderAction(input: {
+  items: { item_id: string; quantity: number }[];
+  note?: string;
+}): Promise<OrderActionResult> {
+  const current = await getCurrentUserWithPermissions();
+
+  if (!current) {
+    return { error: "Sesi tidak valid. Silakan masuk ulang." };
+  }
+  if (current.profile.status !== "active") {
+    return { error: "Akun belum aktif." };
+  }
+
+  const limit = checkRateLimit(`order:create:${current.user.id}`, {
+    limit: 10,
+    windowMs: 60_000,
+  });
+
+  if (!limit.allowed) {
+    return {
+      error: `Terlalu banyak order dalam waktu singkat. Coba lagi dalam ${limit.retryAfterSeconds} detik.`,
+    };
+  }
+
+  const parsed = createOrderSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Data tidak valid." };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("create_order", {
+    p_items: parsed.data.items,
+    p_note: parsed.data.note ?? null,
+  });
+
+  if (error) return { error: mapRpcError(error.message) };
+
+  revalidateOrders();
+  return {
+    ok: true,
+    id: typeof data === "string" ? data : undefined,
+    message: "Order dikirim. Stok sudah dicadangkan untukmu.",
+  };
+}
+
+export async function cancelOrderAction(input: {
+  order_id: string;
+}): Promise<OrderActionResult> {
+  const current = await getCurrentUserWithPermissions();
+
+  if (!current) {
+    return { error: "Sesi tidak valid. Silakan masuk ulang." };
+  }
+
+  const parsed = orderIdSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Data tidak valid." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("cancel_order", {
+    p_order_id: parsed.data.order_id,
+  });
+
+  if (error) return { error: mapRpcError(error.message) };
+
+  revalidateOrders();
+  return { ok: true, message: "Order dibatalkan dan stok cadangan dilepas." };
+}
+
+async function ensureReviewer(): Promise<OrderActionResult | null> {
+  const current = await getCurrentUserWithPermissions();
+
+  if (!current) {
+    return { error: "Sesi tidak valid. Silakan masuk ulang." };
+  }
+  if (current.profile.status !== "active") {
+    return { error: "Akun belum aktif." };
+  }
+  if (!current.isOyabun && !current.permissions.includes("orders.review")) {
+    return { error: "Kamu tidak memiliki izin meninjau order." };
+  }
+
+  return null;
+}
+
+export async function decideOrderAction(input: {
+  order_id: string;
+  approve: boolean;
+  reason?: string;
+}): Promise<OrderActionResult> {
+  const denied = await ensureReviewer();
+  if (denied) return denied;
+
+  const parsed = decideOrderSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Data tidak valid." };
+  }
+
+  if (!parsed.data.approve && (parsed.data.reason ?? "").trim().length < 5) {
+    return { error: "Alasan penolakan wajib diisi minimal 5 karakter." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("decide_order", {
+    p_order_id: parsed.data.order_id,
+    p_approve: parsed.data.approve,
+    p_reason: parsed.data.reason ?? null,
+  });
+
+  if (error) return { error: mapRpcError(error.message) };
+
+  revalidateOrders();
+  return {
+    ok: true,
+    message: parsed.data.approve
+      ? "Order disetujui dan stok sudah dikurangi."
+      : "Order ditolak dan stok cadangan dilepas.",
+  };
+}
+
+export async function completeOrderAction(input: {
+  order_id: string;
+}): Promise<OrderActionResult> {
+  const denied = await ensureReviewer();
+  if (denied) return denied;
+
+  const parsed = orderIdSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Data tidak valid." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("complete_order", {
+    p_order_id: parsed.data.order_id,
+  });
+
+  if (error) return { error: mapRpcError(error.message) };
+
+  revalidateOrders();
+  return { ok: true, message: "Order ditandai selesai." };
+}

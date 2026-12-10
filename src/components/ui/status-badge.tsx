@@ -25,6 +25,8 @@ const STATUS_MAP: Record<
   ditangguhkan: { label: "Ditangguhkan", tone: "warning" },
   completed: { label: "Selesai", tone: "info" },
   selesai: { label: "Selesai", tone: "info" },
+  cancelled: { label: "Dibatalkan", tone: "neutral" },
+  dibatalkan: { label: "Dibatalkan", tone: "neutral" },
   late: { label: "Terlambat", tone: "warning" },
   draft: { label: "Draf", tone: "neutral" },
   inactive: { label: "Nonaktif", tone: "neutral" },

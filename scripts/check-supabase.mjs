@@ -146,6 +146,8 @@ if (url) {
     ["items", "Tabel items"],
     ["stock_movements", "Tabel stock_movements"],
     ["item_stock", "View item_stock"],
+    ["orders", "Tabel orders"],
+    ["order_items", "Tabel order_items"],
   ]) {
     try {
       const { response } = await getJson(`/rest/v1/${table}?select=id&limit=1`, secret);
@@ -160,13 +162,23 @@ if (url) {
       "/rest/v1/categories?select=name&order=sort_order.asc",
       secret
     );
+    const expected = [
+      "Disnaker",
+      "Barang Haram",
+      "Prepare",
+      "Attachment",
+      "Alat Rampok/Heist",
+    ];
+    const names = Array.isArray(body) ? body.map((row) => row.name) : [];
     check(
-      "Seed 3 kategori brankas",
-      response.ok && Array.isArray(body) && body.length === 3,
-      `HTTP ${response.status}, jumlah=${Array.isArray(body) ? body.length : "?"}`
+      "Seed 5 kategori brankas",
+      response.ok &&
+        names.length === 5 &&
+        expected.every((name) => names.includes(name)),
+      `HTTP ${response.status}, kategori=${names.join(", ")}`
     );
   } catch (error) {
-    check("Seed 3 kategori brankas", false, error.message);
+    check("Seed 5 kategori brankas", false, error.message);
   }
 
   try {

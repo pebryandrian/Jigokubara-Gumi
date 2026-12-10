@@ -68,6 +68,7 @@ async function request(pathname, { token, method = "GET", body } = {}) {
 
 const oyabun = await login("oyabun.test@jigokubara.test", "Jigokubara#2026!Test");
 const aniki = await login("pending.test@jigokubara.test", "Pending#2026!Test");
+const waka = await login("waka.test@jigokubara.test", "Waka#2026!Test");
 
 const rejectedProfile = await fetch(
   `${url}/rest/v1/profiles?select=id&status=eq.rejected&limit=1`,
@@ -321,6 +322,64 @@ const firstItem = await fetch(`${url}/rest/v1/items?select=id,category_id&limit=
     r.ok && rows.length === 54,
     `baris=${rows.length}`
   );
+}
+
+// ------------------------------------------------------------
+// Fase 3 — Order
+// ------------------------------------------------------------
+// 20. Aniki tidak bisa membuat order lewat tabel langsung
+{
+  const r = await request("/rest/v1/orders", {
+    token: aniki.access_token,
+    method: "POST",
+    body: { user_id: aniki.user.id, status: "menunggu" },
+  });
+  report("Aniki ditolak INSERT orders langsung", !r.ok, `HTTP ${r.status}`);
+}
+
+// 21. Aniki tidak bisa ACC order
+{
+  const r = await request("/rest/v1/rpc/decide_order", {
+    token: aniki.access_token,
+    method: "POST",
+    body: { p_order_id: "00000000-0000-0000-0000-000000000000", p_approve: true, p_reason: null },
+  });
+  report("Aniki ditolak RPC decide_order", !r.ok, `HTTP ${r.status}`);
+}
+
+// 22. Aniki hanya melihat order miliknya
+{
+  const r = await request("/rest/v1/orders?select=id,user_id", {
+    token: aniki.access_token,
+  });
+  const rows = Array.isArray(r.data) ? r.data : [];
+  report(
+    "Anggota hanya melihat order sendiri",
+    r.ok && rows.every((row) => row.user_id === aniki.user.id),
+    `baris=${rows.length}`
+  );
+}
+
+// 23. Waka melihat seluruh order
+{
+  const r = await request("/rest/v1/orders?select=id", {
+    token: waka.access_token,
+  });
+  const rows = Array.isArray(r.data) ? r.data : [];
+  report("Waka membaca seluruh order", r.ok, `baris=${rows.length}`);
+}
+
+// 24. Order tidak bisa diubah langsung
+{
+  const r = await request(
+    "/rest/v1/orders?id=neq.00000000-0000-0000-0000-000000000000",
+    {
+      token: waka.access_token,
+      method: "PATCH",
+      body: { status: "selesai" },
+    }
+  );
+  report("Order tidak bisa diubah lewat tabel", !r.ok, `HTTP ${r.status}`);
 }
 
 console.log("=== Uji keamanan pada proyek Supabase nyata ===\n");

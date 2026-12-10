@@ -9,7 +9,6 @@ import {
   Package,
   Pencil,
   Plus,
-  Search,
 } from "lucide-react";
 import { requireAnyPermission } from "@/lib/permissions";
 import {
@@ -24,7 +23,7 @@ import { RestockDialog } from "@/components/inventory/restock-dialog";
 import { CategoryFormDialog } from "@/components/inventory/category-form-dialog";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { FilterForm } from "@/components/ui/filter-form";
 import { Money } from "@/components/ui/money";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -160,49 +159,34 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
       {tab === "barang" ? (
         <Card className="surface-panel border-gold/15">
           <CardContent className="space-y-4">
-            <form
-              method="get"
+            <FilterForm
               action="/kelola"
-              className="flex flex-col gap-2.5 sm:flex-row sm:items-center"
-            >
-              <input type="hidden" name="tab" value="barang" />
-              <div className="relative min-w-0 flex-1">
-                <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  name="q"
-                  defaultValue={q}
-                  placeholder="Cari nama barang…"
-                  className="h-9 pl-9"
-                  aria-label="Cari barang"
-                />
-              </div>
-              <select
-                name="kategori"
-                defaultValue={params.kategori ?? ""}
-                aria-label="Filter kategori"
-                className="h-9 rounded-md border border-input bg-background px-3 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
-              >
-                <option value="">Semua kategori</option>
-                {categories.items.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
-              <Button type="submit" variant="outline" size="sm" className="h-9">
-                Terapkan
-              </Button>
-              {hasFilters ? (
-                <Button
-                  asChild
-                  variant="ghost"
-                  size="sm"
-                  className="h-9 text-muted-foreground"
-                >
-                  <Link href={buildUrl({ tab: "barang" })}>Reset</Link>
-                </Button>
-              ) : null}
-            </form>
+              resetHref="/kelola?tab=barang"
+              showReset={hasFilters}
+              baseParams={{ tab: "barang" }}
+              fields={[
+                {
+                  kind: "search",
+                  name: "q",
+                  label: "Cari barang",
+                  placeholder: "Cari nama barang…",
+                  defaultValue: q,
+                },
+                {
+                  kind: "select",
+                  name: "kategori",
+                  label: "Filter kategori",
+                  defaultValue: params.kategori ?? "",
+                  options: [
+                    { value: "", label: "Semua kategori" },
+                    ...categories.items.map((category) => ({
+                      value: category.id,
+                      label: category.name,
+                    })),
+                  ],
+                },
+              ]}
+            />
 
             {items.error ? (
               <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs text-destructive">

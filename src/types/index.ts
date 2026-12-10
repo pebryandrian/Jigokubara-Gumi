@@ -152,3 +152,55 @@ export interface StockMovement {
   item_name?: string | null;
   actor_name?: string | null;
 }
+
+// ------------------------------------------------------------
+// Fase 3 — Order
+// ------------------------------------------------------------
+export type OrderStatus =
+  | "menunggu"
+  | "disetujui"
+  | "ditolak"
+  | "selesai"
+  | "dibatalkan";
+
+export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
+  menunggu: "Menunggu",
+  disetujui: "Disetujui",
+  ditolak: "Ditolak",
+  selesai: "Selesai",
+  dibatalkan: "Dibatalkan",
+};
+
+export interface OrderItem {
+  id: string;
+  order_id: string;
+  item_id: string;
+  item_name: string;
+  unit: ItemUnit;
+  quantity: number;
+  price_snapshot: number | null;
+  currency_snapshot: CurrencyKind;
+  subtotal: number | null;
+}
+
+export interface Order {
+  id: string;
+  user_id: string;
+  status: OrderStatus;
+  total_bersih: number;
+  total_kotor: number;
+  note: string | null;
+  rejection_reason: string | null;
+  processed_by: string | null;
+  decided_at: string | null;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+  items?: OrderItem[];
+  requester?: {
+    ic_name: string;
+    username: string;
+    rank_name: string | null;
+  } | null;
+  processor_name?: string | null;
+}

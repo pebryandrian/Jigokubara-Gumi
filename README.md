@@ -4,11 +4,11 @@ Sistem administrasi organisasi roleplay **Jigokubara-Gumi** untuk server
 **FiveM Kotakita**. Aplikasi ini adalah buku catatan resmi yang dapat diaudit;
 seluruh transaksi dan serah terima tetap dilakukan manual di dalam game.
 
-**Status: Fase 2 — Brankas.** Autentikasi, pendaftaran pending, jabatan &
-permission, kerangka layout, manajemen anggota, audit log, serta **katalog
-brankas, stok, dan riwayat stok** sudah berfungsi. Modul treasury, order,
-setoran, dan payroll masih berupa halaman placeholder bertema dan belum
-menyimpan data.
+**Status: Fase 3 — Order.** Autentikasi, pendaftaran pending, jabatan &
+permission, kerangka layout, manajemen anggota, audit log, **katalog brankas,
+stok, riwayat stok**, serta **order dengan reservasi stok dan persetujuan Waka**
+sudah berfungsi. Modul treasury, setoran, dan payroll masih berupa halaman
+placeholder bertema dan belum menyimpan data.
 
 ---
 
@@ -34,7 +34,7 @@ jigokubara-gumi/
 ├── src/middleware.ts                # refresh sesi + proteksi rute (Next 16 masih mendukung)
 ├── public/images/                   # logo & pola seigaiha/asanoha
 ├── supabase/
-│   ├── migrations/                  # 8 migrasi berurutan
+│   ├── migrations/                  # 10 migrasi berurutan
 │   ├── apply_all.sql                # gabungan migrasi untuk SQL Editor
 │   ├── seed.sql                     # seed idempoten (opsional, migrasi sudah seed)
 │   └── bootstrap_oyabun.sql         # jalankan manual untuk Oyabun pertama
@@ -204,10 +204,10 @@ Script bersifat idempoten dan menulis satu baris audit log
 
 | Rute | Akses |
 |---|---|
-| `/dashboard`, `/brankas`, `/orders`, `/deposits`, `/payroll`, `/announcements` | Anggota aktif |
+| `/dashboard`, `/brankas`, `/order`, `/deposits`, `/payroll`, `/announcements` | Anggota aktif |
 | `/kelola` | `catalog.manage` atau `inventory.manage` |
 | `/treasury`, `/transactions` | `treasury.read` |
-| `/orders/requests` | `orders.review` |
+| `/permintaan` | `orders.review` |
 | `/deposits/review` | `deposits.review` |
 | `/organization` | `members.manage` atau Oyabun (aksi tetap hanya Oyabun) |
 | `/master`, `/settings` | Oyabun |
@@ -243,8 +243,10 @@ khusus (cukup status aktif).
 | Lihat katalog & stok | Ya | Ya | Ya |
 | Tambah/ubah barang & kategori | Ya | Ya | Tidak |
 | Restock & koreksi stok | Ya | Ya | Tidak |
+| Ajukan order | Ya | Ya | Ya |
+| ACC/tolak/selesaikan order | Ya | Ya (bukan milik sendiri) | Tidak |
 | Lihat treasury & transaksi | Ya | Ya | Ya |
-| Tinjau order & setoran | Ya | Ya (bukan milik sendiri, fase 3) | Tidak |
+| Tinjau setoran | Ya | Ya (bukan milik sendiri, fase 4) | Tidak |
 | Bayar pendapatan | Ya | Ya | Tidak |
 | Lihat audit log | Ya | Tidak | Tidak |
 | Ubah pengaturan | Ya | Tidak | Tidak |
@@ -302,7 +304,28 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
   - Restock dan koreksi stok lewat dialog; koreksi wajib menyertakan alasan.
   - Riwayat stok menampilkan pelaku, waktu, jumlah bertanda, dan catatan.
 - Stok **dihitung dari riwayat** (`item_stock`), bukan kolom yang bisa diubah.
-- Katalog awal: 3 kategori dan 54 barang sesuai PRD v2 bagian 5.7.
+- Katalog awal: 5 kategori (Disnaker, Barang Haram, Prepare, Attachment,
+  Alat Rampok/Heist) dengan 54 barang.
+
+## 7c. Fitur Fase 3 — Order
+
+- `/brankas`: tombol **Ajukan Order** pada setiap kartu barang (nonaktif bila
+  stok habis). Dialog menampilkan stok tersedia, harga satuan, perkiraan total,
+  dan catatan opsional.
+- `/order`: riwayat order milik sendiri dengan filter status, rincian barang,
+  total Uang Putih/Merah, alasan penolakan, dan tombol **Batalkan** selama
+  statusnya masih menunggu.
+- `/permintaan`: antrean peninjauan untuk Waka/Oyabun.
+  - Tab **Menunggu**, **Disetujui**, **Selesai**, dan **Semua**, plus paginasi.
+  - **ACC** mengurangi stok fisik dan menulis pergerakan stok.
+  - **Tolak** mewajibkan alasan dan melepas stok cadangan.
+  - **Selesai** menandai barang sudah diserahkan di dalam game.
+  - Order milik sendiri ditandai dan tombolnya dinonaktifkan.
+- Reservasi: stok tercadang selama order berstatus menunggu, sehingga
+  `available_stock = physical_stock − reserved_stock`.
+- Harga disimpan sebagai snapshot saat order dibuat; perubahan harga katalog
+  tidak mengubah order lama.
+- Rate limit 10 order per menit per pengguna (in-memory per instance).
 
 ---
 
@@ -316,15 +339,18 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
 - `profiles` — profil anggota (`id = auth.users.id`)
 - `activity_logs` — audit insert-only
 - `organization_settings` — key-value JSONB, termasuk `org_name`
-- `categories` — kategori brankas (Disnaker, Barang Haram, Hasil Jewelry)
+- `categories` — kategori brankas (Disnaker, Barang Haram, Prepare, Attachment, Alat Rampok/Heist)
 - `items` — barang, harga jual/setor, satuan, ambang stok, status aktif
 - `stock_movements` — riwayat stok insert-only (`restock`, `order`, `setoran`, `koreksi`)
+- `orders` — order anggota (`menunggu`, `disetujui`, `ditolak`, `selesai`, `dibatalkan`)
+- `order_items` — rincian barang per order dengan snapshot nama, satuan, harga
 
 View `active_member_directory` menyediakan daftar anggota aktif **tanpa kolom
 sensitif** (`rejection_reason`, `approved_by`, `approved_at`).
 
 View `item_stock` menghitung `physical_stock`, `reserved_stock`,
 `available_stock`, `stock_status`, dan `stock_value` dari riwayat stok.
+`reserved_stock` berasal dari `order_items` pada order berstatus `menunggu`.
 
 ### Fungsi helper
 
@@ -334,7 +360,8 @@ View `item_stock` menghitung `physical_stock`, `reserved_stock`,
 ### RPC atomik
 
 `approve_member`, `reject_member`, `change_member_rank`, `set_member_status`,
-`save_category`, `save_item`, `record_stock_movement`. Setiap RPC memeriksa izin,
+`save_category`, `save_item`, `record_stock_movement`, `create_order`,
+`decide_order`, `complete_order`, `cancel_order`. Setiap RPC memeriksa izin,
 mengunci baris target bila perlu, dan menulis `activity_logs` dalam transaksi
 yang sama.
 
@@ -347,9 +374,11 @@ yang sama.
   role (trigger).
 - `stock_movements` juga insert-only; trigger menolak UPDATE/DELETE/TRUNCATE.
 - Trigger `guard_stock_not_negative` mengunci baris barang dan menolak pergerakan
-  yang membuat stok negatif.
-- Tabel `categories`, `items`, dan `stock_movements` tidak memberi grant tulis
-  kepada `authenticated`; semua penulisan lewat RPC.
+  yang membuat stok negatif **atau** turun di bawah stok yang dicadangkan.
+- Tabel `categories`, `items`, `stock_movements`, `orders`, dan `order_items`
+  tidak memberi grant tulis kepada `authenticated`; semua penulisan lewat RPC.
+- Order hanya terlihat oleh pemiliknya, kecuali pemegang `orders.review`.
+- Waka/Oyabun tidak dapat meng-ACC order miliknya sendiri (dicek di RPC).
 - Service role hanya diimpor dari kode server (`import "server-only"`).
 
 ---
@@ -367,7 +396,7 @@ npm run check:security  # uji RLS/RPC memakai akun uji (butuh akun di docs/TEST_
 node scripts/build-apply-all.mjs  # gabungkan ulang supabase/apply_all.sql
 ```
 
-Hasil verifikasi terakhir: **lint, typecheck, build lulus**, **93 pemeriksaan
+Hasil verifikasi terakhir: **lint, typecheck, build lulus**, **118 pemeriksaan
 database offline lulus**, serta **`check:supabase` dan `check:security` lulus
 terhadap proyek Supabase nyata** (lihat `docs/TESTING.md`).
 

@@ -243,7 +243,7 @@ export function DashboardShell({
         <footer className="border-t border-border/50 px-4 py-4 sm:px-6 lg:px-10">
           <div className="mx-auto flex w-full max-w-7xl flex-col gap-1 text-[10px] text-muted-foreground/70 sm:flex-row sm:items-center sm:justify-between">
             <p>Jigokubara-Gumi · FiveM Kotakita · Catatan resmi organisasi</p>
-            <p>Fase 2 — Brankas Barang</p>
+            <p>Fase 3 — Order & Brankas</p>
           </div>
         </footer>
       </div>
