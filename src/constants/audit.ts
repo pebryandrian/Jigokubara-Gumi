@@ -38,6 +38,7 @@ export const ACTIVITY_ACTION_LABELS: Record<string, string> = {
   "archive.update": "Perubahan dokumen arsip",
   "archive.delete": "Dokumen arsip dihapus",
   "order.payment.settled": "Hutang withdraw dilunasi",
+  "settings.update": "Perubahan pengaturan",
 };
 
 export function getActivityActionLabel(action: string) {

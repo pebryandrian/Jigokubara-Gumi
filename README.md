@@ -4,11 +4,12 @@ Sistem administrasi organisasi roleplay **Jigokubara-Gumi** untuk server
 **FiveM Kotakita**. Aplikasi ini adalah buku catatan resmi yang dapat diaudit;
 seluruh transaksi dan serah terima tetap dilakukan manual di dalam game.
 
-**Status: Fase 7 — Arsip & Pengumuman.** Autentikasi, pendaftaran pending,
-jabatan & permission, kerangka layout, manajemen anggota, audit log, **katalog
-brankas, stok, riwayat stok**, **deposit/withdraw dengan reservasi stok**,
-**brankas uang dua saldo**, **setoran wajib dan pendapatan anggota**, serta
-**pengumuman internal dan arsip dokumen** sudah berfungsi.
+**Status: Fase 8 — Master Data & Pengaturan.** Autentikasi, pendaftaran
+pending, jabatan & permission, kerangka layout, manajemen anggota, audit log,
+**katalog brankas, stok, riwayat stok**, **deposit/withdraw dengan reservasi
+stok**, **brankas uang dua saldo**, **setoran wajib dan pendapatan anggota**,
+**pengumuman internal dan arsip dokumen**, serta **master data dan pengaturan
+organisasi** sudah berfungsi.
 
 ---
 
@@ -111,7 +112,8 @@ Jalankan:
 npm run dev
 ```
 
-Buka <http://localhost:3000> → diarahkan ke `/login`.
+Buka <http://localhost:3000> → halaman pertama adalah **landing page publik**.
+Tombol “Masuk ke Brankas” menuju `/login`; rute internal tetap memaksa login.
 
 ---
 
@@ -220,6 +222,8 @@ Script bersifat idempoten dan menulis satu baris audit log
 
 | Rute | Akses |
 |---|---|
+| `/` | Publik — landing page (anggota aktif dialihkan ke `/dashboard`) |
+| `/login`, `/register` | Publik |
 | `/dashboard`, `/brankas`, `/order`, `/deposits`, `/payroll`, `/announcements` | Anggota aktif |
 | `/kelola` | `catalog.manage` atau `inventory.manage` |
 | `/treasury`, `/transactions` | `treasury.read` |
@@ -437,6 +441,30 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
   - Audit: `archive.upload`, `archive.update`, `archive.delete`.
 - Dashboard: widget **Pengumuman** menampilkan 3 pengumuman teratas
   (tersemat lebih dulu) dengan tautan "Lihat semua".
+
+## 7g. Fitur Fase 8 — Master Data & Pengaturan
+
+- `/master` (khusus Oyabun) dengan tiga tab:
+  - **Ringkasan**: kartu barang aktif, aturan setoran, harga belum lengkap, dan
+    barang tanpa gambar. Panel **Perlu dilengkapi** memisahkan harga jual Uang
+    Putih, Uang Merah, dan harga setor yang masih kosong — masing-masing
+    menyebutkan transaksi apa yang akan ditolak. Ada pintasan ke Kelola Barang
+    dan peta "alur data acuan".
+  - **Aturan Setoran**: tabel aturan (barang, target, periode, status) dengan
+    dialog tambah/ubah yang sama seperti di `/deposits`; di ponsel berubah
+    menjadi kartu.
+  - **Referensi**: matriks **jabatan × izin** (3 jabatan, 15 izin) dengan
+    penanda Oyabun selalu penuh, plus ringkasan kategori brankas.
+- `/settings` (khusus Oyabun):
+  - Form identitas organisasi: **nama, tagline, URL logo, kontak Discord**
+    dengan validasi panjang dan skema URL (harus `/` atau `http(s)://`).
+  - Nilai benar-benar dipakai UI: sidebar, header ponsel, dan footer membaca
+    `organization_settings` sehingga perubahan langsung terlihat.
+  - Ringkasan data (anggota aktif, pendaftaran menunggu, barang aktif, aturan
+    setoran), info pengaturan sistem, dan pintasan ke Master Data/Audit Log.
+- Migrasi `0024` menambah RPC `save_organization_settings` yang hanya boleh
+  dipanggil pemegang `settings.manage`, menolak kunci asing, dan menulis audit
+  log `settings.update` berisi before/after.
 
 ---
 

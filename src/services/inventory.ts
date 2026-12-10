@@ -194,8 +194,7 @@ export async function getCatalogSummary() {
 export async function listStockMovements(options?: {
   limit?: number;
   itemId?: string;
-}): Promise<{ items: StockMovement[]; error?: string }> {
-  const supabase = await createClient();
+}): Promise<{ items: StockMovement[]; error?: string }> {  const supabase = await createClient();
   const limit = Math.min(200, Math.max(1, options?.limit ?? 60));
 
   let query = supabase
@@ -254,5 +253,81 @@ export async function listStockMovements(options?: {
       item_name: itemNames.get(row.item_id) ?? null,
       actor_name: row.actor_id ? actorNames.get(row.actor_id) ?? null : null,
     })),
+  };
+}
+
+// ------------------------------------------------------------
+// Kesehatan katalog (Fase 8 — Master Data)
+// Dipakai untuk menemukan barang yang harganya/gambarnya belum lengkap
+// sehingga withdraw atau deposit gagal di tengah jalan.
+// ------------------------------------------------------------
+export interface CatalogHealth {
+  totalItems: number;
+  inactiveItems: number;
+  missingSellPrice: number;
+  missingSellPriceKotor: number;
+  missingDepositPrice: number;
+  missingImage: number;
+  missingPriceExamples: string[];
+}
+
+export async function getCatalogHealth(): Promise<CatalogHealth> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("items")
+    .select(
+      "id, name, sell_price, sell_price_kotor, deposit_price, image_path, is_active, is_sellable"
+    );
+
+  if (error || !data) {
+    return {
+      totalItems: 0,
+      inactiveItems: 0,
+      missingSellPrice: 0,
+      missingSellPriceKotor: 0,
+      missingDepositPrice: 0,
+      missingImage: 0,
+      missingPriceExamples: [],
+    };
+  }
+
+  const rows = data as {
+    id: string;
+    name: string;
+    sell_price: number | string | null;
+    sell_price_kotor: number | string | null;
+    deposit_price: number | string | null;
+    image_path: string | null;
+    is_active: boolean;
+    is_sellable: boolean;
+  }[];
+
+  const active = rows.filter((row) => row.is_active);
+  const sellable = active.filter((row) => row.is_sellable);
+  const depositable = active.filter((row) => !row.is_sellable);
+
+  const missingSellPrice = sellable.filter(
+    (row) => toNumber(row.sell_price) === null
+  );
+  const missingSellPriceKotor = sellable.filter(
+    (row) => toNumber(row.sell_price_kotor) === null
+  );
+  const missingDepositPrice = depositable.filter(
+    (row) => toNumber(row.deposit_price) === null
+  );
+
+  return {
+    totalItems: active.length,
+    inactiveItems: rows.length - active.length,
+    missingSellPrice: missingSellPrice.length,
+    missingSellPriceKotor: missingSellPriceKotor.length,
+    missingDepositPrice: missingDepositPrice.length,
+    missingImage: active.filter((row) => !row.image_path).length,
+    missingPriceExamples: [
+      ...missingSellPrice,
+      ...missingDepositPrice,
+    ]
+      .slice(0, 6)
+      .map((row) => row.name),
   };
 }

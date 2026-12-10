@@ -3,7 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { getSupabaseAnonKey, getSupabaseUrl } from "@/lib/env";
 
 const AUTH_ROUTES = ["/login", "/register", "/pending"];
-const PUBLIC_ROUTES = ["/login", "/register", "/auth-error"];
+const PUBLIC_ROUTES = ["/", "/login", "/register", "/auth-error"];
 const AUTH_CALLBACK_PREFIX = "/auth/";
 
 const SUPABASE_TIMEOUT_MS = 10_000;
@@ -30,7 +30,7 @@ export async function updateSession(request: NextRequest) {
     supabaseUrl = getSupabaseUrl();
     supabaseAnonKey = getSupabaseAnonKey();
   } catch {
-    if (pathname === "/login") {
+    if (pathname === "/login" || pathname === "/") {
       return response;
     }
     const url = request.nextUrl.clone();

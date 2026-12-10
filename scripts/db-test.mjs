@@ -476,7 +476,7 @@ await setUser(member);
 const ranksRead = await db.query("select count(*)::int as n from public.ranks");
 check("Anggota aktif membaca ranks", ranksRead.rows[0]?.n === 3);
 const settingsRead = await db.query("select count(*)::int as n from public.organization_settings");
-check("Anggota aktif membaca organization_settings", settingsRead.rows[0]?.n === 1);
+check("Anggota aktif membaca organization_settings", settingsRead.rows[0]?.n >= 1);
 await expectError(
   "Anggota tidak bisa mengubah organization_settings",
   () =>
@@ -1911,6 +1911,80 @@ check(
       [archiveId]
     )) === 0
 );
+
+// ------------------------------------------------------------
+// Fase 8 — Pengaturan organisasi
+// ------------------------------------------------------------
+await setUser(waka);
+await expectError(
+  "Waka tidak bisa mengubah pengaturan organisasi",
+  () =>
+    db.query(
+      "select public.save_organization_settings('{\"org_name\":\"Waka Corp\"}'::jsonb)"
+    ),
+  "pengelola pengaturan"
+);
+await reset();
+
+await setUser(oyabun);
+const savedSettings = await scalar(
+  `select public.save_organization_settings(
+     '{"org_name":"Jigokubara-Gumi","org_tagline":"FiveM Kotakita","contact_discord":"discord.gg/kotakita"}'::jsonb
+   )`
+);
+await reset();
+check(
+  "Oyabun dapat menyimpan pengaturan organisasi",
+  typeof savedSettings === "object" &&
+    (await scalar(
+      "select value #>> '{}' from public.organization_settings where key = 'org_tagline'"
+    )) === "FiveM Kotakita" &&
+    (await scalar(
+      "select value #>> '{}' from public.organization_settings where key = 'contact_discord'"
+    )) === "discord.gg/kotakita"
+);
+check(
+  "perubahan pengaturan menulis audit log",
+  (await scalar(
+    "select count(*)::int from public.activity_logs where action = 'settings.update'"
+  )) >= 1
+);
+
+await setUser(oyabun);
+await expectError(
+  "nama organisasi terlalu pendek ditolak",
+  () =>
+    db.query(
+      "select public.save_organization_settings('{\"org_name\":\"X\"}'::jsonb)"
+    ),
+  "nama organisasi"
+);
+await expectError(
+  "kunci pengaturan asing ditolak",
+  () =>
+    db.query(
+      "select public.save_organization_settings('{\"secret_backdoor\":\"x\"}'::jsonb)"
+    ),
+  "tidak dikenal"
+);
+await expectError(
+  "url logo tanpa skema ditolak",
+  () =>
+    db.query(
+      "select public.save_organization_settings('{\"org_logo_url\":\"javascript:alert(1)\"}'::jsonb)"
+    ),
+  "url logo"
+);
+await reset();
+
+await setUser(aniki);
+check(
+  "anggota biasa tetap dapat membaca pengaturan",
+  (await scalar(
+    "select value #>> '{}' from public.organization_settings where key = 'org_name'"
+  )) === "Jigokubara-Gumi"
+);
+await reset();
 
 // ------------------------------------------------------------
 // Idempotensi bundel migrasi

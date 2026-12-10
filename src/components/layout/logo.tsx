@@ -6,7 +6,9 @@ interface LogoProps {
   size?: number;
   href?: string | null;
   showText?: boolean;
+  name?: string;
   subtitle?: string;
+  src?: string;
   className?: string;
   priority?: boolean;
 }
@@ -15,7 +17,9 @@ export function Logo({
   size = 44,
   href = "/dashboard",
   showText = true,
+  name = "Jigokubara",
   subtitle = "Administrasi Organisasi",
+  src = "/images/jigokubara-mark.png",
   className,
   priority = false,
 }: LogoProps) {
@@ -26,11 +30,12 @@ export function Logo({
         style={{ width: size, height: size }}
       >
         <Image
-          src="/images/jigokubara-mark.png"
-          alt="Logo Jigokubara-Gumi"
+          src={src}
+          alt={`Logo ${name}`}
           width={size}
           height={size}
           priority={priority}
+          unoptimized={!src.startsWith("/images/")}
           className="h-full w-full object-cover"
         />
         <span className="pointer-events-none absolute inset-0 rounded-[10px] ring-1 ring-inset ring-black/40" />
@@ -38,10 +43,10 @@ export function Logo({
       {showText ? (
         <span className="flex min-w-0 flex-col">
           <span
-            className="font-heading font-semibold tracking-[0.14em] whitespace-nowrap text-gold uppercase"
+            className="truncate font-heading font-semibold tracking-[0.14em] whitespace-nowrap text-gold uppercase"
             style={{ fontSize: Math.max(13, size * 0.32) }}
           >
-            Jigokubara
+            {name}
           </span>
           <span
             className="truncate tracking-[0.1em] whitespace-nowrap text-muted-foreground uppercase"

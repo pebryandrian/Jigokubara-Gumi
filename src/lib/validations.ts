@@ -341,5 +341,36 @@ export const archiveDocumentIdSchema = z.object({
   id: z.string().uuid("Dokumen tidak valid."),
 });
 
+// ------------------------------------------------------------
+// Fase 8 - Master Data & Pengaturan
+// ------------------------------------------------------------
+export const organizationSettingsSchema = z.object({
+  org_name: z
+    .string()
+    .trim()
+    .min(2, "Nama organisasi minimal 2 karakter.")
+    .max(60, "Nama organisasi maksimal 60 karakter."),
+  org_tagline: z
+    .string()
+    .trim()
+    .max(80, "Tagline maksimal 80 karakter."),
+  org_logo_url: z
+    .string()
+    .trim()
+    .max(300, "URL logo maksimal 300 karakter.")
+    .refine(
+      (value) => value === "" || /^(\/|https?:\/\/)/.test(value),
+      "URL logo harus diawali \"/\" atau \"http(s)://\"."
+    ),
+  contact_discord: z
+    .string()
+    .trim()
+    .max(120, "Kontak Discord maksimal 120 karakter."),
+});
+
+export type OrganizationSettingsInput = z.infer<
+  typeof organizationSettingsSchema
+>;
+
 export type AnnouncementInput = z.infer<typeof announcementSchema>;
 export type ArchiveDocumentInput = z.infer<typeof archiveDocumentSchema>;

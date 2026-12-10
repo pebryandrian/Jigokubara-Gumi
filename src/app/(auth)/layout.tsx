@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { Logo } from "@/components/layout/logo";
 import { GoldDivider } from "@/components/layout/gold-divider";
 
@@ -37,7 +38,7 @@ export default function AuthLayout({
 
         <div className="relative flex h-svh flex-col justify-between gap-8 overflow-y-auto p-10 xl:p-12">
           <div className="shrink-0">
-            <Logo href={null} size={56} priority />
+            <Logo href="/" size={56} priority />
           </div>
 
           <div className="max-w-lg space-y-6">
@@ -79,11 +80,17 @@ export default function AuthLayout({
         <div className="pointer-events-none absolute inset-0 asanoha-overlay opacity-[0.025] lg:hidden" />
         <div className="relative w-full max-w-md">
           <div className="mb-8 flex flex-col items-center gap-3 text-center lg:hidden">
-            <Logo href={null} size={64} priority />
+            <Logo href="/" size={64} priority />
           </div>
           {children}
-          <p className="mt-8 text-center text-[11px] text-muted-foreground">
-            Lingkungan internal · Hanya untuk anggota Jigokubara-Gumi
+          <p className="mt-8 flex flex-col items-center gap-2 text-center text-[11px] text-muted-foreground">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 text-gold/80 transition-colors hover:text-gold"
+            >
+              ← Kembali ke beranda
+            </Link>
+            <span>Lingkungan internal · Hanya untuk anggota Jigokubara-Gumi</span>
           </p>
         </div>
       </main>

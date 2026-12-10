@@ -68,6 +68,12 @@ interface DashboardShellProps {
   };
   permissions: PermissionCode[];
   isOyabun: boolean;
+  branding: {
+    name: string;
+    tagline: string;
+    logoUrl: string;
+    contactDiscord?: string;
+  };
 }
 
 export function DashboardShell({
@@ -75,6 +81,7 @@ export function DashboardShell({
   user,
   permissions,
   isOyabun,
+  branding,
 }: DashboardShellProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -107,6 +114,8 @@ export function DashboardShell({
   const activeLabel =
     allVisibleItems.find((item) => item.href === activeHref)?.label ??
     "Dashboard";
+
+  const settingsContact = branding.contactDiscord ?? "";
 
   const renderNavigation = (label: string) => (
     <nav
@@ -205,7 +214,12 @@ export function DashboardShell({
     <div className="min-h-svh lg:grid lg:grid-cols-[276px_1fr]">
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[276px] flex-col border-r border-sidebar-border/80 bg-sidebar/95 backdrop-blur lg:flex">
         <div className="flex h-[76px] shrink-0 items-center border-b border-sidebar-border/80 px-5">
-          <Logo size={40} subtitle="Administrasi Organisasi" />
+          <Logo
+            size={40}
+            name={branding.name}
+            subtitle={branding.tagline || "Administrasi Organisasi"}
+            src={branding.logoUrl || undefined}
+          />
         </div>
         {renderNavigation("Navigasi utama")}
         {userFooter}
@@ -228,7 +242,7 @@ export function DashboardShell({
               {activeLabel}
             </p>
             <p className="truncate text-[10px] text-muted-foreground">
-              Jigokubara-Gumi
+              {branding.name}
             </p>
           </div>
           <Avatar className="size-8 border border-gold/25">
@@ -244,8 +258,16 @@ export function DashboardShell({
 
         <footer className="border-t border-border/50 px-4 py-4 sm:px-6 lg:px-10">
           <div className="mx-auto flex w-full max-w-7xl flex-col gap-1 text-[10px] text-muted-foreground/70 sm:flex-row sm:items-center sm:justify-between">
-            <p>Jigokubara-Gumi · FiveM Kotakita · Catatan resmi organisasi</p>
-            <p>Fase 7 — Arsip &amp; Pengumuman</p>
+            <p className="leading-relaxed">
+              {branding.name}
+              {branding.tagline ? ` · ${branding.tagline}` : ""}
+              <span className="hidden sm:inline">
+                {settingsContact ? ` · ${settingsContact}` : ""}
+              </span>
+            </p>
+            <p className="hidden leading-relaxed sm:block">
+              Fase 8 — Master Data &amp; Pengaturan
+            </p>
           </div>
         </footer>
       </div>
@@ -257,10 +279,15 @@ export function DashboardShell({
         >
           <SheetTitle className="sr-only">Menu navigasi</SheetTitle>
           <SheetDescription className="sr-only">
-            Navigasi halaman Jigokubara-Gumi sesuai izin akun.
+            Navigasi halaman {branding.name} sesuai izin akun.
           </SheetDescription>
           <div className="flex h-[76px] shrink-0 items-center border-b border-sidebar-border/80 px-5">
-            <Logo size={40} subtitle="Administrasi Organisasi" />
+            <Logo
+              size={40}
+              name={branding.name}
+              subtitle={branding.tagline || "Administrasi Organisasi"}
+              src={branding.logoUrl || undefined}
+            />
           </div>
           {renderNavigation("Navigasi utama (ponsel)")}
           {userFooter}

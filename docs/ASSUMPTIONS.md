@@ -403,11 +403,63 @@ paling aman untuk keamanan dan operasional organisasi.
     baru dihapus kembali, dan berkas lama baru dihapus setelah metadata berhasil
     diperbarui.
 
+## Landing page publik (keputusan)
+
+105. **`/` menjadi landing page, bukan pengalihan.** Sebelumnya `/` langsung
+     me-redirect ke `/dashboard`. Sekarang `/` menampilkan halaman pengantar
+     publik yang menjelaskan produk dan menautkan ke `/login` serta `/register`.
+     `/` ditambahkan ke `PUBLIC_ROUTES` di middleware sehingga pengunjung tanpa
+     sesi tidak dipaksa ke `/login`.
+106. **Anggota aktif tetap diarahkan ke dashboard.** `/` masuk daftar
+     `AUTH_ROUTES`, jadi pengguna dengan status `active` yang membuka `/` tetap
+     dipindahkan ke `/dashboard`. Akun pending tetap diarahkan ke `/pending`.
+107. **Konten landing sepenuhnya statis.** Tidak ada query Supabase, sehingga
+     halaman dapat dirender statis dan tetap cepat. Angka pada kartu pratinjau
+     brankas disamarkan agar tidak menyesatkan dan tidak membocorkan data.
+108. **Animasi memakai CSS, bukan pustaka baru.** Efek memakai keyframes di
+     `globals.css` (aurora, bara emas, marquee, scan-line, shimmer emas) dan
+     `IntersectionObserver` untuk reveal saat digulir serta hitung-naik angka.
+     Semua animasi dinonaktifkan bila `prefers-reduced-motion: reduce`.
+109. **Konten tetap terbaca tanpa JavaScript.** Elemen reveal dirender tersembunyi
+     lewat CSS, lalu `<noscript>` mengembalikannya terlihat; CountUp merender
+     nilai akhir sejak awal. Tidak ada konten yang bergantung pada animasi.
+
+## Fase 8 — Master Data & Pengaturan (keputusan)
+
+110. **`/master` menjadi pusat data acuan, bukan duplikat Kelola Barang.**
+     Perubahan katalog (barang, kategori, harga, stok) tetap di `/kelola` agar
+     hanya ada satu tempat menulis. `/master` menampilkan kesehatan katalog,
+     mengelola aturan setoran, dan memuat matriks jabatan × izin sebagai rujukan.
+111. **Panel "Perlu dilengkapi" menghitung dari data nyata.** Barang aktif yang
+     dapat dijual tanpa `sell_price`/`sell_price_kotor`, dan barang setoran tanpa
+     `deposit_price`, dihitung terpisah karena masing-masing memblokir transaksi
+     berbeda. Angka ini bukan peringatan kosmetik: withdraw atau deposit barang
+     tersebut memang akan ditolak RPC.
+112. **Matriks izin menandai Oyabun selalu penuh.** Oyabun tidak disimpan di
+     `rank_permissions` (ia memakai `is_oyabun()`), sehingga kolomnya diisi
+     centang dengan gaya berbeda dan keterangan agar tidak disalahartikan sebagai
+     hasil pemetaan tabel.
+113. **Pengaturan memakai whitelist kunci.** `save_organization_settings` hanya
+     menerima `org_name`, `org_tagline`, `org_logo_url`, dan `contact_discord`,
+     memvalidasi panjang serta skema URL logo, lalu menulis audit log
+     `settings.update`. Kunci asing ditolak agar tabel tidak menjadi tempat
+     sampah data.
+114. **Branding benar-benar dipakai.** Layout dashboard membaca pengaturan dan
+     meneruskannya ke `Logo` (nama, tagline, logo) serta footer (nama, tagline,
+     kontak Discord). Perubahan disimpan dengan `revalidatePath("/", "layout")`
+     sehingga seluruh shell ikut segar tanpa perlu login ulang.
+115. **Halaman login tetap memakai logo bawaan.** Policy `organization_settings`
+     hanya untuk anggota aktif, sehingga rute publik tidak membacanya.
+
 ## Fase berikutnya (belum dikerjakan)
 
-105. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
+116. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
      sehingga fitur ini ditunda tanpa rencana.
-106. Ekspor CSV dan dashboard statistik lanjutan belum dikerjakan (P2).
-107. Lima belas barang belum punya berkas gambar: Bulu Babi, Bulu Rubah, tiga
+117. Ekspor CSV dan dashboard statistik lanjutan belum dikerjakan (P2).
+118. Lima belas barang belum punya berkas gambar: Bulu Babi, Bulu Rubah, tiga
      barang Singkong, Kotoran Hewan, Pupuk, Serbuk Kayu, empat Attachment, dan
      tiga jenis peluru. Semuanya tampil dengan ikon kategori.
+119. Pengaturan organisasi sengaja dibatasi empat kunci. Menambah preferensi baru
+     berarti menambah migrasi dan memperbarui whitelist di RPC.
+120. Logo pada halaman login/daftar tetap memakai berkas bawaan karena rute
+     publik tidak boleh membaca `organization_settings`.
