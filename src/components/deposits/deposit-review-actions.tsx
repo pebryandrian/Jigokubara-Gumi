@@ -4,7 +4,10 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Loader2, ShieldX, X } from "lucide-react";
 import { toast } from "sonner";
-import { verifyDepositAction } from "@/app/(dashboard)/deposits/actions";
+import {
+  verifyDepositsAction,
+  verifyDepositAction,
+} from "@/app/(dashboard)/deposits/actions";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -18,20 +21,19 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 interface DepositReviewActionsProps {
-  depositId: string;
+  depositIds: string[];
   memberName: string;
-  itemName: string;
-  quantity: number;
+  /** Ringkasan barang, mis. "2× Bulu Ayam, 1× Berlian". */
+  summary: string;
   isSelf: boolean;
 }
 
 type Mode = "approve" | "reject" | null;
 
 export function DepositReviewActions({
-  depositId,
+  depositIds,
   memberName,
-  itemName,
-  quantity,
+  summary,
   isSelf,
 }: DepositReviewActionsProps) {
   const router = useRouter();
@@ -39,6 +41,8 @@ export function DepositReviewActions({
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  const isBatch = depositIds.length > 1;
 
   function close() {
     if (isPending) return;
@@ -51,10 +55,16 @@ export function DepositReviewActions({
     setError(null);
 
     startTransition(async () => {
-      const result = await verifyDepositAction({
-        deposit_id: depositId,
-        approve: true,
-      });
+      const result =
+        depositIds.length === 1
+          ? await verifyDepositAction({
+              deposit_id: depositIds[0],
+              approve: true,
+            })
+          : await verifyDepositsAction({
+              deposit_ids: depositIds,
+              approve: true,
+            });
 
       if (result.error) {
         setError(result.error);
@@ -76,11 +86,18 @@ export function DepositReviewActions({
     }
 
     startTransition(async () => {
-      const result = await verifyDepositAction({
-        deposit_id: depositId,
-        approve: false,
-        reason: reason.trim(),
-      });
+      const result =
+        depositIds.length === 1
+          ? await verifyDepositAction({
+              deposit_id: depositIds[0],
+              approve: false,
+              reason: reason.trim(),
+            })
+          : await verifyDepositsAction({
+              deposit_ids: depositIds,
+              approve: false,
+              reason: reason.trim(),
+            });
 
       if (result.error) {
         setError(result.error);
@@ -105,7 +122,7 @@ export function DepositReviewActions({
           className="h-7 gap-1 bg-status-approved/15 text-[11px] text-status-approved hover:bg-status-approved/25"
         >
           <Check className="size-3.5" />
-          Verifikasi
+          {isBatch ? `Verifikasi ${depositIds.length}` : "Verifikasi"}
         </Button>
         <Button
           type="button"
@@ -127,14 +144,18 @@ export function DepositReviewActions({
             <DialogTitle>Verifikasi setoran</DialogTitle>
             <DialogDescription>
               Setoran{" "}
-              <span className="font-medium text-foreground">
-                {quantity}× {itemName}
-              </span>{" "}
-              dari{" "}
+              <span className="font-medium text-foreground">{summary}</span> dari{" "}
               <span className="font-medium text-foreground">{memberName}</span>{" "}
               akan menambah stok brankas dan pendapatan anggota.
             </DialogDescription>
           </DialogHeader>
+
+          {isBatch ? (
+            <p className="rounded-md border border-gold/20 bg-gold/5 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
+              {depositIds.length} barang dalam satu kiriman akan diverifikasi
+              sekaligus. Periksa semuanya sudah ada di brankas game.
+            </p>
+          ) : null}
 
           <p className="rounded-md border border-gold/20 bg-gold/5 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
             Pastikan barang benar-benar sudah diterima di brankas game sebelum
@@ -162,7 +183,9 @@ export function DepositReviewActions({
               ) : (
                 <Check className="size-4" />
               )}
-              Verifikasi setoran
+              {isBatch
+                ? `Verifikasi ${depositIds.length} setoran`
+                : "Verifikasi setoran"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -181,9 +204,11 @@ export function DepositReviewActions({
           </DialogHeader>
 
           <div className="space-y-2">
-            <Label htmlFor={`reject-deposit-${depositId}`}>Alasan penolakan</Label>
+            <Label htmlFor={`reject-deposit-${depositIds[0]}`}>
+              Alasan penolakan
+            </Label>
             <Textarea
-              id={`reject-deposit-${depositId}`}
+              id={`reject-deposit-${depositIds[0]}`}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
               placeholder="Contoh: Barang tidak ditemukan di brankas game."
@@ -216,7 +241,7 @@ export function DepositReviewActions({
               ) : (
                 <X className="size-4" />
               )}
-              Tolak setoran
+              {isBatch ? `Tolak ${depositIds.length} setoran` : "Tolak setoran"}
             </Button>
           </DialogFooter>
         </DialogContent>

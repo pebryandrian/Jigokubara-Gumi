@@ -15,7 +15,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDate, formatDateTime, getInitials } from "@/lib/utils";
-import { ITEM_UNIT_LABELS, type DepositStatus } from "@/types";
+import { ITEM_UNIT_LABELS, type Deposit, type DepositStatus } from "@/types";
 
 const SUB_TABS: {
   value: DepositStatus | "all";
@@ -35,6 +35,24 @@ function buildUrl(params: { sub: string; page?: number }) {
   const search = new URLSearchParams({ tab: "setoran", sub: params.sub });
   if (params.page && params.page > 1) search.set("page", String(params.page));
   return `/persetujuan?${search.toString()}`;
+}
+
+/**
+ * Satu kiriman deposit (batch) disimpan sebagai beberapa baris setoran.
+ * Baris dengan batch dan status yang sama digabung agar Waka melihat satu
+ * kartu per kiriman — catatan dan bukti screenshot tidak tampil berulang.
+ */
+function groupDeposits(rows: Deposit[]): Deposit[][] {
+  const groups = new Map<string, Deposit[]>();
+
+  for (const row of rows) {
+    const key = `${row.batch_id ?? row.id}:${row.status}`;
+    const existing = groups.get(key);
+    if (existing) existing.push(row);
+    else groups.set(key, [row]);
+  }
+
+  return [...groups.values()];
 }
 
 interface DepositReviewQueueProps {
@@ -123,12 +141,27 @@ export async function DepositReviewQueue({
         </Card>
       ) : (
         <div className="space-y-3">
-          {result.items.map((deposit) => {
-            const isSelf = deposit.user_id === currentUserId;
-            const memberName = deposit.requester?.ic_name ?? "Anggota";
+          {groupDeposits(result.items).map((group) => {
+            const first = group[0];
+            const isSelf = first.user_id === currentUserId;
+            const memberName = first.requester?.ic_name ?? "Anggota";
+            const isBatch = group.length > 1;
+            const totalValue = group.reduce((sum, row) => sum + row.value, 0);
+            const pendingIds = group
+              .filter((row) => row.status === "menunggu")
+              .map((row) => row.id);
+            const summary = group
+              .map((row) => `${row.quantity}× ${row.item_name ?? "Barang"}`)
+              .join(", ");
+            const note = group.find((row) => row.note)?.note ?? null;
+            const proofUrl =
+              group.find((row) => row.proof_url)?.proof_url ?? null;
+            const rejectionReason =
+              group.find((row) => row.rejection_reason)?.rejection_reason ?? null;
+            const batchId = first.batch_id;
 
             return (
-              <Card key={deposit.id} className="surface-panel border-gold/12">
+              <Card key={group.map((row) => row.id).join("-")} className="surface-panel border-gold/12">
                 <CardContent className="space-y-3 p-4 sm:p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex items-start gap-3">
@@ -151,22 +184,30 @@ export async function DepositReviewQueue({
                             </Badge>
                           ) : null}
                           <StatusBadge
-                            status={deposit.status}
+                            status={first.status}
                             label={
-                              deposit.status === "diverifikasi"
+                              first.status === "diverifikasi"
                                 ? "Diverifikasi"
-                                : deposit.status === "menunggu"
+                                : first.status === "menunggu"
                                   ? "Menunggu"
                                   : "Ditolak"
                             }
                           />
+                          {isBatch ? (
+                            <Badge
+                              variant="outline"
+                              className="border-border/70 text-[9px] text-muted-foreground"
+                            >
+                              {group.length} barang
+                            </Badge>
+                          ) : null}
                         </div>
                         <p className="mt-0.5 text-[10px] text-muted-foreground">
-                          @{deposit.requester?.username ?? "—"}
+                          @{first.requester?.username ?? "—"}
                           {" · "}
-                          {formatDateTime(deposit.created_at)} · periode{" "}
-                          {formatDate(deposit.period_start)}–
-                          {formatDate(deposit.period_end)}
+                          {formatDateTime(first.created_at)} · periode{" "}
+                          {formatDate(first.period_start)}–
+                          {formatDate(first.period_end)}
                         </p>
                       </div>
                     </div>
@@ -177,79 +218,95 @@ export async function DepositReviewQueue({
                           Nilai
                         </p>
                         <Money
-                          value={deposit.value}
+                          value={totalValue}
                           className="text-sm font-semibold text-gold"
                         />
                       </div>
-                      {deposit.status === "menunggu" ? (
+                      {pendingIds.length > 0 ? (
                         <DepositReviewActions
-                          depositId={deposit.id}
+                          depositIds={pendingIds}
                           memberName={memberName}
-                          itemName={deposit.item_name ?? "Barang"}
-                          quantity={deposit.quantity}
+                          summary={summary}
                           isSelf={isSelf}
                         />
                       ) : (
                         <span className="text-[11px] text-muted-foreground">
-                          {deposit.payroll_id ? "Sudah dibayar" : "—"}
+                          {first.payroll_id ? "Sudah dibayar" : "Belum dibayar"}
                         </span>
                       )}
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border border-border/60 bg-background/25 px-3 py-2 text-xs">
-                    <span className="flex items-center gap-2">
-                      <ItemThumb
-                        imagePath={deposit.item_image}
-                        size="sm"
-                        className="size-7"
-                      />
-                      <span className="text-foreground">
-                        {deposit.quantity}× {deposit.item_name ?? "Barang"}
-                      </span>
-                      <span className="text-muted-foreground">
-                        {deposit.unit ? ITEM_UNIT_LABELS[deposit.unit] : ""}
-                      </span>
-                    </span>
-                    <span className="text-muted-foreground">
-                      Harga setor{" "}
-                      <Money
-                        value={deposit.unit_price}
-                        className="text-[11px] text-foreground"
-                      />
-                    </span>
+                  <div className="space-y-1.5 rounded-md border border-border/60 bg-background/25 p-3">
+                    {group.map((row) => (
+                      <div
+                        key={row.id}
+                        className="flex items-center justify-between gap-3 text-xs"
+                      >
+                        <span className="flex min-w-0 items-center gap-2">
+                          <ItemThumb
+                            imagePath={row.item_image}
+                            size="sm"
+                            className="size-7"
+                          />
+                          <span className="truncate text-foreground">
+                            {row.quantity}× {row.item_name ?? "Barang"}
+                          </span>
+                          <span className="shrink-0 text-muted-foreground">
+                            {row.unit ? ITEM_UNIT_LABELS[row.unit] : ""}
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-right text-muted-foreground">
+                          {row.quantity > 1 ? (
+                            <>
+                              <Money
+                                value={row.unit_price}
+                                className="text-[10px] text-muted-foreground"
+                              />{" "}
+                              ×{row.quantity}{" "}
+                            </>
+                          ) : null}
+                          <Money
+                            value={row.value}
+                            className="text-[11px] text-gold"
+                          />
+                        </span>
+                      </div>
+                    ))}
                   </div>
 
-                  {deposit.note ? (
+                  {note ? (
                     <p className="rounded-md border border-border/60 bg-background/25 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
                       <span className="font-medium text-foreground">
                         Catatan:
                       </span>{" "}
-                      {deposit.note}
+                      {note}
                     </p>
                   ) : null}
 
-                  {deposit.batch_id ? (
+                  {batchId ? (
                     <p className="text-[10px] text-muted-foreground">
-                      Batch #{deposit.batch_id.slice(0, 8).toUpperCase()} — satu
-                      kiriman bersama barang lain.
+                      Batch #{batchId.slice(0, 8).toUpperCase()}
+                      {isBatch
+                        ? ` — satu kiriman berisi ${group.length} barang.`
+                        : " — satu kiriman."}
                     </p>
                   ) : null}
 
-                  {deposit.proof_url ? (
+                  {proofUrl ? (
                     <a
-                      href={deposit.proof_url}
+                      href={proofUrl}
                       target="_blank"
                       rel="noreferrer"
                       className="block w-fit overflow-hidden rounded-lg border border-border/70 transition-colors hover:border-gold/40"
                     >
                       <Image
-                        src={deposit.proof_url}
+                        src={proofUrl}
                         alt="Bukti deposit"
                         width={640}
                         height={360}
                         unoptimized
-                        className="max-h-48 w-auto object-contain"
+                        className="max-h-40 w-auto object-contain"
                       />
                       <span className="block border-t border-border/60 px-3 py-1.5 text-[10px] text-gold">
                         Buka bukti di tab baru
@@ -261,9 +318,9 @@ export async function DepositReviewQueue({
                     </p>
                   )}
 
-                  {deposit.rejection_reason ? (
+                  {rejectionReason ? (
                     <p className="rounded-md border border-status-rejected/25 bg-status-rejected/8 px-3 py-2 text-[11px] leading-relaxed text-status-rejected">
-                      Alasan penolakan: {deposit.rejection_reason}
+                      Alasan penolakan: {rejectionReason}
                     </p>
                   ) : null}
                 </CardContent>

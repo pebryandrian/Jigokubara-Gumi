@@ -370,14 +370,20 @@ paling aman untuk keamanan dan operasional organisasi.
 92. **Bucket `bukti` privat.** Policy storage: anggota hanya dapat menulis dan
     menghapus di foldernya sendiri, seluruh anggota aktif dapat membaca. Migrasi
     `0020` melewati bagian ini bila proyek tidak memakai Supabase Storage.
+93. **Satu kartu per kiriman deposit.** Baris setoran dengan `batch_id` dan
+    status yang sama digabung menjadi satu kartu di `/persetujuan`, sehingga
+    catatan dan bukti screenshot tidak tampil berulang untuk tiap barang.
+    Verifikasi dan penolakan berlaku untuk seluruh baris dalam batch sekaligus;
+    bila satu baris gagal (mis. sudah diproses pengguna lain), sisanya tetap
+    diproses dan hasilnya dilaporkan ke Waka.
 
 ## Fase 7 dan seterusnya (belum dikerjakan)
 
-92. Arsip dan pengumuman masih placeholder bertema; keduanya berprioritas P2 di
+94. Arsip dan pengumuman masih placeholder bertema; keduanya berprioritas P2 di
     PRD.
-93. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
+95. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
     sehingga fitur ini ditunda tanpa rencana.
-94. Ekspor CSV dan dashboard statistik lanjutan belum dikerjakan (P2).
-95. Lima belas barang belum punya berkas gambar: Bulu Babi, Bulu Rubah, tiga
+96. Ekspor CSV dan dashboard statistik lanjutan belum dikerjakan (P2).
+97. Lima belas barang belum punya berkas gambar: Bulu Babi, Bulu Rubah, tiga
     barang Singkong, Kotoran Hewan, Pupuk, Serbuk Kayu, empat Attachment, dan
     tiga jenis peluru. Semuanya tampil dengan ikon kategori.

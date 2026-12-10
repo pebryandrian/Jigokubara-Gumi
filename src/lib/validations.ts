@@ -266,6 +266,15 @@ export const verifyDepositSchema = z.object({
   reason: z.string().trim().max(500).optional(),
 });
 
+export const verifyDepositsSchema = z.object({
+  deposit_ids: z
+    .array(z.string().uuid("Setoran tidak valid."))
+    .min(1, "Pilih minimal satu setoran.")
+    .max(20, "Maksimal 20 setoran sekali proses."),
+  approve: z.boolean(),
+  reason: z.string().trim().max(500).optional(),
+});
+
 export const depositIdSchema = z.object({
   deposit_id: z.string().uuid("Setoran tidak valid."),
 });

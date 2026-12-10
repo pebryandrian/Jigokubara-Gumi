@@ -10,6 +10,7 @@ import {
   ruleIdSchema,
   submitDepositSchema,
   submitDepositsSchema,
+  verifyDepositsSchema,
   verifyDepositSchema,
 } from "@/lib/validations";
 import type { PermissionCode } from "@/types";
@@ -271,6 +272,69 @@ export async function verifyDepositAction(input: {
     message: parsed.data.approve
       ? "Setoran diverifikasi, stok dan pendapatan diperbarui."
       : "Setoran ditolak.",
+  };
+}
+
+export async function verifyDepositsAction(input: {
+  deposit_ids: string[];
+  approve: boolean;
+  reason?: string;
+}): Promise<DepositActionResult> {
+  const denied = await ensurePermission("deposits.review");
+  if (denied) return denied;
+
+  const parsed = verifyDepositsSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Data tidak valid." };
+  }
+
+  if (!parsed.data.approve && (parsed.data.reason ?? "").trim().length < 5) {
+    return { error: "Alasan penolakan wajib diisi minimal 5 karakter." };
+  }
+
+  const supabase = await createClient();
+  const failed: string[] = [];
+  let successCount = 0;
+
+  for (const depositId of parsed.data.deposit_ids) {
+    const { error } = await supabase.rpc("verify_deposit", {
+      p_deposit_id: depositId,
+      p_approve: parsed.data.approve,
+      p_reason: parsed.data.reason ?? null,
+    });
+
+    if (error) {
+      failed.push(mapRpcError(error.message));
+    } else {
+      successCount += 1;
+    }
+  }
+
+  revalidateDeposits();
+
+  if (successCount === 0) {
+    return { error: failed[0] ?? "Tindakan gagal diproses." };
+  }
+
+  if (failed.length > 0) {
+    return {
+      ok: true,
+      message: `${successCount} setoran ${
+        parsed.data.approve ? "diverifikasi" : "ditolak"
+      }, ${failed.length} gagal: ${failed[0]}`,
+    };
+  }
+
+  return {
+    ok: true,
+    message:
+      parsed.data.deposit_ids.length > 1
+        ? `${successCount} setoran ${
+            parsed.data.approve ? "diverifikasi" : "ditolak"
+          } sekaligus.`
+        : parsed.data.approve
+          ? "Setoran diverifikasi, stok dan pendapatan diperbarui."
+          : "Setoran ditolak.",
   };
 }
 

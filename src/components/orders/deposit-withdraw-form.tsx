@@ -497,11 +497,12 @@ export function DepositWithdrawForm({
                           inputMode="numeric"
                           value={quantity}
                           disabled={!active}
+                          placeholder="0"
                           onChange={(event) =>
                             setQuantity(item, event.target.value)
                           }
                           aria-label={`Jumlah ${item.name}`}
-                          className={`h-7 px-1 text-center text-[11px] ${
+                          className={`h-7 border-border/70 bg-background/60 px-1 text-center text-[11px] disabled:opacity-60 ${
                             overStock ? "border-destructive" : ""
                           }`}
                         />

@@ -7,7 +7,7 @@
 | `npm run lint` | Lulus, 0 error |
 | `npm run typecheck` | Lulus |
 | `npm run build` | Lulus, 30 rute + middleware |
-| `npm run test:db` | **185 pemeriksaan lulus**, 0 gagal (offline, PGlite) |
+| `npm run test:db` | **206 pemeriksaan lulus**, 0 gagal (offline, PGlite) |
 | `npm run check:supabase` | **Semua lulus** terhadap proyek Supabase nyata |
 | `npm run check:security` | **11/11 lulus** terhadap proyek Supabase nyata |
 | Uji browser (desktop + mobile) | Lulus, 0 console error |
@@ -22,7 +22,7 @@ Akun uji yang dipakai tercatat di [`TEST_ACCOUNTS.md`](TEST_ACCOUNTS.md).
 | `npm run lint` | Lulus, 0 error |
 | `npm run typecheck` (`tsc --noEmit`) | Lulus |
 | `npm run build` | Lulus, 30 rute + middleware |
-| `npm run test:db` | **185 pemeriksaan lulus**, 0 gagal |
+| `npm run test:db` | **206 pemeriksaan lulus**, 0 gagal |
 
 `npm run test:db` menjalankan PostgreSQL via **PGlite** dengan mock skema `auth`
 Supabase, lalu mengeksekusi seluruh migrasi, seed, bootstrap, dan skenario
@@ -236,6 +236,30 @@ Dijalankan dengan Chromium headless pada `localhost:3000`.
 | Istilah: Deposit/Withdraw di `/order`, Setoran Wajib tetap | Lulus |
 | Aniki buka `/persetujuan` | Ditolak ke `/no-access` |
 | Console error di `/order`, `/brankas`, dan `/persetujuan` | Tidak ada |
+
+### 3.3 Deposit/Withdraw multi barang, bukti, dan dua harga (Fase 6)
+
+| Skenario | Hasil |
+|---|---|
+| Panel ringkasan, catatan, dan tombol kirim terlihat tanpa menggulir | Lulus (y=350–740 dari 900) |
+| Daftar barang punya area gulir sendiri, layout dua kolom | Lulus |
+| Barang dengan dua harga menampilkan tombol Uang Putih & Uang Merah | Lulus |
+| Pilih Uang Merah: total panel pindah ke "Uang Merah" | Lulus, $300.000 |
+| Pilih Uang Putih: total panel pindah ke "Uang Putih" | Lulus, $250.000 |
+| Kirim withdraw dengan catatan "Wd prepare perang lawan KKMC" + bukti | Lulus, stok tercadang |
+| Riwayat menampilkan catatan dan tautan "Lihat bukti" | Lulus |
+| Waka melihat catatan pemohon di `/persetujuan?tab=withdraw` | Lulus |
+| Waka melihat pratinjau bukti withdraw | Lulus |
+| Total withdraw tidak lagi menampilkan "Belum ditentukan" | Lulus |
+| Waka ACC withdraw dengan harga Uang Merah | Lulus, stok fisik berkurang |
+| Deposit 2–3 barang sekaligus dengan satu bukti | Lulus, satu batch |
+| `/persetujuan?tab=setoran`: satu kartu per batch, catatan & bukti sekali | Lulus |
+| Label "2 barang"/"3 barang" dan total gabungan per batch | Lulus |
+| Verifikasi massal satu batch (tombol "Verifikasi 3") | Lulus, semua baris terverifikasi |
+| Setelah verifikasi, batch pindah ke tab Diverifikasi | Lulus |
+| Status pembayaran tampil jelas ("Belum dibayar"/"Sudah dibayar") | Lulus |
+| Respons HTTP ≥ 400 selama alur | Tidak ada |
+| Console error selama alur | Tidak ada |
 
 ---
 

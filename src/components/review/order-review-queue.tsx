@@ -180,19 +180,34 @@ export async function OrderReviewQueue({
                         <p className="text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
                           Total
                         </p>
-                        <Money
-                          value={order.total_bersih || null}
-                          className="text-sm font-semibold text-gold"
-                          mutedClassName="text-[10px]"
-                        />
+                        {order.total_bersih > 0 ? (
+                          <p className="text-sm font-semibold text-gold">
+                            <Money
+                              value={order.total_bersih}
+                              className="text-sm font-semibold text-gold"
+                              mutedClassName="text-[10px]"
+                            />{" "}
+                            <span className="text-[10px] font-normal">
+                              Uang Putih
+                            </span>
+                          </p>
+                        ) : null}
                         {order.total_kotor > 0 ? (
-                          <p className="text-[10px] text-rose-300">
+                          <p className="text-sm font-semibold text-rose-300">
                             <Money
                               value={order.total_kotor}
-                              className="text-[10px] font-medium"
+                              className="text-sm font-semibold text-rose-300"
                             />{" "}
-                            Uang Merah
+                            <span className="text-[10px] font-normal">
+                              Uang Merah
+                            </span>
                           </p>
+                        ) : null}
+                        {order.total_bersih <= 0 && order.total_kotor <= 0 ? (
+                          <Money
+                            value={null}
+                            mutedClassName="text-[10px]"
+                          />
                         ) : null}
                       </div>
                       <OrderReviewActions
