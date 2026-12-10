@@ -178,6 +178,13 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   dibatalkan: "Dibatalkan",
 };
 
+export type OrderPaymentStatus = "lunas" | "hutang";
+
+export const ORDER_PAYMENT_LABELS: Record<OrderPaymentStatus, string> = {
+  lunas: "Lunas",
+  hutang: "Hutang",
+};
+
 export interface OrderItem {
   id: string;
   order_id: string;
@@ -196,6 +203,7 @@ export interface Order {
   id: string;
   user_id: string;
   status: OrderStatus;
+  payment_status: OrderPaymentStatus;
   total_bersih: number;
   total_kotor: number;
   note: string | null;

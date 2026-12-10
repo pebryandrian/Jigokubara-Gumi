@@ -18,6 +18,31 @@ function toNumber(value: unknown): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
+const ORDER_COLUMNS =
+  "id, user_id, status, payment_status, total_bersih, total_kotor, note, proof_path, rejection_reason, processed_by, decided_at, completed_at, created_at, updated_at";
+
+/** Dipakai bila migrasi 0022 belum dijalankan di database. */
+const ORDER_COLUMNS_LEGACY = ORDER_COLUMNS.replace("payment_status, ", "");
+
+function isMissingPaymentColumn(error: {
+  code?: string;
+  message?: string;
+} | null): boolean {
+  return Boolean(
+    error &&
+      (error.code === "42703" || /payment_status/i.test(error.message ?? ""))
+  );
+}
+
+function normalizeOrder(row: Record<string, unknown>): Order {
+  return {
+    ...(row as unknown as Order),
+    payment_status: (row.payment_status as Order["payment_status"]) ?? "lunas",
+    total_bersih: toNumber(row.total_bersih),
+    total_kotor: toNumber(row.total_kotor),
+  };
+}
+
 function normalizeItem(row: Record<string, unknown>): OrderItem {
   return {
     ...(row as unknown as OrderItem),
@@ -139,30 +164,32 @@ export async function listMyOrders(options?: {
 
   if (!user) return { items: [], error: "Sesi tidak valid." };
 
-  let query = supabase
-    .from("orders")
-    .select(
-      "id, user_id, status, total_bersih, total_kotor, note, proof_path, rejection_reason, processed_by, decided_at, completed_at, created_at, updated_at"
-    )
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: false })
-    .limit(options?.limit ?? 50);
+  const buildQuery = (columns: string) => {
+    let query = supabase
+      .from("orders")
+      .select(columns)
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(options?.limit ?? 50);
 
-  if (options?.status && options.status !== "all") {
-    query = query.eq("status", options.status);
+    if (options?.status && options.status !== "all") {
+      query = query.eq("status", options.status);
+    }
+
+    return query;
+  };
+
+  let { data, error } = await buildQuery(ORDER_COLUMNS);
+
+  if (isMissingPaymentColumn(error)) {
+    ({ data, error } = await buildQuery(ORDER_COLUMNS_LEGACY));
   }
-
-  const { data, error } = await query;
 
   if (error) {
     return { items: [], error: "Order tidak dapat dimuat." };
   }
 
-  const rows = ((data ?? []) as Record<string, unknown>[]).map((row) => ({
-    ...(row as unknown as Order),
-    total_bersih: toNumber(row.total_bersih),
-    total_kotor: toNumber(row.total_kotor),
-  }));
+  const rows = ((data ?? []) as unknown as Record<string, unknown>[]).map(normalizeOrder);
 
   return { items: await withProofUrls(await attachItems(rows, supabase)) };
 }
@@ -178,20 +205,23 @@ export async function listOrdersForReview(options: {
   const perPage = options.perPage ?? 15;
   const from = (page - 1) * perPage;
 
-  let query = supabase
-    .from("orders")
-    .select(
-      "id, user_id, status, total_bersih, total_kotor, note, proof_path, rejection_reason, processed_by, decided_at, completed_at, created_at, updated_at",
-      { count: "exact" }
-    );
+  const buildQuery = (columns: string) => {
+    let query = supabase.from("orders").select(columns, { count: "exact" });
 
-  if (options.status && options.status !== "all") {
-    query = query.eq("status", options.status);
+    if (options.status && options.status !== "all") {
+      query = query.eq("status", options.status);
+    }
+
+    return query
+      .order("created_at", { ascending: options.status === "menunggu" })
+      .range(from, from + perPage - 1);
+  };
+
+  let { data, count, error } = await buildQuery(ORDER_COLUMNS);
+
+  if (isMissingPaymentColumn(error)) {
+    ({ data, count, error } = await buildQuery(ORDER_COLUMNS_LEGACY));
   }
-
-  const { data, count, error } = await query
-    .order("created_at", { ascending: options.status === "menunggu" })
-    .range(from, from + perPage - 1);
 
   if (error) {
     return {
@@ -204,11 +234,7 @@ export async function listOrdersForReview(options: {
     };
   }
 
-  let rows = ((data ?? []) as Record<string, unknown>[]).map((row) => ({
-    ...(row as unknown as Order),
-    total_bersih: toNumber(row.total_bersih),
-    total_kotor: toNumber(row.total_kotor),
-  }));
+  let rows = ((data ?? []) as unknown as Record<string, unknown>[]).map(normalizeOrder);
 
   rows = await attachRequesters(rows, supabase);
   rows = await withProofUrls(await attachItems(rows, supabase));

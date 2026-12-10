@@ -7,7 +7,7 @@
 | `npm run lint` | Lulus, 0 error |
 | `npm run typecheck` | Lulus |
 | `npm run build` | Lulus, 30 rute + middleware |
-| `npm run test:db` | **206 pemeriksaan lulus**, 0 gagal (offline, PGlite) |
+| `npm run test:db` | **213 pemeriksaan lulus**, 0 gagal (offline, PGlite) |
 | `npm run check:supabase` | **Semua lulus** terhadap proyek Supabase nyata |
 | `npm run check:security` | **11/11 lulus** terhadap proyek Supabase nyata |
 | Uji browser (desktop + mobile) | Lulus, 0 console error |
@@ -22,7 +22,7 @@ Akun uji yang dipakai tercatat di [`TEST_ACCOUNTS.md`](TEST_ACCOUNTS.md).
 | `npm run lint` | Lulus, 0 error |
 | `npm run typecheck` (`tsc --noEmit`) | Lulus |
 | `npm run build` | Lulus, 30 rute + middleware |
-| `npm run test:db` | **206 pemeriksaan lulus**, 0 gagal |
+| `npm run test:db` | **213 pemeriksaan lulus**, 0 gagal |
 
 `npm run test:db` menjalankan PostgreSQL via **PGlite** dengan mock skema `auth`
 Supabase, lalu mengeksekusi seluruh migrasi, seed, bootstrap, dan skenario
@@ -258,6 +258,12 @@ Dijalankan dengan Chromium headless pada `localhost:3000`.
 | Verifikasi massal satu batch (tombol "Verifikasi 3") | Lulus, semua baris terverifikasi |
 | Setelah verifikasi, batch pindah ke tab Diverifikasi | Lulus |
 | Status pembayaran tampil jelas ("Belum dibayar"/"Sudah dibayar") | Lulus |
+| Baris barang dapat diklik untuk memilih (bukan hanya kotak centang) | Lulus |
+| Klik kolom jumlah / tombol harga tidak membatalkan pilihan | Lulus |
+| Panel pembayaran: pilih Uang Putih/Merah untuk semua barang sekaligus | Lulus |
+| Panel pembayaran: status Lunas / Hutang tersimpan di order | Lulus (RPC `create_order` + `settle_order_payment`) |
+| Waka menandai hutang menjadi lunas setelah withdraw disetujui | Lulus, audit log `order.payment.settled` |
+| Anggota tidak bisa menandai pembayaran lunas | Ditolak RPC |
 | Respons HTTP ≥ 400 selama alur | Tidak ada |
 | Console error selama alur | Tidak ada |
 

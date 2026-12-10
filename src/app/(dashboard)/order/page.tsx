@@ -59,6 +59,7 @@ interface HistoryEntry {
   amountKotor: number;
   status: string;
   statusLabel: string;
+  paymentLabel?: string | null;
   note: string | null;
   proofUrl: string | null;
   rejection: string | null;
@@ -123,6 +124,8 @@ function buildHistory(deposits: Deposit[], orders: Order[]): HistoryEntry[] {
       amountKotor: order.total_kotor,
       status: order.status,
       statusLabel: ORDER_STATUS_LABELS[order.status],
+      paymentLabel:
+        order.payment_status === "hutang" ? "Hutang" : null,
       note: order.note,
       proofUrl: order.proof_url ?? null,
       rejection: order.rejection_reason,
@@ -351,6 +354,11 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
                           status={entry.status}
                           label={entry.statusLabel}
                         />
+                        {entry.paymentLabel ? (
+                          <span className="rounded-full border border-status-pending/35 bg-status-pending/10 px-2 py-0.5 text-[9px] font-medium text-status-pending">
+                            {entry.paymentLabel}
+                          </span>
+                        ) : null}
                         {entry.cancellable && entry.orderId ? (
                           <CancelOrderButton orderId={entry.orderId} />
                         ) : null}

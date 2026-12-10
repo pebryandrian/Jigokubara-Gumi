@@ -979,7 +979,96 @@ await expectError(
   "Harga Uang Merah"
 );
 
+// ------------------------------------------------------------
+// Status pembayaran withdraw: lunas / hutang
+// ------------------------------------------------------------
+await reset();
+await db.query(
+  "update public.items set sell_price = 50000, sell_price_kotor = 90000 where id = $1",
+  [sellableItemId]
+);
+
+await setUser(member);
+const hutangOrder = await scalar(
+  "select public.create_order($1::jsonb, 'Uji hutang', null, 'hutang')",
+  [JSON.stringify([{ item_id: sellableItemId, quantity: 1, currency: "bersih" }])]
+);
+await reset();
+check(
+  "withdraw hutang menyimpan status hutang",
+  (await scalar(
+    "select payment_status::text from public.orders where id = $1",
+    [hutangOrder]
+  )) === "hutang"
+);
+
+await setUser(member);
+const lunasOrder = await scalar(
+  "select public.create_order($1::jsonb, 'Uji lunas', null)",
+  [JSON.stringify([{ item_id: sellableItemId, quantity: 1, currency: "bersih" }])]
+);
+await reset();
+check(
+  "withdraw tanpa pilihan berstatus lunas",
+  (await scalar(
+    "select payment_status::text from public.orders where id = $1",
+    [lunasOrder]
+  )) === "lunas"
+);
+
+await setUser(member);
+await expectError(
+  "status pembayaran asing ditolak",
+  () =>
+    db.query(
+      "select public.create_order($1::jsonb, 'Uji bon', null, 'bon')",
+      [
+        JSON.stringify([
+          { item_id: sellableItemId, quantity: 1, currency: "bersih" },
+        ]),
+      ]
+    ),
+  "Status pembayaran"
+);
+
+await setUser(member);
+await expectError(
+  "anggota tidak bisa menandai pembayaran lunas",
+  () => db.query("select public.settle_order_payment($1)", [hutangOrder]),
+  "peninjau order"
+);
+
+await setUser(waka);
+await expectError(
+  "pembayaran belum bisa lunas sebelum disetujui",
+  () => db.query("select public.settle_order_payment($1)", [hutangOrder]),
+  "setelah order disetujui"
+);
+
+// Setujui langsung lewat SQL agar uji pembayaran tidak mengubah stok fisik.
+await reset();
+await db.query(
+  "update public.orders set status = 'disetujui', decided_at = now() where id = $1",
+  [hutangOrder]
+);
+await setUser(waka);
+await db.query("select public.settle_order_payment($1)", [hutangOrder]);
+check(
+  "hutang dapat ditandai lunas setelah disetujui",
+  (await scalar(
+    "select payment_status::text from public.orders where id = $1",
+    [hutangOrder]
+  )) === "lunas"
+);
+
+// Settle idempoten: memanggil ulang tidak error.
+await db.query("select public.settle_order_payment($1)", [hutangOrder]);
+check("tandai lunas berulang tetap aman", true);
+
 // Bersihkan reservasi dari uji dua harga agar tidak mengganggu uji berikutnya.
+await reset();
+await setUser(member);
+await db.query("select public.cancel_order($1)", [lunasOrder]);
 await db.query("select public.cancel_order($1)", [dualOrder]);
 await db.query("select public.cancel_order($1)", [dualOrderBersih]);
 await reset();

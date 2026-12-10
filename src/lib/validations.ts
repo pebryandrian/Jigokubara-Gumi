@@ -164,6 +164,7 @@ export const createOrderSchema = z.object({
     .min(5, "Catatan wajib diisi minimal 5 karakter.")
     .max(300, "Catatan maksimal 300 karakter."),
   proof_path: z.string().trim().max(300).optional(),
+  payment_status: z.enum(["lunas", "hutang"]).default("lunas"),
 });
 
 export const decideOrderSchema = z.object({

@@ -2,11 +2,12 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, CheckCheck, Loader2, ShieldX, X } from "lucide-react";
+import { Check, CheckCheck, Loader2, ShieldX, Wallet, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   completeOrderAction,
   decideOrderAction,
+  settleOrderPaymentAction,
 } from "@/app/(dashboard)/order/actions";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,10 +20,12 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import type { OrderPaymentStatus } from "@/types";
 
 interface OrderReviewActionsProps {
   orderId: string;
   status: string;
+  paymentStatus: OrderPaymentStatus;
   requesterName: string;
   isSelf: boolean;
 }
@@ -32,6 +35,7 @@ type Mode = "approve" | "reject" | null;
 export function OrderReviewActions({
   orderId,
   status,
+  paymentStatus,
   requesterName,
   isSelf,
 }: OrderReviewActionsProps) {
@@ -106,6 +110,40 @@ export function OrderReviewActions({
       router.refresh();
     });
   }
+
+  function handleSettle() {
+    setError(null);
+
+    startTransition(async () => {
+      const result = await settleOrderPaymentAction({ order_id: orderId });
+
+      if (result.error) {
+        toast.error(result.error);
+        return;
+      }
+
+      toast.success(result.message ?? "Pembayaran ditandai lunas.");
+      router.refresh();
+    });
+  }
+
+  const settleButton =
+    paymentStatus === "hutang" ? (
+      <Button
+        type="button"
+        size="sm"
+        onClick={handleSettle}
+        disabled={isPending}
+        className="h-7 gap-1 bg-status-pending/15 text-[11px] text-status-pending hover:bg-status-pending/25"
+      >
+        {isPending ? (
+          <Loader2 className="size-3.5 animate-spin" />
+        ) : (
+          <Wallet className="size-3.5" />
+        )}
+        Tandai lunas
+      </Button>
+    ) : null;
 
   if (status === "menunggu") {
     return (
@@ -234,20 +272,29 @@ export function OrderReviewActions({
 
   if (status === "disetujui") {
     return (
-      <Button
-        type="button"
-        size="sm"
-        onClick={handleComplete}
-        disabled={isPending}
-        className="h-7 gap-1 bg-status-completed/15 text-[11px] text-status-completed hover:bg-status-completed/25"
-      >
-        {isPending ? (
-          <Loader2 className="size-3.5 animate-spin" />
-        ) : (
-          <CheckCheck className="size-3.5" />
-        )}
-        Selesai
-      </Button>
+      <div className="flex flex-wrap items-center justify-end gap-1.5">
+        {settleButton}
+        <Button
+          type="button"
+          size="sm"
+          onClick={handleComplete}
+          disabled={isPending}
+          className="h-7 gap-1 bg-status-completed/15 text-[11px] text-status-completed hover:bg-status-completed/25"
+        >
+          {isPending ? (
+            <Loader2 className="size-3.5 animate-spin" />
+          ) : (
+            <CheckCheck className="size-3.5" />
+          )}
+          Selesai
+        </Button>
+      </div>
+    );
+  }
+
+  if (status === "selesai") {
+    return settleButton ?? (
+      <span className="text-[11px] text-muted-foreground">—</span>
     );
   }
 

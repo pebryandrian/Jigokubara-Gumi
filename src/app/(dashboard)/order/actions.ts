@@ -50,6 +50,9 @@ function mapRpcError(message: string) {
   if (normalized.includes("masih menunggu")) {
     return "Hanya order yang masih menunggu dapat dibatalkan.";
   }
+  if (normalized.includes("pembayaran") || normalized.includes("lunas")) {
+    return "Pembayaran hanya dapat ditandai lunas setelah withdraw disetujui.";
+  }
   if (normalized.includes("disetujui")) {
     return "Hanya order yang sudah disetujui yang dapat diselesaikan.";
   }
@@ -84,6 +87,7 @@ export async function createOrderAction(input: {
   items: { item_id: string; quantity: number; currency?: "bersih" | "kotor" }[];
   note?: string;
   proof_path?: string;
+  payment_status?: "lunas" | "hutang";
 }): Promise<OrderActionResult> {
   const current = await getCurrentUserWithPermissions();
 
@@ -115,6 +119,7 @@ export async function createOrderAction(input: {
     p_items: parsed.data.items,
     p_note: parsed.data.note ?? null,
     p_proof_path: parsed.data.proof_path ?? null,
+    p_payment_status: parsed.data.payment_status,
   });
 
   if (error) return { error: mapRpcError(error.message) };
@@ -223,4 +228,26 @@ export async function completeOrderAction(input: {
 
   revalidateOrders();
   return { ok: true, message: "Withdraw ditandai selesai." };
+}
+
+export async function settleOrderPaymentAction(input: {
+  order_id: string;
+}): Promise<OrderActionResult> {
+  const denied = await ensureReviewer();
+  if (denied) return denied;
+
+  const parsed = orderIdSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Data tidak valid." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("settle_order_payment", {
+    p_order_id: parsed.data.order_id,
+  });
+
+  if (error) return { error: mapRpcError(error.message) };
+
+  revalidateOrders();
+  return { ok: true, message: "Pembayaran ditandai lunas." };
 }

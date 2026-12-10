@@ -25,7 +25,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Money } from "@/components/ui/money";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
-import { ITEM_UNIT_LABELS, type CurrencyKind, type ItemStock } from "@/types";
+import { ITEM_UNIT_LABELS, type CurrencyKind, type ItemStock, type OrderPaymentStatus } from "@/types";
 import { formatNumber } from "@/lib/utils";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -87,6 +87,8 @@ export function DepositWithdrawForm({
 
   const [search, setSearch] = useState("");
   const [selection, setSelection] = useState<Record<string, Selection>>({});
+  const [paymentStatus, setPaymentStatus] =
+    useState<OrderPaymentStatus>("lunas");
   const [note, setNote] = useState("");
   const [proof, setProof] = useState<File | null>(null);
   const [proofPreview, setProofPreview] = useState<string | null>(null);
@@ -141,6 +143,38 @@ export function DepositWithdrawForm({
 
   const selectedCount = selectedItems.length;
 
+  /** Mata uang seluruh pilihan; "campur" bila berbeda antar barang. */
+  const uniformCurrency: CurrencyKind | "campur" = useMemo(() => {
+    if (selectedItems.length === 0) return "bersih";
+    const first = selectedItems[0].currency;
+    return selectedItems.every((row) => row.currency === first)
+      ? first
+      : "campur";
+  }, [selectedItems]);
+
+  /** Barang yang tidak punya harga pada mata uang tertentu tetap memakai harganya. */
+  const currencyGaps = useMemo(() => {
+    if (mode !== "withdraw" || uniformCurrency === "campur") return 0;
+    return selectedItems.filter(
+      (row) => priceOf(row.item, mode, uniformCurrency) === null
+    ).length;
+  }, [mode, selectedItems, uniformCurrency]);
+
+  function setAllCurrency(currency: CurrencyKind) {
+    setError(null);
+    setSelection((prev) => {
+      const next: Record<string, Selection> = {};
+      for (const [id, value] of Object.entries(prev)) {
+        const item = items.find((row) => row.id === id);
+        next[id] =
+          item && priceOf(item, mode, currency) === null
+            ? value
+            : { ...value, currency };
+      }
+      return next;
+    });
+  }
+
   function toggle(item: ItemStock) {
     setError(null);
     setSelection((prev) => {
@@ -177,6 +211,7 @@ export function DepositWithdrawForm({
   function clearAll() {
     setSelection({});
     setNote("");
+    setPaymentStatus("lunas");
     setProof(null);
     if (proofPreview) URL.revokeObjectURL(proofPreview);
     setProofPreview(null);
@@ -305,6 +340,7 @@ export function DepositWithdrawForm({
               })),
               note: note.trim(),
               proof_path: proofPath,
+              payment_status: paymentStatus,
             });
 
       if (result.error) {
@@ -329,7 +365,7 @@ export function DepositWithdrawForm({
   }
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
       {/* ---------- Daftar barang ---------- */}
       <div className="min-w-0 space-y-2.5">
         <div className="relative">
@@ -345,12 +381,12 @@ export function DepositWithdrawForm({
 
         <div className="overflow-hidden rounded-xl border border-border bg-card shadow-[0_18px_50px_-34px_rgba(0,0,0,0.95)]">
           {/* Kepala kolom: memperjelas arti tiap angka. */}
-          <div className="hidden items-center gap-2.5 border-b border-border bg-secondary/60 px-3 py-1.5 text-[9px] tracking-[0.14em] text-muted-foreground uppercase sm:flex">
+          <div className="hidden items-center gap-2.5 border-b border-border bg-secondary/60 px-3 py-1.5 text-[9px] tracking-[0.14em] text-muted-foreground uppercase sm:flex sm:gap-3 xl:gap-4">
             <span className="size-[18px] shrink-0" />
             <span className="size-8 shrink-0" />
             <span className="min-w-0 flex-1">Barang</span>
             <span className="w-20 shrink-0 text-right">Stok</span>
-            <span className="w-[86px] shrink-0 text-right sm:w-[124px]">
+            <span className="w-[86px] shrink-0 text-right sm:w-[104px] xl:w-[124px]">
               {copy.priceLabel}
             </span>
             <span className="w-14 shrink-0 text-center sm:w-16">Jumlah</span>
@@ -414,7 +450,7 @@ export function DepositWithdrawForm({
                         }
                         toggle(item);
                       }}
-                      className={`flex items-center gap-2.5 px-3 py-2 ${
+                      className={`flex items-center gap-2.5 px-3 py-2 sm:gap-3 xl:gap-4 ${
                         disabled ? "cursor-not-allowed" : "cursor-pointer"
                       }`}
                     >
@@ -448,7 +484,7 @@ export function DepositWithdrawForm({
                       />
 
                       <div className="min-w-0 flex-1">
-                        <p className="line-clamp-2 text-xs leading-tight font-medium text-foreground sm:truncate sm:leading-normal">
+                        <p className="line-clamp-2 text-xs leading-tight font-medium text-foreground">
                           {item.name}
                         </p>
                         <p className="truncate text-[10px] text-muted-foreground">
@@ -478,7 +514,7 @@ export function DepositWithdrawForm({
                         </span>
                       </div>
 
-                      <div className="w-[86px] shrink-0 text-right sm:w-[124px]">
+                      <div className="w-[86px] shrink-0 text-right sm:w-[104px] xl:w-[124px]">
                         {dualPrice ? (
                           <div className="flex flex-col items-end gap-0.5">
                             <button
@@ -487,7 +523,7 @@ export function DepositWithdrawForm({
                                 if (disabled) return;
                                 setCurrency(item, "bersih");
                               }}
-                              className={`flex items-baseline gap-1 rounded px-1 py-0.5 leading-tight transition-colors ${
+                              className={`flex flex-col items-end gap-0 rounded px-1 py-0.5 leading-tight transition-colors xl:flex-row xl:items-baseline xl:gap-1 ${
                                 currency === "bersih"
                                   ? "bg-gold/15 text-gold"
                                   : "text-muted-foreground hover:text-foreground"
@@ -508,7 +544,7 @@ export function DepositWithdrawForm({
                                 if (disabled) return;
                                 setCurrency(item, "kotor");
                               }}
-                              className={`flex items-baseline gap-1 rounded px-1 py-0.5 leading-tight transition-colors ${
+                              className={`flex flex-col items-end gap-0 rounded px-1 py-0.5 leading-tight transition-colors xl:flex-row xl:items-baseline xl:gap-1 ${
                                 currency === "kotor"
                                   ? "bg-rose-400/15 text-rose-300"
                                   : "text-muted-foreground hover:text-foreground"
@@ -605,7 +641,7 @@ export function DepositWithdrawForm({
       </div>
 
       {/* ---------- Panel ringkasan ---------- */}
-      <div className="surface-panel space-y-3 rounded-xl p-4 lg:sticky lg:top-20">
+      <div className="surface-panel space-y-3 rounded-xl p-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
         <div className="flex items-center justify-between gap-2">
           <Badge
             variant="outline"
@@ -700,6 +736,97 @@ export function DepositWithdrawForm({
             <p className="text-[11px] text-muted-foreground">Total —</p>
           ) : null}
         </div>
+
+        {mode === "withdraw" ? (
+          <div className="space-y-2 rounded-lg border border-border bg-background/50 px-3 py-2">
+            <p className="text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+              Pembayaran
+            </p>
+
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] text-muted-foreground">
+                Jenis uang
+              </span>
+              <div className="flex rounded-md border border-border bg-secondary/60 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setAllCurrency("bersih")}
+                  disabled={selectedCount === 0}
+                  aria-pressed={uniformCurrency === "bersih"}
+                  className={`rounded px-2 py-0.5 text-[10px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                    uniformCurrency === "bersih"
+                      ? "bg-gold/20 text-gold"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Uang Putih
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAllCurrency("kotor")}
+                  disabled={selectedCount === 0}
+                  aria-pressed={uniformCurrency === "kotor"}
+                  className={`rounded px-2 py-0.5 text-[10px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                    uniformCurrency === "kotor"
+                      ? "bg-rose-400/20 text-rose-300"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Uang Merah
+                </button>
+              </div>
+            </div>
+
+            {uniformCurrency === "campur" ? (
+              <p className="text-[10px] text-status-pending">
+                Campuran: sebagian dibayar Uang Putih, sebagian Uang Merah.
+              </p>
+            ) : null}
+            {currencyGaps > 0 ? (
+              <p className="text-[10px] text-muted-foreground">
+                {currencyGaps} barang tetap memakai harga{" "}
+                {uniformCurrency === "kotor" ? "Uang Putih" : "Uang Merah"}{" "}
+                karena harganya belum diatur.
+              </p>
+            ) : null}
+
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] text-muted-foreground">Status</span>
+              <div className="flex rounded-md border border-border bg-secondary/60 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setPaymentStatus("lunas")}
+                  aria-pressed={paymentStatus === "lunas"}
+                  className={`rounded px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                    paymentStatus === "lunas"
+                      ? "bg-status-approved/20 text-status-approved"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Lunas
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPaymentStatus("hutang")}
+                  aria-pressed={paymentStatus === "hutang"}
+                  className={`rounded px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                    paymentStatus === "hutang"
+                      ? "bg-status-pending/20 text-status-pending"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Hutang
+                </button>
+              </div>
+            </div>
+
+            <p className="text-[10px] text-muted-foreground">
+              {paymentStatus === "hutang"
+                ? "Belum dibayar. Waka menandai lunas setelah uang diterima."
+                : "Dibayar saat barang diambil."}
+            </p>
+          </div>
+        ) : null}
 
         <div className="space-y-1.5">
           <Label htmlFor={`${mode}-note`} className="text-[11px]">

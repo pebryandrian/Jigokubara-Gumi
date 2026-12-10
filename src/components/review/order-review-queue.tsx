@@ -163,6 +163,22 @@ export async function OrderReviewQueue({
                             </Badge>
                           ) : null}
                           <StatusBadge status={order.status} />
+                          {order.payment_status === "hutang" ? (
+                            <Badge
+                              variant="outline"
+                              className="border-status-pending/35 bg-status-pending/10 text-[9px] text-status-pending"
+                            >
+                              Hutang
+                            </Badge>
+                          ) : order.status === "disetujui" ||
+                            order.status === "selesai" ? (
+                            <Badge
+                              variant="outline"
+                              className="border-status-approved/30 bg-status-approved/10 text-[9px] text-status-approved"
+                            >
+                              Lunas
+                            </Badge>
+                          ) : null}
                         </div>
                         <p className="mt-0.5 text-[10px] text-muted-foreground">
                           @{order.requester?.username ?? "—"}
@@ -213,6 +229,7 @@ export async function OrderReviewQueue({
                       <OrderReviewActions
                         orderId={order.id}
                         status={order.status}
+                        paymentStatus={order.payment_status}
                         requesterName={requesterName}
                         isSelf={isSelf}
                       />
