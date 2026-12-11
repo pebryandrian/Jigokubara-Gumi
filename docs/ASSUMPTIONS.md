@@ -585,6 +585,19 @@ paling aman untuk keamanan dan operasional organisasi.
      `/lupa-sandi`. Setelah sandi tersimpan, sesi diakhiri dan pengguna
      diarahkan ke `/login?pesan=sandi`. Akun `pending`/`suspended` boleh
      memulihkan sandi tanpa mengubah status profilnya.
+139. **Token pemulihan datang di fragmen URL.** Supabase mengirim
+     `#access_token=…&type=recovery`; fragmen tidak pernah dikirim ke server
+     sehingga middleware tidak bisa memprosesnya. `RecoveryCatcher` di root
+     layout menangani kasus ini di peramban, lalu memuat ulang penuh ke
+     `/atur-ulang-sandi`. Wajib muat ulang penuh (`window.location.replace`),
+     bukan navigasi RSC: percobaan memakai `router.replace` membuat halaman
+     kosong karena permintaan RSC berjalan sebelum cookie sesi tersimpan.
+140. **`redirectTo` diabaikan bila Redirect URLs belum didaftarkan.** Saat ini
+     Supabase selalu mengembalikan tautan ke Site URL. Alur tetap berfungsi
+     karena `RecoveryCatcher` menangkap token di halaman mana pun, tetapi
+     menambahkan `https://jigokubara-gumi.vercel.app/**` dan
+     `http://localhost:3000/**` di Redirect URLs membuat pengguna langsung
+     mendarat di halaman yang dituju.
 
 ## Fase berikutnya (belum dikerjakan)
 

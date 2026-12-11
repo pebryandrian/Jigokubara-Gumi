@@ -463,19 +463,23 @@ Dijalankan dengan Chromium headless pada `localhost:3000`.
 
 ### 3.7 Pemulihan kata sandi
 
-Diuji dengan tautan pemulihan asli dari Supabase (`admin/generate_link`,
-`type=recovery`) sehingga token yang dipakai benar-benar valid.
+Diuji dengan **tautan email asli** dari Supabase (`admin/generate_link`,
+`type=recovery`), bukan token buatan sendiri. Fragmen `#access_token` inilah
+yang benar-benar dikirim Supabase ke peramban.
 
 | Skenario | Hasil |
 |---|---|
 | `/atur-ulang-sandi` tanpa sesi dialihkan ke `/lupa-sandi` | Lulus |
 | Permintaan tautan menjawab pesan umum (tidak membocorkan email terdaftar) | Lulus |
-| Tautan `token_hash` lewat `/auth/confirm` membuka halaman atur ulang sandi | Lulus |
+| Klik tautan email mendarat di `/atur-ulang-sandi` (produksi) | Lulus |
+| Form atur ulang sandi tampil (bukan halaman kosong) | Lulus |
 | Kata sandi < 8 karakter ditolak sebelum dikirim | Lulus |
 | Simpan sandi baru mengarahkan ke `/login?pesan=sandi` dengan banner sukses | Lulus |
-| Login memakai kata sandi baru berhasil | Lulus |
+| Login memakai kata sandi baru berhasil (Oyabun, Aniki aktif) | Lulus |
+| Akun ditolak yang login setelah ganti sandi tetap ke `/pending` | Lulus |
 | Kata sandi lama tidak berlaku lagi setelah diganti | Lulus |
 | Respons HTTP ≥ 400 selama alur | Tidak ada |
+| Console error selama alur | Tidak ada |
 
 ### 3.8 Produksi Vercel
 

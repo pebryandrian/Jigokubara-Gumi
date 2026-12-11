@@ -302,11 +302,18 @@ khusus (cukup status aktif).
 6. **Lupa kata sandi** (`/lupa-sandi` → tautan email → `/atur-ulang-sandi`):
    - Permintaan tautan memakai `resetPasswordForEmail` dan **selalu** menjawab
      dengan pesan umum, sehingga tidak bisa dipakai menebak email terdaftar.
-   - Tautan membuka `/auth/callback` (alur PKCE bawaan Supabase). Untuk tautan
-     yang dibuka dari perangkat lain, ubah template email *Reset Password* di
-     Supabase menjadi
-     `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/atur-ulang-sandi`
-     — rute `/auth/confirm` memverifikasi `token_hash` langsung ke Supabase.
+   - Supabase mengirim token di **fragmen URL** (`#access_token=…&type=recovery`).
+     Fragmen tidak pernah sampai ke server, jadi middleware tidak bisa
+     memprosesnya. `RecoveryCatcher` (dipasang di root layout) membaca fragmen
+     di peramban, menyimpan sesi, lalu memuat ulang ke `/atur-ulang-sandi`.
+     Karena itu tautan tetap berfungsi walau mendarat di halaman mana pun,
+     termasuk saat Supabase mengabaikan `redirectTo` dan memakai Site URL.
+   - Tautan **tidak** boleh diarahkan lewat `router.replace`: navigasi RSC
+     dapat berjalan sebelum cookie sesi tersimpan sehingga server melihat
+     pengguna tanpa sesi dan halaman tampil kosong. Gunakan muat ulang penuh.
+   - Jalur alternatif bila template email diubah: `/auth/callback` (PKCE) atau
+     `/auth/confirm` dengan
+     `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/atur-ulang-sandi`.
    - `/atur-ulang-sandi` hanya bisa dibuka dengan sesi pemulihan; tanpa sesi
      dialihkan ke `/lupa-sandi`. Setelah sandi tersimpan, sesi diakhiri dan
      pengguna diarahkan ke `/login?pesan=sandi`.
@@ -709,10 +716,12 @@ Langkah yang sudah dilakukan:
 Langkah manual yang masih harus dilakukan di dashboard:
 
 1. **Supabase → Authentication → URL Configuration**: isi Site URL
-   `https://jigokubara-gumi.vercel.app` dan tambahkan Redirect URLs
-   `https://jigokubara-gumi.vercel.app/auth/callback` serta
-   `.../auth/confirm`. Tanpa ini, tautan dari email tetap menunjuk
-   `localhost`.
+   `https://jigokubara-gumi.vercel.app` (sudah dilakukan) dan tambahkan
+   Redirect URLs `https://jigokubara-gumi.vercel.app/**` serta
+   `http://localhost:3000/**`. Tanpa daftar Redirect URLs, Supabase
+   **mengabaikan** `redirectTo` dan selalu kembali ke Site URL; alur pemulihan
+   sandi tetap berjalan berkat `RecoveryCatcher`, tetapi pengguna tidak
+   mendarat langsung di halaman tujuan.
 2. **Hubungkan repo GitHub** di Vercel (Settings → Git) agar setiap push ke
    `main` otomatis deploy. Percobaan lewat CLI gagal karena izin GitHub App;
    sambungkan lewat dashboard.
