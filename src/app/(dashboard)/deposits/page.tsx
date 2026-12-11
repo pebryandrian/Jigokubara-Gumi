@@ -17,6 +17,7 @@ import {
 } from "@/services/deposits";
 import { listCatalog } from "@/services/inventory";
 import { PageHeader } from "@/components/layout/page-header";
+import { ExportButton } from "@/components/ui/export-button";
 import { DepositDialog } from "@/components/deposits/deposit-dialog";
 import { DepositRuleDialog } from "@/components/deposits/deposit-rule-dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -89,7 +90,7 @@ export default async function DepositsPage() {
       <PageHeader
         eyebrow="Kewajiban Anggota"
         title="Setoran Wajib"
-        description="Laporkan barang wajib yang sudah kamu serahkan. Stok brankas dan pendapatanmu bertambah setelah Waka memverifikasi."
+        description="Laporkan barang wajib yang sudah diserahkan."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {pendingCount > 0 ? (
@@ -108,6 +109,7 @@ export default async function DepositsPage() {
               <TrendingUp className="size-3" />
               Belum dibayar <Money value={earnings.unpaid} className="text-[10px] font-semibold" />
             </Badge>
+            <ExportButton dataset="setoran" label="Ekspor riwayat" />
           </div>
         }
       />
@@ -149,9 +151,6 @@ export default async function DepositsPage() {
             </span>
             <div>
               <CardTitle className="text-sm">Progres Periode Berjalan</CardTitle>
-              <p className="text-[10px] text-muted-foreground">
-                Target dan tenggat setoran wajib
-              </p>
             </div>
           </div>
           {canManageRules ? (
@@ -176,7 +175,6 @@ export default async function DepositsPage() {
               icon={HandCoins}
               compact
               title="Belum ada kewajiban setoran"
-              description="Waka belum menetapkan barang wajib setor. Kewajiban akan muncul di sini."
             />
           ) : (
             <div className="grid gap-3 md:grid-cols-2">
@@ -282,9 +280,6 @@ export default async function DepositsPage() {
         <Card className="surface-panel border-gold/12">
           <CardHeader>
             <CardTitle className="text-sm">Aturan Setoran Aktif</CardTitle>
-            <p className="text-[10px] text-muted-foreground">
-              Hanya pengelola yang dapat mengubah aturan ini
-            </p>
           </CardHeader>
           <CardContent className="space-y-2">
             {rules.items.map((rule) => (
@@ -326,9 +321,6 @@ export default async function DepositsPage() {
             </span>
             <div>
               <CardTitle className="text-sm">Riwayat Setoran</CardTitle>
-              <p className="text-[10px] text-muted-foreground">
-                Setoran tidak dapat dihapus; koreksi lewat pengelola
-              </p>
             </div>
           </div>
           <Button asChild variant="ghost" size="sm" className="h-7 text-[11px]">
@@ -348,7 +340,6 @@ export default async function DepositsPage() {
               icon={Receipt}
               compact
               title="Belum ada setoran"
-              description="Laporan setoran yang kamu kirim akan muncul di sini."
             />
           ) : (
             <ul className="divide-y divide-border/60">

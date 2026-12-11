@@ -96,10 +96,9 @@ export function DepositSettleAction({
             </DialogDescription>
           </DialogHeader>
 
-          <p className="rounded-md border border-gold/20 bg-gold/5 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
-            Gunakan bila uangnya sudah diserahkan langsung. Setoran ini tidak
-            lagi muncul di antrean Pendapatan (Payroll) dan tidak dapat
-            dikembalikan menjadi hutang. Tindakan tercatat di audit log.
+          <p className="rounded-md border border-gold/20 bg-gold/5 px-3 py-2 text-[11px] text-muted-foreground">
+            Setoran ini keluar dari antrean Pendapatan dan tidak dapat
+            dikembalikan menjadi hutang.
           </p>
 
           {error ? (

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpFromLine, HandCoins } from "lucide-react";
+import { ArrowUpFromLine, Hammer, HandCoins } from "lucide-react";
 import { requireAnyPermission } from "@/lib/permissions";
 import { PageHeader } from "@/components/layout/page-header";
+import { ExportButton } from "@/components/ui/export-button";
 import {
   DepositReviewQueue,
   isDepositSubTab,
@@ -11,15 +12,24 @@ import {
   OrderReviewQueue,
   isOrderSubTab,
 } from "@/components/review/order-review-queue";
-import type { DepositStatus, OrderStatus } from "@/types";
+import {
+  CraftingReviewQueue,
+  isCraftingSubTab,
+} from "@/components/review/crafting-review-queue";
+import type {
+  CraftingStatus,
+  DepositStatus,
+  OrderStatus,
+} from "@/types";
 
 export const metadata: Metadata = { title: "Persetujuan" };
 
-type Tab = "withdraw" | "setoran";
+type Tab = "withdraw" | "setoran" | "crafting";
 
 const TABS: { value: Tab; label: string; icon: typeof HandCoins }[] = [
   { value: "withdraw", label: "Permintaan Withdraw", icon: ArrowUpFromLine },
   { value: "setoran", label: "Verifikasi Setoran", icon: HandCoins },
+  { value: "crafting", label: "Permintaan Crafting", icon: Hammer },
 ];
 
 interface PersetujuanPageProps {
@@ -53,7 +63,7 @@ export default async function PersetujuanPage({
 
   // Hanya tab yang boleh diakses yang ditampilkan.
   const availableTabs = TABS.filter((tab) =>
-    tab.value === "withdraw" ? canReviewOrders : canReviewDeposits
+    tab.value === "setoran" ? canReviewDeposits : canReviewOrders
   );
 
   const requestedTab = TABS.some((tab) => tab.value === params.tab)
@@ -71,18 +81,22 @@ export default async function PersetujuanPage({
       ? isOrderSubTab(params.sub)
         ? (params.sub as OrderStatus | "all")
         : "menunggu"
-      : isDepositSubTab(params.sub)
-        ? (params.sub as DepositStatus | "all")
-        : "menunggu";
+      : tab === "setoran"
+        ? isDepositSubTab(params.sub)
+          ? (params.sub as DepositStatus | "all")
+          : "menunggu"
+        : isCraftingSubTab(params.sub)
+          ? (params.sub as CraftingStatus | "all")
+          : "menunggu";
 
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Antrean Persetujuan"
         title="Persetujuan"
-        description="Tinjau permintaan withdraw barang dan verifikasi setoran anggota di satu tempat. Setiap keputusan tercatat di audit log."
+        description="Tinjau withdraw, setoran, dan crafting."
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {TABS.map((item) => {
               const allowed = availableTabs.some(
                 (available) => available.value === item.value
@@ -117,6 +131,20 @@ export default async function PersetujuanPage({
                 </Link>
               );
             })}
+            {tab === "withdraw" && canReviewOrders ? (
+              <ExportButton
+                dataset="withdraw"
+                params={{ status: sub }}
+                label="Ekspor withdraw"
+              />
+            ) : null}
+            {tab === "setoran" && canReviewDeposits ? (
+              <ExportButton
+                dataset="setoran"
+                params={{ status: sub }}
+                label="Ekspor setoran"
+              />
+            ) : null}
           </div>
         }
       />
@@ -127,10 +155,16 @@ export default async function PersetujuanPage({
           sub={sub as OrderStatus | "all"}
           page={page}
         />
-      ) : (
+      ) : tab === "setoran" ? (
         <DepositReviewQueue
           currentUserId={current.user.id}
           sub={sub as DepositStatus | "all"}
+          page={page}
+        />
+      ) : (
+        <CraftingReviewQueue
+          currentUserId={current.user.id}
+          sub={sub as CraftingStatus | "all"}
           page={page}
         />
       )}

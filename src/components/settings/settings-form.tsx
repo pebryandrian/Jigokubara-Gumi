@@ -62,9 +62,6 @@ export function SettingsForm({ settings }: SettingsFormProps) {
             placeholder="Jigokubara-Gumi"
             maxLength={60}
           />
-          <p className="text-[10px] text-muted-foreground">
-            Tampil di sidebar, header ponsel, dan footer.
-          </p>
         </div>
 
         <div className="space-y-2">
@@ -76,9 +73,6 @@ export function SettingsForm({ settings }: SettingsFormProps) {
             placeholder="FiveM Kotakita"
             maxLength={80}
           />
-          <p className="text-[10px] text-muted-foreground">
-            Baris kecil di bawah nama organisasi.
-          </p>
         </div>
 
         <div className="space-y-2 sm:col-span-2">
@@ -95,11 +89,6 @@ export function SettingsForm({ settings }: SettingsFormProps) {
               maxLength={300}
             />
           </div>
-          <p className="text-[10px] text-muted-foreground">
-            Kosongkan untuk memakai logo bawaan. Harus diawali{" "}
-            <code className="text-foreground/80">/</code> atau{" "}
-            <code className="text-foreground/80">https://</code>.
-          </p>
         </div>
 
         <div className="space-y-2 sm:col-span-2">
@@ -111,9 +100,6 @@ export function SettingsForm({ settings }: SettingsFormProps) {
             placeholder="discord.gg/kotakita atau @jigokubara"
             maxLength={120}
           />
-          <p className="text-[10px] text-muted-foreground">
-            Ditampilkan pada footer sebagai kanal bantuan anggota.
-          </p>
         </div>
       </div>
 

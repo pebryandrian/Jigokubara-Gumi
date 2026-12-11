@@ -52,6 +52,32 @@ async function get(pathname, key) {
   });
 }
 
+/**
+ * Beberapa jaringan (terutama seluler) sesekali gagal menghubungi Supabase
+ * dalam sekali coba. Percobaan ulang singkat membuat hasil pemeriksaan
+ * mencerminkan keadaan proyek, bukan gangguan koneksi sesaat.
+ */
+async function fetchWithRetry(input, init, attempts = 3) {
+  let lastError;
+
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      const response = await fetch(input, {
+        ...init,
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (response.status < 500 || attempt === attempts) return response;
+      lastError = new Error(`HTTP ${response.status}`);
+    } catch (error) {
+      lastError = error;
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 800 * attempt));
+  }
+
+  throw lastError;
+}
+
 async function getJson(pathname, key) {
   const response = await get(pathname, key);
   let body = null;
@@ -84,7 +110,7 @@ if (url) {
   );
 
   try {
-    const response = await fetch(`${url}/auth/v1/settings`, {
+    const response = await fetchWithRetry(`${url}/auth/v1/settings`, {
       headers: { apikey: anon, "User-Agent": "jigokubara-setup-check/1.0" },
     });
     const settings = response.ok ? await response.json() : null;
@@ -193,21 +219,41 @@ if (url) {
 
   try {
     const { response, body } = await getJson(
-      "/rest/v1/items?select=id&limit=100",
+      "/rest/v1/items?select=id&limit=200",
       secret
     );
     check(
-      "Seed 59 barang katalog PRD",
-      response.ok && Array.isArray(body) && body.length === 59,
+      "Seed 62 barang katalog",
+      response.ok && Array.isArray(body) && body.length === 62,
       `HTTP ${response.status}, jumlah=${Array.isArray(body) ? body.length : "?"}`
     );
   } catch (error) {
-    check("Seed 59 barang katalog PRD", false, error.message);
+    check("Seed 62 barang katalog", false, error.message);
   }
 
   try {
     const { response, body } = await getJson(
-      "/rest/v1/item_stock?select=stock_status&limit=100",
+      "/rest/v1/items?select=name,min_stock&limit=200",
+      secret
+    );
+    const rows = Array.isArray(body) ? body : [];
+    const withThreshold = rows.filter((row) => Number(row.min_stock) > 0);
+    const tambang = rows.find((row) => row.name === "Paketan Tambang");
+    check(
+      "Ambang stok minimum terisi (61 barang)",
+      response.ok &&
+        rows.length === 62 &&
+        withThreshold.length === 61 &&
+        Number(tambang?.min_stock) === 0,
+      `HTTP ${response.status}, berambang=${withThreshold.length}`
+    );
+  } catch (error) {
+    check("Ambang stok minimum terisi (61 barang)", false, error.message);
+  }
+
+  try {
+    const { response, body } = await getJson(
+      "/rest/v1/item_stock?select=stock_status&limit=200",
       secret
     );
     const valid = ["tersedia", "menipis", "habis"];
@@ -215,12 +261,130 @@ if (url) {
       "View item_stock menghitung status stok",
       response.ok &&
         Array.isArray(body) &&
-        body.length === 59 &&
+        body.length === 62 &&
         body.every((row) => valid.includes(row.stock_status)),
-      `HTTP ${response.status}`
+      `HTTP ${response.status}, jumlah=${Array.isArray(body) ? body.length : "?"}`
     );
   } catch (error) {
     check("View item_stock menghitung status stok", false, error.message);
+  }
+
+  try {
+    const { response, body } = await getJson(
+      "/rest/v1/item_stock?select=name,is_bundle&limit=200",
+      secret
+    );
+    const rows = Array.isArray(body) ? body : [];
+    const bundle = rows.find((row) => row.name === "Paketan Tambang");
+    check(
+      "Paketan Tambang ditandai is_bundle",
+      response.ok && bundle?.is_bundle === true,
+      `HTTP ${response.status}, is_bundle=${String(bundle?.is_bundle)}`
+    );
+  } catch (error) {
+    check("Paketan Tambang ditandai is_bundle", false, error.message);
+  }
+
+  try {
+    const { response, body } = await getJson(
+      "/rest/v1/items?select=name,unit,image_path&name=in.(Paketan%20Jamur,Paketan%20Singkong,Paketan%20Borax)",
+      secret
+    );
+    const rows = Array.isArray(body) ? body : [];
+    check(
+      "Paketan Jamur/Singkong/Borax memakai satuan pcs",
+      response.ok && rows.length === 3 && rows.every((row) => row.unit === "pcs"),
+      `HTTP ${response.status}, satuan=${rows.map((row) => row.unit).join(", ")}`
+    );
+  } catch (error) {
+    check("Paketan Jamur/Singkong/Borax memakai satuan pcs", false, error.message);
+  }
+
+  try {
+    const { response, body } = await getJson(
+      "/rest/v1/items?select=name,image_path&image_path=not.is.null&limit=200",
+      secret
+    );
+    const rows = Array.isArray(body) ? body : [];
+    const expected = {
+      "Peluru .50 BMG": "ammo-50bmg.webp",
+      "Peluru 7.62x39": "ammo-762x39.webp",
+      "Peluru .44 Magnum": "ammo-da.webp",
+      "Alat Peretas": "microchip.webp",
+      "Bibit Singkong": "bibit-singkong.webp",
+      "Singkong Mentah": "singkong-mentah.webp",
+      "Paketan Jamur": "paketan-jamur.webp",
+      "Paketan Singkong": "paketan-singkong.webp",
+      "Paketan Borax": "paketan-borax.webp",
+    };
+    const byName = new Map(rows.map((row) => [row.name, row.image_path]));
+    const wrong = Object.entries(expected).filter(
+      ([name, file]) => byName.get(name) !== `/images/item-inventory/${file}`
+    );
+    check(
+      "Ikon baru (migrasi 0029) terpasang",
+      response.ok && rows.length === 52 && wrong.length === 0,
+      `HTTP ${response.status}, berikon=${rows.length}` +
+        (wrong.length ? `, salah=${wrong.map(([name]) => name).join(", ")}` : "")
+    );
+  } catch (error) {
+    check("Ikon baru (migrasi 0029) terpasang", false, error.message);
+  }
+
+  try {
+    const { response, body } = await getJson(
+      "/rest/v1/item_bundle_contents?select=quantity,component:items!item_bundle_contents_component_item_id_fkey(name)",
+      secret
+    );
+    const rows = Array.isArray(body) ? body : [];
+    const map = new Map(rows.map((row) => [row.component?.name, row.quantity]));
+    check(
+      "Isi Paketan Tambang 21 Emas / 42 Besi / 56 Tembaga",
+      response.ok &&
+        map.get("Emas") === 21 &&
+        map.get("Besi") === 42 &&
+        map.get("Tembaga") === 56,
+      `HTTP ${response.status}, ${[...map.entries()].map(([k, v]) => `${k}=${v}`).join(", ")}`
+    );
+  } catch (error) {
+    check("Isi Paketan Tambang 21 Emas / 42 Besi / 56 Tembaga", false, error.message);
+  }
+
+  for (const table of [
+    ["crafting_recipes", "Tabel crafting_recipes"],
+    ["crafting_recipe_ingredients", "Tabel crafting_recipe_ingredients"],
+    ["crafting_requests", "Tabel crafting_requests"],
+    ["crafting_request_items", "Tabel crafting_request_items"],
+    ["item_bundle_contents", "Tabel item_bundle_contents"],
+  ]) {
+    try {
+      const { response } = await getJson(`/rest/v1/${table[0]}?select=id&limit=1`, secret);
+      check(table[1], response.ok, `HTTP ${response.status}`);
+    } catch (error) {
+      check(table[1], false, error.message);
+    }
+  }
+
+  try {
+    const response = await fetch(`${url}/rest/v1/`, {
+      headers: serverHeaders(secret),
+    });
+    const spec = response.ok ? await response.json() : null;
+    const paths = Object.keys(spec?.paths ?? {});
+    const rpcs = [
+      "save_crafting_recipe",
+      "submit_crafting",
+      "decide_crafting",
+      "cancel_crafting",
+    ];
+    const missing = rpcs.filter((rpc) => !paths.includes(`/rpc/${rpc}`));
+    check(
+      "RPC crafting terdaftar di PostgREST",
+      response.ok && missing.length === 0,
+      `HTTP ${response.status}` + (missing.length ? `, hilang=${missing.join(", ")}` : "")
+    );
+  } catch (error) {
+    check("RPC crafting terdaftar di PostgREST", false, error.message);
   }
 
   try {

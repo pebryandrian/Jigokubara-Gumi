@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ArrowLeftRight,
   Boxes,
+  Hammer,
   Package,
   PackageX,
   Wallet,
@@ -24,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { FilterForm } from "@/components/ui/filter-form";
 import { Money } from "@/components/ui/money";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ExportButton } from "@/components/ui/export-button";
 import { Badge } from "@/components/ui/badge";
 import {
   ITEM_UNIT_LABELS,
@@ -94,6 +96,7 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
       categoryId: params.kategori,
       status,
       sort,
+      excludeBundles: true,
       page,
       perPage: 24,
     }),
@@ -133,7 +136,7 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
       <PageHeader
         eyebrow="Brankas Barang"
         title="Brankas"
-        description="Isi brankas yang tercatat. Halaman ini hanya untuk melihat stok; deposit dan withdraw dilakukan di halaman Deposit/Withdraw."
+        description="Stok barang yang tercatat di brankas."
         actions={
           <div className="flex items-center gap-2">
             <Badge
@@ -155,6 +158,23 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
                 Deposit/Withdraw
               </Link>
             </Button>
+            <Button
+              asChild
+              size="sm"
+              variant="outline"
+              className="h-8 gap-1.5 text-[11px]"
+            >
+              <Link href="/crafting">
+                <Hammer className="size-3.5 text-gold" />
+                Crafting
+              </Link>
+            </Button>
+            <ExportButton
+              dataset="stok"
+              params={{ q, kategori: params.kategori }}
+              label="Ekspor CSV"
+              className="h-8 text-[11px]"
+            />
           </div>
         }
       />
@@ -240,8 +260,8 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
               }
               description={
                 hasFilters
-                  ? "Coba ubah kata kunci, kategori, atau filter stok."
-                  : "Barang akan muncul di sini setelah ditambahkan lewat menu Kelola Barang."
+                  ? "Coba ubah kata kunci atau filter."
+                  : "Barang muncul setelah ditambahkan lewat Kelola Barang."
               }
             />
           ) : (

@@ -48,7 +48,7 @@ const runAll = async () => {
 };
 
 await runAll();
-check("kondisi awal 59 barang", (await scalar("select count(*)::int from public.items")) === 59);
+check("kondisi awal 62 barang", (await scalar("select count(*)::int from public.items")) === 62);
 
 // ------------------------------------------------------------
 // Simulasikan database rusak: kategori lama + duplikat
@@ -102,8 +102,8 @@ check(
   `)) === 0
 );
 check(
-  "jumlah barang kembali 59",
-  (await scalar("select count(*)::int from public.items")) === 59,
+  "jumlah barang kembali 62",
+  (await scalar("select count(*)::int from public.items")) === 62,
   String(await scalar("select count(*)::int from public.items"))
 );
 check(

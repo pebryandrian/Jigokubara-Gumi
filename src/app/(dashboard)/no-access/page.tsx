@@ -30,7 +30,6 @@ export default async function NoAccessPage({ searchParams }: NoAccessPageProps) 
       <PageHeader
         eyebrow="Kontrol Akses"
         title="Halaman ini tidak tersedia untuk akunmu"
-        description="Akses rute diperiksa di server. Izin tambahan hanya dapat diberikan oleh Oyabun."
       />
 
       <EmptyState
@@ -38,8 +37,8 @@ export default async function NoAccessPage({ searchParams }: NoAccessPageProps) 
         title="Izin tidak mencukupi"
         description={
           label
-            ? `Halaman ini memerlukan izin: ${label}. Hubungi Oyabun jika izin ini memang diperlukan untuk tugasmu.`
-            : "Akunmu tidak memiliki izin yang diperlukan untuk membuka halaman ini. Hubungi Oyabun jika ini sebuah kekeliruan."
+            ? `Halaman ini memerlukan izin: ${label}.`
+            : "Akunmu tidak memiliki izin yang diperlukan untuk membuka halaman ini."
         }
         action={
           <Button asChild variant="outline">

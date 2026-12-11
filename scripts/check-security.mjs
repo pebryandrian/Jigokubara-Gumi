@@ -228,7 +228,7 @@ const firstItem = await fetch(`${url}/rest/v1/items?select=id,category_id&limit=
     token: aniki.access_token,
   });
   const rows = Array.isArray(r.data) ? r.data : [];
-  report("Aniki membaca katalog brankas", r.ok && rows.length === 59, `baris=${rows.length}`);
+  report("Aniki membaca katalog brankas", r.ok && rows.length === 62, `baris=${rows.length}`);
 }
 
 // 13. Aniki tidak bisa restock
@@ -319,7 +319,7 @@ const firstItem = await fetch(`${url}/rest/v1/items?select=id,category_id&limit=
   const rows = Array.isArray(r.data) ? r.data : [];
   report(
     "Anggota membaca view item_stock",
-    r.ok && rows.length === 59,
+    r.ok && rows.length === 62,
     `baris=${rows.length}`
   );
 }
@@ -634,6 +634,91 @@ const putih = accounts.find((row) => row.code === "putih");
     "Waka melihat rekap pendapatan semua anggota",
     r.ok && rows.length >= 3,
     `baris=${rows.length}`
+  );
+}
+
+// 39. Aniki tidak bisa mengelola resep crafting (butuh catalog.manage)
+{
+  const r = await request("/rest/v1/rpc/save_crafting_recipe", {
+    token: aniki.access_token,
+    method: "POST",
+    body: {
+      p_id: null,
+      p_name: "Resep Uji Keamanan",
+      p_description: null,
+      p_output_item_id: "00000000-0000-0000-0000-000000000000",
+      p_output_quantity: 1,
+      p_ingredients: [],
+      p_is_active: true,
+      p_sort_order: 0,
+    },
+  });
+  report(
+    "Aniki ditolak membuat resep crafting",
+    !r.ok && r.status === 403,
+    `HTTP ${r.status}`
+  );
+}
+
+// 40. Aniki tidak bisa menyetujui permintaan crafting (butuh orders.review)
+{
+  const r = await request("/rest/v1/rpc/decide_crafting", {
+    token: aniki.access_token,
+    method: "POST",
+    body: {
+      p_request_id: "00000000-0000-0000-0000-000000000000",
+      p_approve: true,
+      p_reason: null,
+    },
+  });
+  report("Aniki ditolak menyetujui crafting", !r.ok, `HTTP ${r.status}`);
+}
+
+// 41. Anggota hanya melihat permintaan crafting sendiri
+{
+  const r = await request("/rest/v1/crafting_requests?select=id,user_id", {
+    token: aniki.access_token,
+  });
+  const rows = Array.isArray(r.data) ? r.data : [];
+  report(
+    "Anggota hanya melihat crafting sendiri",
+    r.ok && rows.every((row) => row.user_id === aniki.user.id),
+    `baris=${rows.length}`
+  );
+}
+
+// 42. Waka melihat seluruh permintaan crafting
+{
+  const r = await request("/rest/v1/crafting_requests?select=id,user_id", {
+    token: waka.access_token,
+  });
+  report("Waka membaca seluruh antrean crafting", r.ok, `HTTP ${r.status}`);
+}
+
+// 43. Permintaan crafting tidak bisa diubah atau dihapus lewat tabel
+{
+  const patch = await request(
+    "/rest/v1/crafting_requests?id=neq.00000000-0000-0000-0000-000000000000",
+    {
+      token: oyabun.access_token,
+      method: "PATCH",
+      body: { status: "disetujui" },
+    }
+  );
+  report(
+    "Permintaan crafting tidak bisa diubah lewat tabel",
+    !patch.ok,
+    `HTTP ${patch.status}`
+  );
+
+  const del = await request(
+    "/rest/v1/crafting_requests?id=neq.00000000-0000-0000-0000-000000000000",
+    { token: oyabun.access_token, method: "DELETE" }
+  );
+  report(
+    "Permintaan crafting tidak bisa dihapus",
+    !del.ok,
+    `HTTP ${del.status}`
   );
 }
 

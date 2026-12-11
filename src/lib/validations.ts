@@ -383,3 +383,61 @@ export type OrganizationSettingsInput = z.infer<
 
 export type AnnouncementInput = z.infer<typeof announcementSchema>;
 export type ArchiveDocumentInput = z.infer<typeof archiveDocumentSchema>;
+
+// ------------------------------------------------------------
+// Fase 10 - Crafting
+// ------------------------------------------------------------
+export const craftingIngredientSchema = z.object({
+  item_id: z.string().uuid("Bahan tidak valid."),
+  quantity: z.coerce
+    .number()
+    .int("Jumlah bahan harus bilangan bulat.")
+    .min(1, "Jumlah bahan minimal 1.")
+    .max(999999, "Jumlah bahan terlalu besar."),
+});
+
+export const saveCraftingRecipeSchema = z.object({
+  id: z.string().uuid().nullish(),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Nama resep minimal 2 karakter.")
+    .max(100, "Nama resep maksimal 100 karakter."),
+  description: z.string().trim().max(500).optional(),
+  output_item_id: z.string().uuid("Barang hasil wajib dipilih."),
+  output_quantity: z.coerce
+    .number()
+    .int("Hasil harus bilangan bulat.")
+    .min(1, "Hasil minimal 1.")
+    .max(999999, "Hasil terlalu besar."),
+  ingredients: z
+    .array(craftingIngredientSchema)
+    .min(1, "Resep harus memiliki minimal satu bahan.")
+    .max(30, "Satu resep maksimal 30 jenis bahan."),
+  is_active: z.boolean().default(true),
+  sort_order: z.coerce.number().int().min(0).max(9999).default(0),
+});
+
+export const submitCraftingSchema = z.object({
+  recipe_id: z.string().uuid("Resep tidak valid."),
+  batches: z.coerce
+    .number()
+    .int("Jumlah craft harus bilangan bulat.")
+    .min(1, "Jumlah craft minimal 1.")
+    .max(999, "Jumlah craft terlalu besar."),
+  note: z.string().trim().max(300, "Catatan maksimal 300 karakter.").optional(),
+});
+
+export const decideCraftingSchema = z.object({
+  request_id: z.string().uuid("Permintaan crafting tidak valid."),
+  approve: z.boolean(),
+  reason: z.string().trim().max(500).optional(),
+});
+
+export const craftingRequestIdSchema = z.object({
+  request_id: z.string().uuid("Permintaan crafting tidak valid."),
+});
+
+export type CraftingIngredientInput = z.infer<typeof craftingIngredientSchema>;
+export type SaveCraftingRecipeInput = z.infer<typeof saveCraftingRecipeSchema>;
+export type SubmitCraftingInput = z.infer<typeof submitCraftingSchema>;

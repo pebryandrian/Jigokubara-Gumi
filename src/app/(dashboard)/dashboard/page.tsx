@@ -3,9 +3,13 @@ import Link from "next/link";
 import {
   ArrowUpRight,
   BadgeCheck,
+  Boxes,
   CalendarDays,
+  Hammer,
   HandCoins,
   LockKeyhole,
+  PackageX,
+  Receipt,
   ScrollText,
   ShoppingBag,
   Sparkles,
@@ -17,16 +21,21 @@ import { createClient } from "@/lib/supabase/server";
 import { requireActiveMember } from "@/lib/permissions";
 import { countProfilesByStatus } from "@/services/profiles";
 import { countOrdersByStatus } from "@/services/orders";
-import { getTreasuryTotals } from "@/services/treasury";
+import { getTreasuryTotals, listTransactions } from "@/services/treasury";
 import { getLatestAnnouncements } from "@/services/announcements";
+import {
+  getCatalogSummary,
+  listLowStockItems,
+} from "@/services/inventory";
 import {
   countDepositsByStatus,
   getMyEarnings,
 } from "@/services/deposits";
 import { getActivityActionLabel } from "@/constants/audit";
-import { formatDate, formatDateTime, getInitials } from "@/lib/utils";
+import { formatDate, formatDateTime, getInitials, formatNumber } from "@/lib/utils";
 import { PageHeader } from "@/components/layout/page-header";
 import { GoldDivider } from "@/components/layout/gold-divider";
+import { StockBadge } from "@/components/inventory/stock-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -34,7 +43,10 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Money } from "@/components/ui/money";
 import { StatusBadge } from "@/components/ui/status-badge";
-import type { ActivityLog } from "@/types";
+import {
+  TREASURY_TYPE_LABELS,
+  type ActivityLog,
+} from "@/types";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -55,6 +67,8 @@ export default async function DashboardPage() {
     current.isOyabun || current.permissions.includes("treasury.read");
   const canReviewDeposits =
     current.isOyabun || current.permissions.includes("deposits.review");
+  const canReadInventory =
+    current.isOyabun || current.permissions.includes("inventory.read");
   const pendingOrders = canReviewOrders
     ? await countOrdersByStatus("menunggu")
     : null;
@@ -64,6 +78,20 @@ export default async function DashboardPage() {
     : null;
   const myEarnings = await getMyEarnings();
   const announcements = await getLatestAnnouncements(3);
+
+  const [catalogSummary, lowStockItems, recentTransactions] = await Promise.all([
+    canReadInventory ? getCatalogSummary() : Promise.resolve(null),
+    canReadInventory ? listLowStockItems(5) : Promise.resolve([]),
+    canReadTreasury
+      ? listTransactions({ page: 1, perPage: 4 })
+      : Promise.resolve({
+          items: [],
+          total: 0,
+          page: 1,
+          perPage: 4,
+          totalPages: 1,
+        }),
+  ]);
 
   let recentLogs: ActivityLog[] = [];
   if (canReadAudit) {
@@ -81,6 +109,7 @@ export default async function DashboardPage() {
 
   const quickLinks = [
     { href: "/order", label: "Deposit/Withdraw", icon: ShoppingBag },
+    { href: "/crafting", label: "Crafting", icon: Hammer },
     { href: "/deposits", label: "Lapor setoran", icon: HandCoins },
   ];
 
@@ -88,6 +117,11 @@ export default async function DashboardPage() {
     quickLinks.push({
       href: "/persetujuan?tab=withdraw",
       label: "Tinjau withdraw",
+      icon: BadgeCheck,
+    });
+    quickLinks.push({
+      href: "/persetujuan?tab=crafting",
+      label: "Tinjau crafting",
       icon: BadgeCheck,
     });
   }
@@ -111,7 +145,6 @@ export default async function DashboardPage() {
       <PageHeader
         eyebrow="Ruang Kerja"
         title={`Selamat datang, ${displayName}`}
-        description="Ringkasan organisasi hari ini: antrean withdraw, setoran wajib, saldo brankas, dan pengumuman terbaru."
         actions={
           <Badge
             variant="outline"
@@ -135,9 +168,6 @@ export default async function DashboardPage() {
             <div>
               <p className="text-sm font-medium text-foreground">
                 {pendingCount} pendaftaran menunggu persetujuan
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Tinjau data anggota baru dan tetapkan jabatannya.
               </p>
             </div>
           </div>
@@ -225,13 +255,11 @@ export default async function DashboardPage() {
         {[
           {
             label: "Uang Putih",
-            description: "Akun Disnaker / halal",
             tone: "from-emerald-400/10",
             value: treasury?.putih ?? null,
           },
           {
             label: "Uang Merah",
-            description: "Akun haram",
             tone: "from-rose-400/10",
             value: treasury?.merah ?? null,
           },
@@ -247,9 +275,6 @@ export default async function DashboardPage() {
                 </span>
                 <div>
                   <CardTitle className="text-sm">{account.label}</CardTitle>
-                  <p className="text-[10px] text-muted-foreground">
-                    {account.description}
-                  </p>
                 </div>
               </div>
               {treasury ? (
@@ -277,15 +302,130 @@ export default async function DashboardPage() {
                 mutedClassName="text-base"
                 className="text-2xl font-semibold text-foreground"
               />
-              <p className="pt-1 text-[11px] leading-relaxed text-muted-foreground">
-                {treasury
-                  ? "Dihitung dari transaksi yang sudah disetujui."
-                  : "Akunmu tidak memiliki izin membaca saldo brankas."}
-              </p>
             </CardContent>
           </Card>
         ))}
       </section>
+
+      {canReadInventory && catalogSummary ? (
+        <section className="grid gap-4 lg:grid-cols-[1fr_1.1fr]">
+          <Card className="surface-panel relative overflow-hidden border-gold/15">
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-gold/6 to-transparent" />
+            <CardHeader className="relative flex flex-row items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="flex size-8 items-center justify-center rounded-md border border-gold/20 bg-gold/5">
+                  <Boxes className="size-4 text-gold" />
+                </span>
+                <div>
+                  <CardTitle className="text-sm">Estimasi Nilai Stok</CardTitle>
+                </div>
+              </div>
+              <Button asChild variant="ghost" size="sm" className="h-7 text-[10px]">
+                <Link href="/brankas" className="gap-1 text-gold/90">
+                  Brankas
+                  <ArrowUpRight className="size-3" />
+                </Link>
+              </Button>
+            </CardHeader>
+            <CardContent className="relative space-y-4">
+              <div>
+                <p className="text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
+                  Total nilai tercatat
+                </p>
+                <Money
+                  value={catalogSummary.totalValue}
+                  className="text-2xl font-semibold text-foreground"
+                />
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  {
+                    label: "Tersedia",
+                    value: catalogSummary.tersedia,
+                    tone: "text-status-approved",
+                  },
+                  {
+                    label: "Menipis",
+                    value: catalogSummary.menipis,
+                    tone: "text-status-pending",
+                  },
+                  {
+                    label: "Habis",
+                    value: catalogSummary.habis,
+                    tone: "text-status-rejected",
+                  },
+                ].map((stat) => (
+                  <div
+                    key={stat.label}
+                    className="rounded-md border border-border/60 bg-background/25 px-2.5 py-2"
+                  >
+                    <p className="text-[9px] tracking-[0.14em] text-muted-foreground uppercase">
+                      {stat.label}
+                    </p>
+                    <p className={`tnum mt-0.5 text-base font-semibold ${stat.tone}`}>
+                      {formatNumber(stat.value)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="surface-panel border-gold/15">
+            <CardHeader className="flex flex-row items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="flex size-8 items-center justify-center rounded-md border border-gold/20 bg-gold/5">
+                  <PackageX className="size-4 text-gold" />
+                </span>
+                <div>
+                  <CardTitle className="text-sm">Stok Perlu Perhatian</CardTitle>
+                </div>
+              </div>
+              {lowStockItems.length > 0 ? (
+                <Button asChild variant="ghost" size="sm" className="h-7 text-[10px]">
+                  <Link
+                    href="/brankas?status=menipis"
+                    className="gap-1 text-gold/90"
+                  >
+                    Lihat semua
+                    <ArrowUpRight className="size-3" />
+                  </Link>
+                </Button>
+              ) : null}
+            </CardHeader>
+            <CardContent>
+              {lowStockItems.length === 0 ? (
+                <EmptyState
+                  icon={Sparkles}
+                  compact
+                  title="Semua stok aman"
+                />
+              ) : (
+                <ul className="divide-y divide-border/60">
+                  {lowStockItems.map((item) => (
+                    <li
+                      key={item.id}
+                      className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-medium text-foreground">
+                          {item.name}
+                        </p>
+                        <p className="text-[10px] text-muted-foreground">
+                          {item.category_name ?? "Tanpa kategori"} · tersedia{" "}
+                          <span className="tnum">{formatNumber(item.available_stock)}</span>{" "}
+                          {item.unit}
+                        </p>
+                      </div>
+                      <StockBadge status={item.stock_status} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </section>
+      ) : null}
 
       <section className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Card className="surface-panel border-gold/15">
@@ -296,9 +436,6 @@ export default async function DashboardPage() {
               </span>
               <div>
                 <CardTitle className="text-sm">Aktivitas Terbaru</CardTitle>
-                <p className="text-[10px] text-muted-foreground">
-                  Hanya aksi yang tercatat di audit log
-                </p>
               </div>
             </div>
             {canReadAudit ? (
@@ -316,14 +453,12 @@ export default async function DashboardPage() {
                 icon={LockKeyhole}
                 compact
                 title="Audit log tidak dapat diakses"
-                description="Akunmu tidak memiliki izin audit.read. Hubungi Oyabun bila akses ini diperlukan."
               />
             ) : recentLogs.length === 0 ? (
               <EmptyState
                 icon={Sparkles}
                 compact
                 title="Belum ada aktivitas tercatat"
-                description="Persetujuan anggota dan perubahan penting akan muncul di sini."
               />
             ) : (
               <ul className="divide-y divide-border/60">
@@ -350,12 +485,71 @@ export default async function DashboardPage() {
         </Card>
 
         <div className="space-y-4">
+          {canReadTreasury ? (
+            <Card className="surface-panel border-gold/15">
+              <CardHeader className="flex flex-row items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex size-8 items-center justify-center rounded-md border border-gold/20 bg-gold/5">
+                    <Receipt className="size-4 text-gold" />
+                  </span>
+                  <div>
+                    <CardTitle className="text-sm">Transaksi Terbaru</CardTitle>
+                  </div>
+                </div>
+                <Button asChild variant="ghost" size="sm" className="h-7 text-[10px]">
+                  <Link href="/transactions" className="gap-1 text-gold/90">
+                    Lihat semua
+                    <ArrowUpRight className="size-3" />
+                  </Link>
+                </Button>
+              </CardHeader>
+              <CardContent>
+                {recentTransactions.items.length === 0 ? (
+                  <EmptyState
+                    icon={Receipt}
+                    compact
+                    title="Belum ada transaksi"
+                  />
+                ) : (
+                  <ul className="divide-y divide-border/60">
+                    {recentTransactions.items.map((trx) => {
+                      const isIn = trx.type === "masuk" || trx.type === "setoran";
+
+                      return (
+                        <li
+                          key={trx.id}
+                          className="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-0"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-medium text-foreground">
+                              {trx.description}
+                            </p>
+                            <p className="text-[10px] text-muted-foreground">
+                              {TREASURY_TYPE_LABELS[trx.type]} ·{" "}
+                              {trx.account_name ?? "—"} ·{" "}
+                              {formatDateTime(trx.created_at)}
+                            </p>
+                          </div>
+                          <span
+                            className={`tnum shrink-0 text-xs font-semibold ${
+                              isIn ? "text-status-approved" : "text-status-rejected"
+                            }`}
+                          >
+                            {isIn ? "+" : "-"}
+                            <Money value={trx.amount} />
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          ) : null}
+
           <Card className="surface-panel border-gold/15">
             <CardHeader>
               <CardTitle className="text-sm">Withdraw &amp; Deposit</CardTitle>
-              <p className="text-[10px] text-muted-foreground">
-                Antrean operasional dan kewajibanmu
-              </p>
             </CardHeader>
             <CardContent className="space-y-3">
               {[
@@ -408,10 +602,6 @@ export default async function DashboardPage() {
                   <div key={item.label}>{content}</div>
                 );
               })}
-              <p className="text-[10px] leading-relaxed text-muted-foreground">
-                Angka diperbarui otomatis dari antrean withdraw, deposit, dan
-                penarikan yang masih menunggu.
-              </p>
             </CardContent>
           </Card>
 
@@ -419,9 +609,6 @@ export default async function DashboardPage() {
             <CardHeader className="flex flex-row items-center justify-between gap-3">
               <div>
                 <CardTitle className="text-sm">Pengumuman</CardTitle>
-                <p className="text-[10px] text-muted-foreground">
-                  Informasi resmi organisasi
-                </p>
               </div>
               <Button asChild variant="ghost" size="sm" className="h-7 text-[11px]">
                 <Link href="/announcements" className="gap-1 text-gold/90">
@@ -436,7 +623,6 @@ export default async function DashboardPage() {
                   icon={Sparkles}
                   compact
                   title="Belum ada pengumuman"
-                  description="Pengumuman dari pengelola akan tampil di sini."
                 />
               ) : (
                 <ul className="divide-y divide-border/60">

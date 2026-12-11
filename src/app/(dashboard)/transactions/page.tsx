@@ -7,9 +7,11 @@ import {
   Receipt,
 } from "lucide-react";
 import { requirePermission } from "@/lib/permissions";
+import { parseDateParam } from "@/lib/dates";
 import {
   getTreasuryOverview,
   listTransactions,
+  listTreasuryCreators,
 } from "@/services/treasury";
 import { PageHeader } from "@/components/layout/page-header";
 import { Pagination } from "@/components/layout/pagination";
@@ -21,6 +23,7 @@ import { FilterForm } from "@/components/ui/filter-form";
 import { Money } from "@/components/ui/money";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ExportButton } from "@/components/ui/export-button";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDateTime } from "@/lib/utils";
 import {
@@ -65,6 +68,9 @@ interface TransactionsPageProps {
     akun?: string;
     jenis?: string;
     status?: string;
+    dari?: string;
+    sampai?: string;
+    pembuat?: string;
     page?: string;
   }>;
 }
@@ -73,12 +79,18 @@ function buildUrl(params: {
   akun?: string;
   jenis?: string;
   status?: string;
+  dari?: string;
+  sampai?: string;
+  pembuat?: string;
   page?: number;
 }) {
   const search = new URLSearchParams();
   if (params.akun && params.akun !== "all") search.set("akun", params.akun);
   if (params.jenis && params.jenis !== "all") search.set("jenis", params.jenis);
   if (params.status && params.status !== "all") search.set("status", params.status);
+  if (params.dari) search.set("dari", params.dari);
+  if (params.sampai) search.set("sampai", params.sampai);
+  if (params.pembuat) search.set("pembuat", params.pembuat);
   if (params.page && params.page > 1) search.set("page", String(params.page));
   const query = search.toString();
   return query ? `/transactions?${query}` : "/transactions";
@@ -101,23 +113,42 @@ export default async function TransactionsPage({
     : "all";
   const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
 
+  const dari = parseDateParam(params.dari);
+  const sampai = parseDateParam(params.sampai);
+  const pembuat = params.pembuat?.trim() || undefined;
+
   const canWrite =
     current.isOyabun || current.permissions.includes("treasury.write");
 
-  const [overview, result] = await Promise.all([
+  const [overview, creators, result] = await Promise.all([
     getTreasuryOverview(),
-    listTransactions({ accountCode, type, status, page, perPage: 20 }),
+    listTreasuryCreators(),
+    listTransactions({
+      accountCode,
+      type,
+      status,
+      from: dari,
+      to: sampai,
+      createdBy: pembuat,
+      page,
+      perPage: 20,
+    }),
   ]);
 
   const hasFilters =
-    accountCode !== "all" || type !== "all" || status !== "all";
+    accountCode !== "all" ||
+    type !== "all" ||
+    status !== "all" ||
+    Boolean(dari) ||
+    Boolean(sampai) ||
+    Boolean(pembuat);
 
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Buku Besar"
         title="Transaksi"
-        description="Seluruh pemasukan, pengeluaran, setoran, dan penarikan lintas akun. Riwayat tidak dapat dihapus."
+        description="Pemasukan, pengeluaran, setoran, dan penarikan."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {overview.accounts.map((account) => (
@@ -144,6 +175,17 @@ export default async function TransactionsPage({
                 }
               />
             ) : null}
+            <ExportButton
+              dataset="transaksi"
+              params={{
+                akun: accountCode,
+                jenis: type,
+                status,
+                dari,
+                sampai,
+                pembuat,
+              }}
+            />
           </div>
         }
       />
@@ -185,6 +227,32 @@ export default async function TransactionsPage({
                 omit: ["all"],
                 options: STATUS_OPTIONS,
               },
+              {
+                kind: "date",
+                name: "dari",
+                label: "Tanggal mulai",
+                defaultValue: dari ?? "",
+              },
+              {
+                kind: "date",
+                name: "sampai",
+                label: "Tanggal akhir",
+                defaultValue: sampai ?? "",
+              },
+              {
+                kind: "select",
+                name: "pembuat",
+                label: "Filter pembuat",
+                defaultValue: pembuat ?? "",
+                omit: [""],
+                options: [
+                  { value: "", label: "Semua pembuat" },
+                  ...creators.map((creator) => ({
+                    value: creator.id,
+                    label: creator.name,
+                  })),
+                ],
+              },
             ]}
           />
 
@@ -197,9 +265,7 @@ export default async function TransactionsPage({
               icon={ArrowLeftRight}
               title={hasFilters ? "Tidak ada transaksi yang cocok" : "Belum ada transaksi"}
               description={
-                hasFilters
-                  ? "Coba ubah filter akun, jenis, atau status."
-                  : "Transaksi pemasukan, setoran, dan penarikan akan muncul di sini."
+                hasFilters ? "Coba ubah filter." : undefined
               }
             />
           ) : (
@@ -384,6 +450,9 @@ export default async function TransactionsPage({
                       akun: accountCode,
                       jenis: type,
                       status,
+                      dari,
+                      sampai,
+                      pembuat,
                       page: target,
                     })
                   }

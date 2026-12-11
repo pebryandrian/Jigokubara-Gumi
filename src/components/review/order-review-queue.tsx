@@ -4,7 +4,6 @@ import {
   BadgeCheck,
   ClipboardList,
   Clock3,
-  ShieldAlert,
   ShoppingBag,
 } from "lucide-react";
 import {
@@ -84,14 +83,6 @@ export async function OrderReviewQueue({
         </Badge>
       </div>
 
-      <div className="flex items-start gap-3 rounded-lg border border-gold/20 bg-gold/5 px-4 py-3">
-        <ShieldAlert className="mt-0.5 size-4 shrink-0 text-gold" />
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          Permintaan milikmu sendiri ditandai dan tombol ACC/Tolak dinonaktifkan.
-          Aturan ini juga ditegakkan di RPC database, jadi tidak bisa dilewati.
-        </p>
-      </div>
-
       <div className="flex flex-wrap items-center gap-2 border-b border-border/70 pb-1">
         {SUB_TABS.map((item) => (
           <Link
@@ -128,7 +119,6 @@ export async function OrderReviewQueue({
                   ? "Tidak ada permintaan withdraw menunggu"
                   : "Tidak ada permintaan pada filter ini"
               }
-              description="Permintaan withdraw baru dari anggota akan muncul di sini untuk ditinjau."
             />
           </CardContent>
         </Card>
@@ -274,7 +264,7 @@ export async function OrderReviewQueue({
                   {order.note ? (
                     <p className="rounded-md border border-border/60 bg-background/25 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
                       <span className="font-medium text-foreground">
-                        Catatan pemohon:
+                        Catatan:
                       </span>{" "}
                       {order.note}
                     </p>
@@ -296,12 +286,12 @@ export async function OrderReviewQueue({
                         className="max-h-48 w-auto object-contain"
                       />
                       <span className="block border-t border-border/60 px-3 py-1.5 text-[10px] text-gold">
-                        Buka bukti di tab baru
+                        Buka bukti
                       </span>
                     </a>
                   ) : (
                     <p className="text-[10px] text-muted-foreground italic">
-                      Tanpa bukti screenshot.
+                      Tanpa bukti.
                     </p>
                   )}
 

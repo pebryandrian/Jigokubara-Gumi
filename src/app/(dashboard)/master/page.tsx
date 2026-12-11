@@ -95,7 +95,7 @@ export default async function MasterPage({ searchParams }: MasterPageProps) {
       <PageHeader
         eyebrow="Administrasi"
         title="Master Data"
-        description="Pusat data acuan: kesehatan katalog, aturan setoran wajib, dan matriks jabatan × izin."
+        description="Katalog, aturan setoran, dan referensi jabatan."
         actions={
           <Badge
             variant="outline"
@@ -193,9 +193,6 @@ export default async function MasterPage({ searchParams }: MasterPageProps) {
                   </span>
                   <div>
                     <CardTitle className="text-sm">Perlu dilengkapi</CardTitle>
-                    <p className="text-[10px] text-muted-foreground">
-                      Barang tanpa harga akan menolak transaksi
-                    </p>
                   </div>
                 </div>
               </CardHeader>
@@ -270,47 +267,23 @@ export default async function MasterPage({ searchParams }: MasterPageProps) {
                   </span>
                   <div>
                     <CardTitle className="text-sm">Alur data acuan</CardTitle>
-                    <p className="text-[10px] text-muted-foreground">
-                      Tempat mengubah tiap jenis data
-                    </p>
                   </div>
                 </div>
               </CardHeader>
               <CardContent className="space-y-2">
                 {[
-                  {
-                    href: "/kelola",
-                    label: "Katalog, kategori, harga",
-                    note: "Tambah barang, atur harga putih/merah/setor, restock",
-                  },
-                  {
-                    href: "/master?tab=setoran",
-                    label: "Aturan setoran wajib",
-                    note: "Target jumlah, periode harian/mingguan, aktif/nonaktif",
-                  },
-                  {
-                    href: "/deposits",
-                    label: "Progres setoran anggota",
-                    note: "Melihat capaian periode berjalan",
-                  },
-                  {
-                    href: "/settings",
-                    label: "Identitas organisasi",
-                    note: "Nama, tagline, logo, kontak Discord",
-                  },
+                  { href: "/kelola", label: "Katalog, kategori, harga" },
+                  { href: "/master?tab=setoran", label: "Aturan setoran wajib" },
+                  { href: "/deposits", label: "Progres setoran anggota" },
+                  { href: "/settings", label: "Identitas organisasi" },
                 ].map((row) => (
                   <Link
                     key={row.href}
                     href={row.href}
-                    className="block rounded-md border border-border bg-background/40 px-3 py-2 transition-colors hover:border-gold/35"
+                    className="flex items-center justify-between gap-2 rounded-md border border-border bg-background/40 px-3 py-2 text-[11px] font-medium text-foreground transition-colors hover:border-gold/35"
                   >
-                    <p className="flex items-center justify-between gap-2 text-[11px] font-medium text-foreground">
-                      {row.label}
-                      <ArrowUpRight className="size-3 shrink-0 text-gold" />
-                    </p>
-                    <p className="text-[10px] leading-relaxed text-muted-foreground">
-                      {row.note}
-                    </p>
+                    {row.label}
+                    <ArrowUpRight className="size-3 shrink-0 text-gold" />
                   </Link>
                 ))}
               </CardContent>
@@ -324,10 +297,6 @@ export default async function MasterPage({ searchParams }: MasterPageProps) {
           <CardHeader className="flex flex-row items-start justify-between gap-3">
             <div>
               <CardTitle className="text-sm">Aturan setoran wajib</CardTitle>
-              <p className="text-[10px] text-muted-foreground">
-                Satu aturan per barang. Target dan periode dipakai untuk
-                menghitung progres anggota.
-              </p>
             </div>
             <DepositRuleDialog
               items={availableForRule}
@@ -481,9 +450,7 @@ export default async function MasterPage({ searchParams }: MasterPageProps) {
           <div className="flex items-start gap-3 rounded-lg border border-gold/30 bg-[#1a1029] px-4 py-3">
             <Info className="mt-0.5 size-4 shrink-0 text-gold" />
             <p className="text-xs leading-relaxed text-foreground/85">
-              Matriks ini hanya untuk rujukan. Oyabun selalu memiliki seluruh
-              izin; Waka mendapat izin operasional; Aniki hanya membaca. Ubah
-              jabatan anggota di{" "}
+              Rujukan saja. Ubah jabatan anggota di{" "}
               <Link href="/organization" className="text-gold hover:underline">
                 Organisasi
               </Link>
@@ -497,9 +464,6 @@ export default async function MasterPage({ searchParams }: MasterPageProps) {
                 Jabatan × izin ({reference.ranks.length} jabatan,{" "}
                 {reference.permissions.length} izin)
               </CardTitle>
-              <p className="text-[10px] text-muted-foreground">
-                Centang berarti jabatan memiliki izin tersebut
-              </p>
             </CardHeader>
             <CardContent className="px-0">
               <div className="overflow-x-auto">
@@ -575,9 +539,6 @@ export default async function MasterPage({ searchParams }: MasterPageProps) {
                 </span>
                 <div>
                   <CardTitle className="text-sm">Kategori brankas</CardTitle>
-                  <p className="text-[10px] text-muted-foreground">
-                    {catalog.total} barang tercatat di katalog
-                  </p>
                 </div>
               </div>
             </CardHeader>

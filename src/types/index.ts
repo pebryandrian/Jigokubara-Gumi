@@ -75,7 +75,13 @@ export interface OrganizationSetting {
 export type ItemUnit = "pcs" | "paket" | "clip";
 export type CurrencyKind = "bersih" | "kotor";
 export type StockStatus = "tersedia" | "menipis" | "habis";
-export type StockMovementType = "restock" | "order" | "setoran" | "koreksi";
+export type StockMovementType =
+  | "restock"
+  | "order"
+  | "setoran"
+  | "koreksi"
+  | "crafting_withdraw"
+  | "crafting_deposit";
 
 export const ITEM_UNIT_LABELS: Record<ItemUnit, string> = {
   pcs: "Pcs",
@@ -99,6 +105,8 @@ export const STOCK_MOVEMENT_LABELS: Record<StockMovementType, string> = {
   order: "Withdraw",
   setoran: "Setoran",
   koreksi: "Koreksi",
+  crafting_withdraw: "Bahan Crafting",
+  crafting_deposit: "Hasil Crafting",
 };
 
 export interface Category {
@@ -144,6 +152,8 @@ export interface ItemStock extends Item {
   available_pcs: number;
   stock_status: StockStatus;
   stock_value: number | null;
+  /** Barang paket setoran: stoknya masuk sebagai komponen, bukan dirinya. */
+  is_bundle: boolean;
   category_name?: string | null;
 }
 
@@ -222,6 +232,87 @@ export interface Order {
     rank_name: string | null;
   } | null;
   processor_name?: string | null;
+}
+
+// ------------------------------------------------------------
+// Fase 10 — Crafting
+// ------------------------------------------------------------
+export type CraftingStatus =
+  | "menunggu"
+  | "disetujui"
+  | "ditolak"
+  | "dibatalkan";
+
+export const CRAFTING_STATUS_LABELS: Record<CraftingStatus, string> = {
+  menunggu: "Menunggu",
+  disetujui: "Disetujui",
+  ditolak: "Ditolak",
+  dibatalkan: "Dibatalkan",
+};
+
+export interface CraftingIngredient {
+  id: string;
+  recipe_id: string;
+  item_id: string;
+  item_name: string;
+  unit: ItemUnit;
+  quantity: number;
+  image_path: string | null;
+  category_name: string | null;
+  available_stock: number;
+}
+
+export interface CraftingRecipe {
+  id: string;
+  name: string;
+  description: string | null;
+  output_item_id: string;
+  output_quantity: number;
+  is_active: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+  output_item_name: string;
+  output_unit: ItemUnit;
+  output_image: string | null;
+  output_available_stock: number;
+  ingredients: CraftingIngredient[];
+}
+
+export interface CraftingRequestItem {
+  id: string;
+  request_id: string;
+  item_id: string;
+  item_name: string;
+  unit: ItemUnit;
+  quantity: number;
+  item_image?: string | null;
+}
+
+export interface CraftingRequest {
+  id: string;
+  user_id: string;
+  recipe_id: string;
+  recipe_name: string;
+  output_item_id: string;
+  output_item_name: string;
+  output_unit: ItemUnit;
+  output_quantity: number;
+  batches: number;
+  status: CraftingStatus;
+  note: string | null;
+  rejection_reason: string | null;
+  processed_by: string | null;
+  decided_at: string | null;
+  created_at: string;
+  updated_at: string;
+  output_image?: string | null;
+  items?: CraftingRequestItem[];
+  requester?: {
+    ic_name: string;
+    username: string;
+    rank_name: string | null;
+  } | null;
 }
 
 // ------------------------------------------------------------
@@ -343,6 +434,7 @@ export interface Deposit {
   created_at: string;
   item_name?: string | null;
   item_image?: string | null;
+  pack_contents?: string | null;
   proof_url?: string | null;
   unit?: ItemUnit | null;
   requester?: {

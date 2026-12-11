@@ -504,8 +504,8 @@ check(
   (await scalar("select count(*)::int from public.categories")) === 5
 );
 check(
-  "59 barang awal dari PRD",
-  (await scalar("select count(*)::int from public.items")) === 59
+  "62 barang awal dari PRD + komponen tambang",
+  (await scalar("select count(*)::int from public.items")) === 62
 );
 const catalogCounts = await db.query(`
   select c.name, count(*)::int as n
@@ -516,8 +516,8 @@ const countsByCategory = Object.fromEntries(
   catalogCounts.rows.map((row) => [row.name, row.n])
 );
 check(
-  "jumlah item per kategori benar (23/12/16/4/4)",
-  countsByCategory["Disnaker"] === 23 &&
+  "jumlah item per kategori benar (26/12/16/4/4)",
+  countsByCategory["Disnaker"] === 26 &&
     countsByCategory["Barang Haram"] === 12 &&
     countsByCategory["Prepare"] === 16 &&
     countsByCategory["Attachment"] === 4 &&
@@ -583,16 +583,46 @@ check(
   (await scalar("select sell_price from public.items where name = 'Rolex'")) === null
 );
 check(
+  "Paketan Jamur/Singkong/Borax dihitung per pcs",
+  (await scalar(`
+    select count(*)::int from public.items
+    where lower(btrim(name)) in ('paketan jamur','paketan singkong','paketan borax')
+      and unit = 'pcs'
+      and pack_contents is null
+  `)) === 3
+);
+check(
+  "Paketan Tambang tetap paket karena punya isi",
+  (await scalar(
+    "select unit::text from public.items where name = 'Paketan Tambang'"
+  )) === "paket"
+);
+check(
   "seluruh stok awal 0 dan berstatus habis",
-  (await scalar("select count(*)::int from public.item_stock where physical_stock = 0")) === 59 &&
-    (await scalar("select count(*)::int from public.item_stock where stock_status = 'habis'")) === 59
+  (await scalar("select count(*)::int from public.item_stock where physical_stock = 0")) === 62 &&
+    (await scalar("select count(*)::int from public.item_stock where stock_status = 'habis'")) === 62
+);
+check(
+  "ambang stok minimum terisi sesuai kategori",
+  (await scalar("select min_stock from public.items where name = 'Bulu Ayam'")) === 3 &&
+    (await scalar("select min_stock from public.items where name = 'Pupuk'")) === 10 &&
+    (await scalar("select min_stock from public.items where name = 'PYTHON'")) === 2 &&
+    (await scalar("select min_stock from public.items where name = 'Lockpick'")) === 2 &&
+    (await scalar("select min_stock from public.items where name = 'Bibit jamur'")) === 10
+);
+check(
+  "paket setoran tidak diberi ambang stok",
+  (await scalar(
+    "select min_stock from public.items where name = 'Paketan Tambang'"
+  )) === 0 &&
+    (await scalar("select count(*)::int from public.items where min_stock = 0")) === 1
 );
 
 // Aniki hanya boleh membaca
 await setUser(aniki);
 check(
   "Aniki membaca katalog (inventory.read)",
-  (await scalar("select count(*)::int from public.items")) === 59
+  (await scalar("select count(*)::int from public.items")) === 62
 );
 await expectError(
   "Aniki tidak bisa membuat kategori",
@@ -739,6 +769,30 @@ check(
       and i.subcategory = 'Senjata'
       and i.image_path is not null
   `)) === 2
+);
+check(
+  "ikon baru terpasang sesuai nama barang",
+  (await scalar(`
+    with expected (item_name, file_name) as (
+      values
+        ('Peluru .50 BMG', 'ammo-50bmg.webp'),
+        ('Peluru 7.62x39', 'ammo-762x39.webp'),
+        ('Peluru .44 Magnum', 'ammo-da.webp'),
+        ('Alat Peretas', 'microchip.webp'),
+        ('Kulit Babi', 'kulit-babi.webp'),
+        ('Bibit jamur', 'bibit-jamur.webp'),
+        ('Bibit Singkong', 'bibit-singkong.webp'),
+        ('Bibit Borax', 'bibit-borax.webp'),
+        ('Singkong Mentah', 'singkong-mentah.webp'),
+        ('Paketan Jamur', 'paketan-jamur.webp'),
+        ('Paketan Singkong', 'paketan-singkong.webp'),
+        ('Paketan Borax', 'paketan-borax.webp')
+    )
+    select count(*)::int
+    from expected e
+    join public.items i on lower(btrim(i.name)) = lower(btrim(e.item_name))
+    where i.image_path = '/images/item-inventory/' || e.file_name
+  `)) === 12
 );
 await reset();
 check(
@@ -2164,6 +2218,349 @@ check(
   )) === "Jigokubara-Gumi"
 );
 await reset();
+
+// ============================================================
+// FASE 10 — Crafting
+// ============================================================
+await reset();
+const craftOutputId = await scalar(
+  "select id from public.items where name = 'Barang Uji'"
+);
+check("barang hasil crafting tersedia", typeof craftOutputId === "string");
+
+await setUser(aniki);
+await expectError(
+  "Aniki tidak bisa membuat resep crafting",
+  () =>
+    db.query(
+      `select public.save_crafting_recipe(
+        null, 'Resep Uji', null, $1, 2, $2::jsonb, true, 0
+      )`,
+      [
+        craftOutputId,
+        JSON.stringify([{ item_id: buluId, quantity: 1 }]),
+      ]
+    ),
+  "pengelola katalog"
+);
+await reset();
+
+await setUser(waka);
+const craftRecipeId = await scalar(
+  `select public.save_crafting_recipe(
+    null, 'Resep Uji', 'Resep untuk pengujian', $1, 2, $2::jsonb, true, 0
+  )`,
+  [
+    craftOutputId,
+    JSON.stringify([
+      { item_id: buluId, quantity: 1 },
+      { item_id: sellableItemId, quantity: 1 },
+    ]),
+  ]
+);
+await reset();
+check("Waka dapat membuat resep crafting", typeof craftRecipeId === "string");
+check(
+  "resep crafting menyimpan dua bahan",
+  (await scalar(
+    "select count(*)::int from public.crafting_recipe_ingredients where recipe_id = $1",
+    [craftRecipeId]
+  )) === 2
+);
+check(
+  "pembuatan resep menulis audit log",
+  (await scalar(
+    "select count(*)::int from public.activity_logs where action = 'crafting_recipe.create' and entity_id = $1",
+    [craftRecipeId]
+  )) === 1
+);
+
+await setUser(waka);
+await expectError(
+  "barang hasil tidak boleh menjadi bahan resepnya sendiri",
+  () =>
+    db.query(
+      `select public.save_crafting_recipe(
+        null, 'Resep Salah', null, $1, 1, $2::jsonb, true, 0
+      )`,
+      [
+        craftOutputId,
+        JSON.stringify([{ item_id: craftOutputId, quantity: 1 }]),
+      ]
+    ),
+  "tidak boleh menjadi bahan"
+);
+await reset();
+
+await setUser(aniki);
+const craftRequestId = await scalar(
+  "select public.submit_crafting($1, 2, 'Crafting uji malam')",
+  [craftRecipeId]
+);
+await reset();
+check("anggota dapat mengirim permintaan crafting", typeof craftRequestId === "string");
+check(
+  "permintaan crafting berstatus menunggu",
+  (await scalar(
+    "select status::text from public.crafting_requests where id = $1",
+    [craftRequestId]
+  )) === "menunggu"
+);
+check(
+  "hasil crafting dihitung dari jumlah batch",
+  (await scalar(
+    "select output_quantity from public.crafting_requests where id = $1",
+    [craftRequestId]
+  )) === 4
+);
+check(
+  "bahan permintaan crafting tercatat sebagai snapshot",
+  (await scalar(
+    "select count(*)::int from public.crafting_request_items where request_id = $1",
+    [craftRequestId]
+  )) === 2
+);
+check(
+  "bahan tercadang selama menunggu",
+  (await scalar("select public.crafting_reserved_stock_of($1)", [buluId])) === 2 &&
+    (await scalar("select public.crafting_reserved_stock_of($1)", [sellableItemId])) === 2
+);
+check(
+  "stok tersedia view sudah mengurangi cadangan crafting",
+  (await scalar("select reserved_stock from public.item_stock where id = $1", [buluId])) >= 2
+);
+
+await setUser(member);
+await expectError(
+  "withdraw tidak bisa memakai stok yang dicadangkan crafting",
+  () =>
+    db.query("select public.create_order($1::jsonb, 'Uji cadangan crafting', null)", [
+      JSON.stringify([{ item_id: sellableItemId, quantity: 10 }]),
+    ]),
+  "tidak mencukupi"
+);
+await reset();
+
+await setUser(member);
+await expectError(
+  "anggota tanpa izin tidak bisa ACC crafting",
+  () => db.query("select public.decide_crafting($1, true, null)", [craftRequestId]),
+  "peninjau"
+);
+await reset();
+
+const buluBeforeCraft = await scalar(
+  "select physical_stock from public.item_stock where id = $1",
+  [buluId]
+);
+const extendedBeforeCraft = await scalar(
+  "select physical_stock from public.item_stock where id = $1",
+  [sellableItemId]
+);
+
+await setUser(waka);
+await db.query("select public.decide_crafting($1, true, null)", [craftRequestId]);
+await reset();
+check(
+  "ACC crafting mengurangi stok bahan",
+  (await scalar("select physical_stock from public.item_stock where id = $1", [buluId])) ===
+    buluBeforeCraft - 2 &&
+    (await scalar(
+      "select physical_stock from public.item_stock where id = $1",
+      [sellableItemId]
+    )) === extendedBeforeCraft - 2
+);
+check(
+  "ACC crafting menambah stok hasil",
+  (await scalar(
+    "select physical_stock from public.item_stock where id = $1",
+    [craftOutputId]
+  )) === 4
+);
+check(
+  "pergerakan stok crafting tercatat",
+  (await scalar(
+    "select count(*)::int from public.stock_movements where movement_type = 'crafting_withdraw' and reference_id = $1",
+    [craftRequestId]
+  )) === 2 &&
+    (await scalar(
+      "select count(*)::int from public.stock_movements where movement_type = 'crafting_deposit' and reference_id = $1",
+      [craftRequestId]
+    )) === 1
+);
+check(
+  "cadangan bahan lepas setelah ACC",
+  (await scalar("select public.crafting_reserved_stock_of($1)", [buluId])) === 0
+);
+
+// Tolak permintaan: cadangan dilepas tanpa mengubah stok fisik.
+await setUser(aniki);
+const rejectCraftId = await scalar(
+  "select public.submit_crafting($1, 1, null)",
+  [craftRecipeId]
+);
+await setUser(waka);
+await expectError(
+  "tolak crafting tanpa alasan ditolak",
+  () => db.query("select public.decide_crafting($1, false, 'no')", [rejectCraftId]),
+  "alasan"
+);
+const buluBeforeReject = await scalar(
+  "select physical_stock from public.item_stock where id = $1",
+  [buluId]
+);
+await db.query(
+  "select public.decide_crafting($1, false, 'Bahan dialihkan untuk setoran wajib.')",
+  [rejectCraftId]
+);
+await reset();
+check(
+  "penolakan crafting melepas cadangan tanpa mengubah stok",
+  (await scalar("select public.crafting_reserved_stock_of($1)", [buluId])) === 0 &&
+    (await scalar("select physical_stock from public.item_stock where id = $1", [buluId])) ===
+      buluBeforeReject &&
+    (await scalar(
+      "select status::text from public.crafting_requests where id = $1",
+      [rejectCraftId]
+    )) === "ditolak"
+);
+
+// Pembatalan oleh pemilik.
+await setUser(aniki);
+const cancelCraftId = await scalar(
+  "select public.submit_crafting($1, 1, null)",
+  [craftRecipeId]
+);
+await db.query("select public.cancel_crafting($1)", [cancelCraftId]);
+await reset();
+check(
+  "pemilik dapat membatalkan permintaan crafting",
+  (await scalar(
+    "select status::text from public.crafting_requests where id = $1",
+    [cancelCraftId]
+  )) === "dibatalkan" &&
+    (await scalar("select public.crafting_reserved_stock_of($1)", [buluId])) === 0
+);
+
+await setUser(aniki);
+await expectError(
+  "crafting melebihi stok ditolak",
+  () => db.query("select public.submit_crafting($1, 999, null)", [craftRecipeId]),
+  "tidak mencukupi"
+);
+await reset();
+
+// Waka tidak boleh memproses permintaannya sendiri.
+await setUser(waka);
+const wakaCraftId = await scalar(
+  "select public.submit_crafting($1, 1, null)",
+  [craftRecipeId]
+);
+await expectError(
+  "Waka tidak bisa ACC permintaan crafting sendiri",
+  () => db.query("select public.decide_crafting($1, true, null)", [wakaCraftId]),
+  "sendiri"
+);
+await db.query("select public.cancel_crafting($1)", [wakaCraftId]);
+await reset();
+
+// ============================================================
+// FASE 10b — Paketan Tambang dipecah saat setoran
+// ============================================================
+await reset();
+const paketTambangId = await scalar(
+  "select id from public.items where name = 'Paketan Tambang'"
+);
+const emasId = await scalar("select id from public.items where name = 'Emas'");
+const besiId = await scalar("select id from public.items where name = 'Besi'");
+const tembagaId = await scalar("select id from public.items where name = 'Tembaga'");
+
+check(
+  "Emas, Besi, Tembaga ada di katalog",
+  typeof emasId === "string" &&
+    typeof besiId === "string" &&
+    typeof tembagaId === "string"
+);
+check(
+  "komponen tambang punya ikon",
+  (await scalar("select image_path from public.items where id = $1", [emasId])) ===
+    "/images/item-inventory/emas.webp" &&
+    (await scalar("select image_path from public.items where id = $1", [besiId])) ===
+      "/images/item-inventory/besi.webp" &&
+    (await scalar("select image_path from public.items where id = $1", [tembagaId])) ===
+      "/images/item-inventory/tembaga.webp"
+);
+check(
+  "Paketan Tambang berisi 21 Emas + 42 Besi + 56 Tembaga",
+  (await scalar(
+    "select quantity from public.item_bundle_contents where bundle_item_id = $1 and component_item_id = $2",
+    [paketTambangId, emasId]
+  )) === 21 &&
+    (await scalar(
+      "select quantity from public.item_bundle_contents where bundle_item_id = $1 and component_item_id = $2",
+      [paketTambangId, besiId]
+    )) === 42 &&
+    (await scalar(
+      "select quantity from public.item_bundle_contents where bundle_item_id = $1 and component_item_id = $2",
+      [paketTambangId, tembagaId]
+    )) === 56
+);
+check(
+  "Paketan Tambang ditandai is_bundle dan bukan barang jual",
+  (await scalar(
+    "select is_bundle from public.item_stock where id = $1",
+    [paketTambangId]
+  )) === true &&
+    (await scalar(
+      "select is_sellable from public.items where id = $1",
+      [paketTambangId]
+    )) === false
+);
+
+const emasBefore = await scalar(
+  "select physical_stock from public.item_stock where id = $1",
+  [emasId]
+);
+
+await setUser(aniki);
+const paketBatchId = await scalar(
+  "select public.submit_deposits($1::jsonb, 'Setor paketan tambang', null)",
+  [JSON.stringify([{ item_id: paketTambangId, quantity: 2 }])]
+);
+await reset();
+const paketDepositId = await scalar(
+  "select id from public.deposits where batch_id = $1 and item_id = $2",
+  [paketBatchId, paketTambangId]
+);
+await setUser(waka);
+await db.query("select public.verify_deposit($1, true, null)", [paketDepositId]);
+await reset();
+
+check(
+  "verifikasi paket menambah stok komponen, bukan paketnya",
+  (await scalar("select physical_stock from public.item_stock where id = $1", [emasId])) ===
+    emasBefore + 42 &&
+    (await scalar("select physical_stock from public.item_stock where id = $1", [besiId])) === 84 &&
+    (await scalar("select physical_stock from public.item_stock where id = $1", [tembagaId])) === 112 &&
+    (await scalar(
+      "select physical_stock from public.item_stock where id = $1",
+      [paketTambangId]
+    )) === 0
+);
+check(
+  "pergerakan stok setoran memakai komponen",
+  (await scalar(
+    "select count(*)::int from public.stock_movements where movement_type = 'setoran' and reference_id = $1",
+    [paketDepositId]
+  )) === 3
+);
+check(
+  "komponen tambang bisa dipakai sebagai bahan crafting",
+  (await scalar(
+    "select count(*)::int from public.items where id in ($1, $2, $3) and is_active and not is_sellable",
+    [emasId, besiId, tembagaId]
+  )) === 3
+);
 
 // ------------------------------------------------------------
 // Idempotensi bundel migrasi

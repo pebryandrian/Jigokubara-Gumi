@@ -32,6 +32,9 @@ function mapRpcError(message: string) {
   if (normalized.includes("stok tidak mencukupi")) {
     return "Stok tidak mencukupi untuk pengurangan sebesar itu.";
   }
+  if (normalized.includes("dicadangkan")) {
+    return "Stok sedang dicadangkan untuk permintaan withdraw atau crafting. Selesaikan permintaan tersebut terlebih dahulu.";
+  }
   if (normalized.includes("alasan")) {
     return "Koreksi stok wajib menyertakan alasan minimal 5 karakter.";
   }

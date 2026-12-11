@@ -29,6 +29,9 @@ function mapRpcError(message: string) {
   if (normalized.includes("tidak mencukupi")) {
     return "Stok tidak mencukupi. Kurangi jumlah atau pilih barang lain.";
   }
+  if (normalized.includes("dicadangkan")) {
+    return "Stok sedang dicadangkan untuk permintaan withdraw atau crafting lain. Selesaikan permintaan tersebut terlebih dahulu.";
+  }
   if (normalized.includes("sudah diproses")) {
     return "Order ini sudah diproses. Muat ulang halaman.";
   }

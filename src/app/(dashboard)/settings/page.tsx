@@ -24,21 +24,9 @@ import { formatDateTime } from "@/lib/utils";
 export const metadata: Metadata = { title: "Pengaturan" };
 
 const SYSTEM_INFO = [
-  {
-    label: "Zona waktu",
-    value: "Asia/Jakarta (WIB)",
-    note: "Periode setoran harian/mingguan dihitung dengan zona ini.",
-  },
-  {
-    label: "Jenis uang",
-    value: "Uang Putih & Uang Merah",
-    note: "Dua akun brankas dengan harga jual terpisah per barang.",
-  },
-  {
-    label: "Rank sistem",
-    value: "Oyabun, Waka, Aniki",
-    note: "Dapat dilihat lengkap di Master Data → Referensi.",
-  },
+  { label: "Zona waktu", value: "Asia/Jakarta (WIB)" },
+  { label: "Jenis uang", value: "Uang Putih & Uang Merah" },
+  { label: "Rank sistem", value: "Oyabun, Waka, Aniki" },
 ];
 
 export default async function SettingsPage() {
@@ -60,7 +48,7 @@ export default async function SettingsPage() {
       <PageHeader
         eyebrow="Administrasi"
         title="Pengaturan"
-        description="Identitas organisasi yang dipakai seluruh antarmuka. Hanya Oyabun yang dapat mengubah."
+        description="Identitas organisasi di seluruh antarmuka."
         actions={
           <Badge
             variant="outline"
@@ -75,10 +63,7 @@ export default async function SettingsPage() {
       {error ? (
         <div className="flex items-start gap-3 rounded-lg border border-status-pending/30 bg-status-pending/8 px-4 py-3 text-xs leading-relaxed text-status-pending">
           <Info className="mt-0.5 size-3.5 shrink-0" />
-          <span>
-            {error} Nilai bawaan tetap dipakai sampai pengaturan berhasil
-            dimuat.
-          </span>
+          <span>{error}</span>
         </div>
       ) : null}
 
@@ -91,9 +76,6 @@ export default async function SettingsPage() {
               </span>
               <div>
                 <CardTitle className="text-sm">Identitas organisasi</CardTitle>
-                <p className="text-[10px] text-muted-foreground">
-                  Perubahan langsung terlihat setelah disimpan
-                </p>
               </div>
             </div>
           </CardHeader>
@@ -118,9 +100,6 @@ export default async function SettingsPage() {
           <Card className="surface-panel border-gold/15">
             <CardHeader>
               <CardTitle className="text-sm">Ringkasan data</CardTitle>
-              <p className="text-[10px] text-muted-foreground">
-                Angka saat halaman dibuka
-              </p>
             </CardHeader>
             <CardContent className="space-y-2">
               {[
@@ -164,9 +143,6 @@ export default async function SettingsPage() {
           <Card className="surface-panel border-gold/15">
             <CardHeader>
               <CardTitle className="text-sm">Pengaturan sistem</CardTitle>
-              <p className="text-[10px] text-muted-foreground">
-                Tetap agar aturan database dan UI sejalan
-              </p>
             </CardHeader>
             <CardContent className="space-y-3">
               {SYSTEM_INFO.map((row) => (
@@ -176,9 +152,6 @@ export default async function SettingsPage() {
                   </p>
                   <p className="text-xs font-medium text-foreground">
                     {row.value}
-                  </p>
-                  <p className="text-[10px] leading-relaxed text-muted-foreground">
-                    {row.note}
                   </p>
                 </div>
               ))}

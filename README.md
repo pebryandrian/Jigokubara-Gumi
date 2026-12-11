@@ -4,12 +4,13 @@ Sistem administrasi organisasi roleplay **Jigokubara-Gumi** untuk server
 **FiveM Kotakita**. Aplikasi ini adalah buku catatan resmi yang dapat diaudit;
 seluruh transaksi dan serah terima tetap dilakukan manual di dalam game.
 
-**Status: Fase 8 — Master Data & Pengaturan.** Autentikasi, pendaftaran
+**Status: Fase 11 — Ekspor CSV & Dashboard Statistik.** Autentikasi, pendaftaran
 pending, jabatan & permission, kerangka layout, manajemen anggota, audit log,
 **katalog brankas, stok, riwayat stok**, **deposit/withdraw dengan reservasi
 stok**, **brankas uang dua saldo**, **setoran wajib dan pendapatan anggota**,
-**pengumuman internal dan arsip dokumen**, serta **master data dan pengaturan
-organisasi** sudah berfungsi.
+**pengumuman internal dan arsip dokumen**, **master data dan pengaturan
+organisasi**, **crafting dengan persetujuan Waka**, serta **ekspor CSV dan
+ringkasan statistik dashboard** sudah berfungsi.
 
 ---
 
@@ -497,6 +498,59 @@ status yang sama istilahnya dengan withdraw: **Lunas** atau **Hutang**.
 - `pay_payroll` hanya membayar setoran berstatus hutang, dan
   `earnings_overview`/`unpaid_earnings` mengabaikan yang sudah lunas.
 
+## 7i. Fitur Fase 10 - Crafting
+
+Menu `/crafting` punya tiga tab: **Crafting**, **Riwayat**, dan **Resep**.
+
+- Anggota memilih resep, jumlah batch, dan mengirim permintaan. Bahan langsung
+  **dicadangkan** (`reserved_stock`) sehingga tidak bisa dipakai order lain.
+- Waka/Oyabun menyetujui di `/persetujuan?tab=crafting`. Saat disetujui bahan
+  dipotong dari stok dan hasil masuk stok; penolakan melepas cadangan.
+- Resep hanya dikelola pemegang `catalog.manage`; peninjauan butuh
+  `orders.review`.
+- Jumlah bahan memakai satuan stok barang apa adanya (Pcs/Paket/Clip), bukan
+  konversi pcs otomatis.
+- Pemilih bahan memakai `ItemPicker` (popover + pencarian + grup kategori),
+  bukan dropdown panjang.
+
+**Paket setoran.** `Paketan Tambang` tidak punya stok sendiri (`is_bundle`).
+Saat setoran diverifikasi, stok yang masuk adalah komponennya: 21 Emas, 42 Besi,
+56 Tembaga. Paket disembunyikan dari daftar stok dan pemilih resep, tetapi tetap
+tampil saat setoran.
+
+## 7j. Fitur Fase 11 - Ekspor CSV & Dashboard Statistik
+
+- **Ekspor CSV** tersedia di `/transactions`, `/persetujuan` (withdraw & setoran),
+  `/order`, `/deposits`, `/payroll`, `/brankas`, dan `/audit-log`.
+  Berkas diunduh dari `/api/export/[dataset]` dengan filter halaman aktif ikut
+  terbawa.
+- Izin diperiksa **di server** pada setiap permintaan. Pemegang izin tinjau
+  (`orders.review`, `deposits.review`, `payroll.pay`) mengekspor seluruh data;
+  anggota lain hanya barisnya sendiri.
+- Berkas memakai BOM UTF-8 (aman dibuka di Excel), pemisah koma, dan CRLF.
+  Nilai yang diawali `=`, `+`, `@` diberi apostrof agar tidak dieksekusi sebagai
+  rumus (CSV injection); angka negatif tetap terbaca sebagai angka.
+- **Dashboard** kini menampilkan estimasi nilai stok, hitungan barang
+  tersedia/menipis/habis, daftar **stok perlu perhatian** (di bawah ambang
+  minimum atau habis), dan **transaksi terbaru**. Widget hanya muncul bila
+  pengguna punya izin terkait.
+
+## 7k. Fitur Fase 12 - Filter Riwayat & Ambang Stok
+
+- **Filter riwayat transaksi** (`/transactions`) kini lengkap sesuai PRD §6.2:
+  akun, jenis, status, **rentang tanggal** (`dari`–`sampai`), dan **pembuat**.
+  Semua filter ikut terbawa ke paginasi dan ekspor CSV.
+- **Rentang tanggal memakai WIB.** `created_at` disimpan sebagai `timestamptz`,
+  jadi batas hari dikonversi ke `+07:00`; "11 Desember" berarti 11 Desember WIB,
+  bukan UTC.
+- **Filter audit log** (`/audit-log`) baru: aksi, entitas, dan rentang tanggal,
+  ikut terbawa ke ekspor audit.
+- **Ambang stok minimum terisi** lewat migrasi `0030`: 3 paket untuk barang
+  curah Disnaker, 10 pcs untuk bahan olahan haram, dan 2 pcs untuk
+  Prepare/Attachment/Alat Rampok. Sebelumnya semua `min_stock` bernilai 0
+  sehingga status **Menipis** tidak pernah muncul. Angka ini titik awal dan
+  bisa diubah per barang lewat Kelola Barang; paket setoran sengaja dilewati.
+
 ---
 
 ## 8. Database
@@ -521,13 +575,17 @@ status yang sama istilahnya dengan withdraw: **Lunas** atau **Hutang**.
 - `payrolls` — pembayaran pendapatan anggota
 - `announcements` — pengumuman internal (`is_pinned`, `published_at`, penulis)
 - `archive_documents` — metadata dokumen arsip; berkas di bucket privat `arsip`
+- `crafting_recipes`, `crafting_recipe_ingredients` — resep dan bahan (migrasi `0026`)
+- `crafting_requests`, `crafting_request_items` — permintaan crafting anggota
+- `item_bundle_contents` — komposisi paket setoran (Paketan Tambang → Emas/Besi/Tembaga)
 
 View `active_member_directory` menyediakan daftar anggota aktif **tanpa kolom
 sensitif** (`rejection_reason`, `approved_by`, `approved_at`).
 
 View `item_stock` menghitung `physical_stock`, `reserved_stock`,
-`available_stock`, `stock_status`, dan `stock_value` dari riwayat stok.
-`reserved_stock` berasal dari `order_items` pada order berstatus `menunggu`.
+`available_stock`, `stock_status`, `stock_value`, dan `is_bundle` dari riwayat
+stok. `reserved_stock` berasal dari `order_items` pada order `menunggu` **dan**
+`crafting_request_items` pada permintaan crafting `menunggu`.
 
 View `treasury_overview` menghitung `balance`, `total_masuk`, `total_keluar`,
 dan `pending_count` per akun. Saldo **tidak** disimpan di kolom; selalu dihitung
@@ -551,6 +609,9 @@ lain hanya barisnya sendiri.
 `save_deposit_rule`, `delete_deposit_rule`, `submit_deposit`, `verify_deposit`,
 `pay_payroll`. Setiap RPC memeriksa izin, mengunci baris target bila perlu, dan
 menulis `activity_logs` dalam transaksi yang sama.
+
+RPC crafting (migrasi `0026`): `save_crafting_recipe`, `submit_crafting`,
+`decide_crafting`, `cancel_crafting`.
 
 ### Proteksi
 
@@ -589,14 +650,18 @@ npm run lint       # ESLint
 npm run typecheck  # tsc --noEmit
 npm run build      # build produksi
 npm run test:db    # uji migrasi/RLS/RPC/trigger/bootstrap via PGlite
+npm run test:csv   # uji pembentuk CSV (escaping, BOM, anti-formula)
+npm run test:dates # uji helper tanggal (validasi & batas hari WIB)
+npm run test       # test:csv, test:dates, lalu test:db
 npm run check:supabase  # cek koneksi, tabel, seed, RPC ke proyek Supabase nyata
 npm run check:security  # uji RLS/RPC memakai akun uji (butuh akun di docs/TEST_ACCOUNTS.md)
 node scripts/build-apply-all.mjs  # gabungkan ulang supabase/apply_all.sql
 ```
 
-Hasil verifikasi terakhir: **lint, typecheck, build lulus**, **185 pemeriksaan
-database offline lulus**, serta **`check:supabase` dan `check:security` lulus
-terhadap proyek Supabase nyata** (lihat `docs/TESTING.md`).
+Hasil verifikasi terakhir: **lint, typecheck, build lulus**, **267 pemeriksaan
+database offline + 9 CSV + 7 tanggal lulus**, serta **`check:supabase` (43
+pemeriksaan) dan `check:security` (48 pemeriksaan) lulus terhadap proyek
+Supabase nyata** (lihat `docs/TESTING.md`).
 
 ---
 

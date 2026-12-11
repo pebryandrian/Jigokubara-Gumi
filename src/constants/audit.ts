@@ -40,6 +40,12 @@ export const ACTIVITY_ACTION_LABELS: Record<string, string> = {
   "archive.delete": "Dokumen arsip dihapus",
   "order.payment.settled": "Hutang withdraw dilunasi",
   "settings.update": "Perubahan pengaturan",
+  "crafting_recipe.create": "Resep crafting baru",
+  "crafting_recipe.update": "Perubahan resep crafting",
+  "crafting.submit": "Permintaan crafting dikirim",
+  "crafting.approve": "Crafting disetujui",
+  "crafting.reject": "Crafting ditolak",
+  "crafting.cancel": "Crafting dibatalkan",
 };
 
 export function getActivityActionLabel(action: string) {

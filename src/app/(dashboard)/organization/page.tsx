@@ -135,7 +135,7 @@ export default async function OrganizationPage({
       <PageHeader
         eyebrow="Manajemen Anggota"
         title="Organisasi"
-        description="Tinjau pendaftaran baru, tetapkan jabatan, dan kelola status anggota. Hanya Oyabun yang dapat melakukan perubahan."
+        description="Pendaftaran, jabatan, dan status anggota."
         actions={
           <Badge
             variant="outline"
@@ -150,14 +150,10 @@ export default async function OrganizationPage({
       {!current.isOyabun ? (
         <div className="flex items-start gap-3 rounded-lg border border-status-pending/25 bg-status-pending/8 px-4 py-3">
           <ShieldAlert className="mt-0.5 size-4 shrink-0 text-status-pending" />
-          <div>
-            <p className="text-sm font-medium text-foreground">Mode baca saja</p>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Akunmu memiliki izin melihat manajemen anggota, tetapi persetujuan
-              dan perubahan jabatan/status hanya dapat dilakukan Oyabun. RPC
-              database tetap menolak percobaan langsung.
-            </p>
-          </div>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            <span className="font-medium text-foreground">Mode baca saja.</span>{" "}
+            Perubahan hanya dapat dilakukan Oyabun.
+          </p>
         </div>
       ) : null}
 
@@ -248,9 +244,7 @@ export default async function OrganizationPage({
                   : "Tidak ada anggota yang cocok"
               }
               description={
-                tab === "pending"
-                  ? "Pendaftaran baru akan muncul di sini untuk ditinjau."
-                  : "Coba ubah kata kunci pencarian atau filter status."
+                tab === "pending" ? undefined : "Coba ubah kata kunci atau filter."
               }
             />
           ) : tab === "pending" ? (

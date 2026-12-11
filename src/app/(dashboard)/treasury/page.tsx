@@ -61,7 +61,7 @@ export default async function TreasuryPage() {
       <PageHeader
         eyebrow="Treasury"
         title="Brankas Uang"
-        description="Dua saldo terpisah — Uang Putih dan Uang Merah. Saldo dihitung dari transaksi yang sudah disetujui."
+        description="Saldo Uang Putih dan Uang Merah."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {canWrite ? (
@@ -117,9 +117,6 @@ export default async function TreasuryPage() {
                   <CardTitle className="text-sm">
                     {account.name || TREASURY_ACCOUNT_LABELS[account.code]}
                   </CardTitle>
-                  <p className="text-[10px] text-muted-foreground">
-                    {account.description ?? "Saldo brankas"}
-                  </p>
                 </div>
               </div>
               {account.pending_count > 0 ? (
@@ -175,11 +172,6 @@ export default async function TreasuryPage() {
               </span>
               <div>
                 <CardTitle className="text-sm">Penarikan Menunggu</CardTitle>
-                <p className="text-[10px] text-muted-foreground">
-                  {current.isOyabun
-                    ? "Saldo baru berkurang setelah kamu menyetujui."
-                    : "Menunggu persetujuan Oyabun. Saldo belum berubah."}
-                </p>
               </div>
             </div>
             <Badge
@@ -230,9 +222,6 @@ export default async function TreasuryPage() {
             </span>
             <div>
               <CardTitle className="text-sm">Transaksi Terbaru</CardTitle>
-              <p className="text-[10px] text-muted-foreground">
-                Delapan transaksi terakhir lintas akun
-              </p>
             </div>
           </div>
           <Button asChild variant="ghost" size="sm" className="h-7 text-[11px]">
@@ -248,7 +237,6 @@ export default async function TreasuryPage() {
               icon={Receipt}
               compact
               title="Belum ada transaksi"
-              description="Catat pemasukan atau setoran pertama untuk mulai mengisi saldo brankas."
             />
           ) : (
             <ul className="divide-y divide-border/60">

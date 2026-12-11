@@ -36,7 +36,7 @@ export default async function AnnouncementsPage({
       <PageHeader
         eyebrow="Informasi Internal"
         title="Pengumuman"
-        description="Informasi resmi organisasi. Pengumuman tersemat tampil paling atas dan di dashboard."
+        description="Informasi resmi organisasi."
         actions={
           canManage ? (
             <AnnouncementFormDialog
@@ -91,11 +91,7 @@ export default async function AnnouncementsPage({
                   : "Belum ada pengumuman"
               }
               description={
-                search
-                  ? "Coba kata kunci lain atau reset pencarian."
-                  : canManage
-                    ? "Terbitkan pengumuman pertama agar seluruh anggota mendapat informasi resmi."
-                    : "Pengumuman dari pengelola akan tampil di sini."
+                search ? "Coba kata kunci lain." : undefined
               }
             />
           </CardContent>

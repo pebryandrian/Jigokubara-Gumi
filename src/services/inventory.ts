@@ -43,11 +43,12 @@ function normalizeItem(row: Record<string, unknown>): ItemStock {
     physical_pcs: Number(row.physical_pcs ?? 0),
     reserved_pcs: Number(row.reserved_pcs ?? 0),
     available_pcs: Number(row.available_pcs ?? 0),
+    is_bundle: Boolean(row.is_bundle),
   };
 }
 
 const ITEM_COLUMNS =
-  "id, category_id, name, subcategory, unit, pack_contents, sell_price, sell_price_kotor, deposit_price, currency, min_stock, image_path, description, requires_deposit, is_sellable, is_active, sort_order, created_at, updated_at, physical_stock, reserved_stock, available_stock, pack_size, physical_pcs, reserved_pcs, available_pcs, stock_status, stock_value";
+  "id, category_id, name, subcategory, unit, pack_contents, sell_price, sell_price_kotor, deposit_price, currency, min_stock, image_path, description, requires_deposit, is_sellable, is_active, sort_order, created_at, updated_at, physical_stock, reserved_stock, available_stock, pack_size, physical_pcs, reserved_pcs, available_pcs, stock_status, stock_value, is_bundle";
 
 export async function listCategories(options?: {
   includeInactive?: boolean;
@@ -78,6 +79,7 @@ export async function listCatalog(options: {
   status?: StockStatus | "all";
   sort?: CatalogSort;
   includeInactive?: boolean;
+  excludeBundles?: boolean;
   page?: number;
   perPage?: number;
 }): Promise<CatalogResult> {
@@ -93,6 +95,10 @@ export async function listCatalog(options: {
 
   if (!options.includeInactive) {
     query = query.eq("is_active", true);
+  }
+
+  if (options.excludeBundles) {
+    query = query.eq("is_bundle", false);
   }
 
   if (options.categoryId) {
@@ -160,7 +166,7 @@ export async function getCatalogSummary() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("item_stock")
-    .select("stock_status, stock_value, is_active");
+    .select("stock_status, stock_value, is_active, is_bundle");
 
   if (error || !data) {
     return {
@@ -176,8 +182,9 @@ export async function getCatalogSummary() {
     stock_status: StockStatus;
     stock_value: number | string | null;
     is_active: boolean;
+    is_bundle: boolean;
   }[];
-  const active = rows.filter((row) => row.is_active);
+  const active = rows.filter((row) => row.is_active && !row.is_bundle);
 
   return {
     totalItems: active.length,
@@ -189,6 +196,31 @@ export async function getCatalogSummary() {
       0
     ),
   };
+}
+
+export async function listLowStockItems(limit = 5): Promise<ItemStock[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("item_stock")
+    .select(ITEM_COLUMNS)
+    .in("stock_status", ["menipis", "habis"])
+    .eq("is_active", true)
+    .eq("is_bundle", false)
+    .order("available_stock", { ascending: true })
+    .order("name", { ascending: true })
+    .limit(Math.min(20, Math.max(1, limit)));
+
+  if (error || !data) return [];
+
+  const categories = await listCategories({ includeInactive: true });
+  const categoryNames = new Map(
+    categories.items.map((category) => [category.id, category.name])
+  );
+
+  return ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+    ...normalizeItem(row),
+    category_name: categoryNames.get(String(row.category_id)) ?? null,
+  }));
 }
 
 export async function listStockMovements(options?: {

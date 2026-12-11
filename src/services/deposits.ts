@@ -116,7 +116,7 @@ async function attachDepositItems(
   const itemIds = [...new Set(rows.map((row) => row.item_id))];
   const { data } = await supabase
     .from("items")
-    .select("id, name, unit, image_path")
+    .select("id, name, unit, image_path, pack_contents")
     .in("id", itemIds);
 
   const itemMap = new Map(
@@ -126,6 +126,7 @@ async function attachDepositItems(
         name: string;
         unit: ItemUnit;
         image_path: string | null;
+        pack_contents: string | null;
       }[]
     ).map((item) => [item.id, item])
   );
@@ -135,6 +136,7 @@ async function attachDepositItems(
     item_name: itemMap.get(row.item_id)?.name ?? null,
     unit: itemMap.get(row.item_id)?.unit ?? null,
     item_image: itemMap.get(row.item_id)?.image_path ?? null,
+    pack_contents: itemMap.get(row.item_id)?.pack_contents ?? null,
   }));
 }
 

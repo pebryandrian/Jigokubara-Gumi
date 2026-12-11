@@ -177,6 +177,11 @@
     font-family: var(--font-cinzel), "Noto Serif JP", serif;
   }
 
+  .font-jp {
+    font-family:
+      "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", "MS PMincho", serif;
+  }
+
   .tnum {
     font-variant-numeric: tabular-nums;
   }
@@ -221,23 +226,14 @@
   }
 }
 
-@keyframes gold-shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
-
 /* ============================================================
-   Landing page — animasi & dekorasi
+   Landing page — gerak lambat, bukan panggung sirkus
    ============================================================ */
 
-@keyframes hero-rise {
+@keyframes fade-up {
   from {
     opacity: 0;
-    transform: translateY(30px);
+    transform: translateY(14px);
   }
   to {
     opacity: 1;
@@ -245,241 +241,106 @@
   }
 }
 
-@keyframes float-soft {
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(4%, -3%, 0) scale(1.12);
+  }
+}
+
+@keyframes float-y {
   0%,
   100% {
     transform: translateY(0);
   }
   50% {
-    transform: translateY(-14px);
+    transform: translateY(-12px);
   }
 }
 
-@keyframes float-soft-alt {
-  0%,
-  100% {
-    transform: translateY(0) rotate(-1deg);
-  }
-  50% {
-    transform: translateY(-18px) rotate(1.5deg);
-  }
-}
-
-@keyframes aurora-drift {
-  0% {
-    transform: translate3d(-4%, -3%, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(5%, 4%, 0) scale(1.14);
-  }
-  100% {
-    transform: translate3d(-2%, 2%, 0) scale(1.04);
-  }
-}
-
-@keyframes ember-rise {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 40px, 0) scale(0.6);
-  }
-  12% {
-    opacity: 0.9;
-  }
-  70% {
-    opacity: 0.45;
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(18px, -72vh, 0) scale(1.1);
-  }
-}
-
-@keyframes shimmer-text {
-  to {
-    background-position: 220% center;
-  }
-}
-
-@keyframes marquee {
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-@keyframes scan-line {
-  0% {
-    transform: translateY(-130%);
-    opacity: 0;
-  }
-  25% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(340%);
-    opacity: 0;
-  }
-}
-
-@keyframes spin-slow {
+@keyframes turn {
   to {
     transform: rotate(360deg);
   }
 }
 
-@keyframes line-flow {
+@keyframes ember {
   0% {
-    background-position: -60% 0;
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.4);
+  }
+  12% {
+    opacity: 0.6;
+  }
+  70% {
+    opacity: 0.28;
   }
   100% {
-    background-position: 160% 0;
+    opacity: 0;
+    transform: translate3d(18px, -60vh, 0) scale(1);
+  }
+}
+
+@keyframes scan {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(500%);
+  }
+}
+
+@keyframes draw-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
   }
 }
 
 @layer utilities {
-  .reveal {
-    opacity: 0;
-    transform: translateY(28px);
-    transition:
-      opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
-      transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-    transition-delay: var(--reveal-delay, 0ms);
-    will-change: opacity, transform;
+  .fade-up {
+    animation: fade-up 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  .reveal.reveal-in {
-    opacity: 1;
-    transform: none;
+  .anim-drift {
+    animation: drift 26s ease-in-out infinite;
   }
 
-  .hero-rise {
-    animation: hero-rise 0.95s cubic-bezier(0.16, 1, 0.3, 1) both;
+  .anim-float {
+    animation: float-y 9s ease-in-out infinite;
   }
 
-  .float-soft {
-    animation: float-soft 7s ease-in-out infinite;
+  .anim-turn {
+    animation: turn 42s linear infinite;
   }
 
-  .float-soft-alt {
-    animation: float-soft-alt 9s ease-in-out infinite;
+  .anim-ember {
+    animation: ember 24s linear infinite;
   }
 
-  .gold-shimmer {
-    background-image: linear-gradient(
-      100deg,
-      #c9a227 0%,
-      #f6e7b0 22%,
-      #fff8dd 42%,
-      #d4af37 60%,
-      #f6e7b0 82%,
-      #c9a227 100%
-    );
-    background-size: 220% auto;
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    -webkit-text-fill-color: transparent;
-    animation: shimmer-text 7s linear infinite;
-    /* Cegah huruf terakhir terpotong saat di-clip ke teks. */
-    padding-right: 0.08em;
-    margin-right: -0.08em;
+  .anim-scan {
+    animation: scan 9s ease-in-out infinite;
   }
 
-  .aurora-blob {
-    position: absolute;
-    border-radius: 9999px;
-    filter: blur(90px);
-    animation: aurora-drift 22s ease-in-out infinite alternate;
-    will-change: transform;
-  }
-
-  .ember {
-    position: absolute;
-    border-radius: 9999px;
-    background: radial-gradient(
-      circle,
-      rgba(255, 236, 170, 0.95) 0%,
-      rgba(212, 175, 55, 0.35) 55%,
-      transparent 70%
-    );
-    animation-name: ember-rise;
-    animation-timing-function: linear;
-    animation-iteration-count: infinite;
-    will-change: transform, opacity;
-  }
-
-  .marquee-track {
-    animation: marquee 36s linear infinite;
-  }
-
-  .vault-scan {
-    position: absolute;
-    inset-inline: 0;
-    top: 0;
-    height: 42%;
-    background: linear-gradient(
-      to bottom,
-      transparent,
-      rgba(212, 175, 55, 0.07),
-      transparent
-    );
-    animation: scan-line 8s ease-in-out infinite;
-    pointer-events: none;
-  }
-
-  .animate-spin-slow {
-    animation: spin-slow 18s linear infinite;
-  }
-
-  .timeline-line {
-    background-image: linear-gradient(
-      90deg,
-      transparent 0%,
-      rgba(212, 175, 55, 0.15) 18%,
-      rgba(212, 175, 55, 0.7) 50%,
-      rgba(212, 175, 55, 0.15) 82%,
-      transparent 100%
-    );
-    background-size: 50% 100%;
-    background-repeat: no-repeat;
-    animation: line-flow 9s linear infinite;
+  .anim-draw {
+    transform-origin: left;
+    animation: draw-x 1s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-rise,
-  .float-soft,
-  .float-soft-alt,
-  .aurora-blob,
-  .ember,
-  .marquee-track,
-  .vault-scan,
-  .animate-spin-slow,
-  .gold-shimmer,
-  .timeline-line,
-  .animate-ping,
-  .animate-pulse,
-  .animate-bounce {
+  .fade-up,
+  .anim-drift,
+  .anim-float,
+  .anim-turn,
+  .anim-ember,
+  .anim-scan,
+  .anim-draw {
     animation: none !important;
-  }
-
-  .ember {
-    opacity: 0;
-  }
-
-  .gold-shimmer {
-    background-image: none;
-    color: var(--gold);
-    -webkit-text-fill-color: var(--gold);
-  }
-
-  .reveal,
-  .reveal.reveal-in {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-
-  html {
-    scroll-behavior: auto;
   }
 }

@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
 export interface FilterField {
-  kind: "search" | "select";
+  kind: "search" | "select" | "date";
   name: string;
   label: string;
   placeholder?: string;
@@ -102,7 +102,7 @@ export function FilterForm({
         if (timer.current) clearTimeout(timer.current);
         navigate(values);
       }}
-      className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_auto_auto]"
+      className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(150px,1fr))]"
     >
       {fields.map((field) =>
         field.kind === "search" ? (
@@ -123,6 +123,17 @@ export function FilterForm({
               aria-label={field.label}
             />
           </div>
+        ) : field.kind === "date" ? (
+          <Input
+            key={field.name}
+            type="date"
+            name={field.name}
+            value={values[field.name] ?? ""}
+            onChange={(event) => handleChange(field.name, event.target.value)}
+            aria-label={field.label}
+            title={field.label}
+            className="h-9 text-xs"
+          />
         ) : (
           <select
             key={field.name}

@@ -151,16 +151,10 @@ export function DepositReviewActions({
           </DialogHeader>
 
           {isBatch ? (
-            <p className="rounded-md border border-gold/20 bg-gold/5 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
-              {depositIds.length} barang dalam satu kiriman akan diverifikasi
-              sekaligus. Periksa semuanya sudah ada di brankas game.
+            <p className="rounded-md border border-gold/20 bg-gold/5 px-3 py-2 text-[11px] text-muted-foreground">
+              {depositIds.length} barang diverifikasi sekaligus.
             </p>
           ) : null}
-
-          <p className="rounded-md border border-gold/20 bg-gold/5 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
-            Pastikan barang benar-benar sudah diterima di brankas game sebelum
-            menyetujui. Tindakan ini tercatat di audit log.
-          </p>
 
           {error ? (
             <p className="text-xs text-destructive" role="alert">

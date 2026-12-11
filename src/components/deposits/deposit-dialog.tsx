@@ -46,7 +46,6 @@ const LABELS = {
     priceLabel: "Harga deposit",
     valueLabel: "Nilai deposit",
     submit: "Kirim deposit",
-    note: "memverifikasi deposit ini",
     success: "Deposit dikirim.",
   },
   setoran: {
@@ -54,7 +53,6 @@ const LABELS = {
     priceLabel: "Harga setor",
     valueLabel: "Nilai setoran",
     submit: "Kirim setoran",
-    note: "memverifikasi setoran ini",
     success: "Setoran dikirim.",
   },
 } as const;
@@ -145,10 +143,6 @@ export function DepositDialog({
             value={quantity}
             onChange={(event) => setQuantity(event.target.value)}
           />
-          <p className="text-[11px] text-muted-foreground">
-            Stok brankas dan pendapatanmu baru bertambah setelah Waka{" "}
-            {labels.note}.
-          </p>
         </div>
 
         <div className="space-y-2">
@@ -191,10 +185,10 @@ export function DepositDialog({
               Hutang
             </button>
           </div>
-          <p className="text-[10px] leading-relaxed text-muted-foreground">
+          <p className="text-[10px] text-muted-foreground">
             {payment === "hutang"
-              ? "Nilai setoran belum dibayar. Masuk antrean Pendapatan (Payroll)."
-              : "Uangnya sudah kamu terima saat serah terima, jadi tidak masuk antrean Pendapatan."}
+              ? "Masuk antrean Pendapatan."
+              : "Tidak masuk antrean Pendapatan."}
           </p>
         </div>
 

@@ -12,6 +12,7 @@ import {
   ClipboardList,
   Database,
   HandCoins,
+  Hammer,
   LayoutDashboard,
   LogOut,
   Megaphone,
@@ -45,6 +46,7 @@ const ICONS = {
   inventory: Package,
   kelola: Boxes,
   orders: ShoppingBag,
+  crafting: Hammer,
   orderRequests: ClipboardList,
   approval: ClipboardCheck,
   deposits: HandCoins,
@@ -257,16 +259,11 @@ export function DashboardShell({
         </main>
 
         <footer className="border-t border-border/50 px-4 py-4 sm:px-6 lg:px-10">
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-1 text-[10px] text-muted-foreground/70 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mx-auto w-full max-w-7xl text-[10px] text-muted-foreground/70">
             <p className="leading-relaxed">
               {branding.name}
               {branding.tagline ? ` · ${branding.tagline}` : ""}
-              <span className="hidden sm:inline">
-                {settingsContact ? ` · ${settingsContact}` : ""}
-              </span>
-            </p>
-            <p className="hidden leading-relaxed sm:block">
-              Fase 8 — Master Data &amp; Pengaturan
+              {settingsContact ? ` · ${settingsContact}` : ""}
             </p>
           </div>
         </footer>

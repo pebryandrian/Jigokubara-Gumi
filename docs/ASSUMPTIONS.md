@@ -320,11 +320,13 @@ paling aman untuk keamanan dan operasional organisasi.
     nilai meskipun tidak dijual.
 82. **Ikon barang disimpan di `items.image_path`.** Migrasi `0017` mengisi jalur
     ke `public/images/item-inventory` untuk 39 dari 54 barang, lalu migrasi
-    `0018` menambah tiga senjata baru yang sekaligus membawa ikonnya (42 dari
-    57 barang). Hanya mengisi yang masih kosong, sehingga ikon yang diganti
-    manual tidak tertimpa. Barang tanpa berkas gambar memakai ikon kategori
-    sebagai penanda.
-83. **Ikon tidak memakai optimizer Next.** Berkasnya sudah webp kecil (1–4 KB),
+    `0018` menambah tiga senjata baru yang sekaligus membawa ikonnya. Migrasi
+    `0029` mengganti ikon 12 barang dengan versi baru 128×128 (tiga peluru,
+    Alat Peretas, Kulit Babi, tiga bibit, Singkong Mentah, dan tiga Paketan).
+    `0017` hanya mengisi yang masih kosong, sedangkan `0029` sengaja menimpa
+    karena memang mengganti ikon. Barang tanpa berkas gambar memakai ikon
+    kategori sebagai penanda.
+83. **Ikon tidak memakai optimizer Next.** Berkasnya sudah webp kecil (1–7 KB),
     jadi `unoptimized` menghindari permintaan `/_next/image` yang tidak memberi
     manfaat. Nama berkas tidak boleh diawali titik: Next menolaknya sebagai file
     tersembunyi (HTTP 400).
@@ -405,24 +407,40 @@ paling aman untuk keamanan dan operasional organisasi.
 
 ## Landing page publik (keputusan)
 
-105. **`/` menjadi landing page, bukan pengalihan.** Sebelumnya `/` langsung
-     me-redirect ke `/dashboard`. Sekarang `/` menampilkan halaman pengantar
-     publik yang menjelaskan produk dan menautkan ke `/login` serta `/register`.
-     `/` ditambahkan ke `PUBLIC_ROUTES` di middleware sehingga pengunjung tanpa
-     sesi tidak dipaksa ke `/login`.
-106. **Anggota aktif tetap diarahkan ke dashboard.** `/` masuk daftar
-     `AUTH_ROUTES`, jadi pengguna dengan status `active` yang membuka `/` tetap
-     dipindahkan ke `/dashboard`. Akun pending tetap diarahkan ke `/pending`.
-107. **Konten landing sepenuhnya statis.** Tidak ada query Supabase, sehingga
-     halaman dapat dirender statis dan tetap cepat. Angka pada kartu pratinjau
-     brankas disamarkan agar tidak menyesatkan dan tidak membocorkan data.
-105. **Animasi memakai CSS, bukan pustaka baru.** Efek memakai keyframes di
-     `globals.css` (aurora, bara emas, marquee, scan-line, shimmer emas) dan
-     `IntersectionObserver` untuk reveal saat digulir serta hitung-naik angka.
-     Semua animasi dinonaktifkan bila `prefers-reduced-motion: reduce`.
-106. **Konten tetap terbaca tanpa JavaScript.** Elemen reveal dirender tersembunyi
-     lewat CSS, lalu `<noscript>` mengembalikannya terlihat; CountUp merender
-     nilai akhir sejak awal. Tidak ada konten yang bergantung pada animasi.
+- **`/` menjadi landing page, bukan pengalihan.** Sebelumnya `/` langsung
+  me-redirect ke `/dashboard`. Sekarang `/` menampilkan halaman pengantar publik
+  yang menautkan ke `/login` serta `/register`. `/` ditambahkan ke
+  `PUBLIC_ROUTES` di middleware sehingga pengunjung tanpa sesi tidak dipaksa ke
+  `/login`.
+- **Anggota aktif tetap diarahkan ke dashboard.** `/` masuk daftar
+  `AUTH_ROUTES`, jadi pengguna berstatus `active` yang membuka `/` tetap
+  dipindahkan ke `/dashboard`. Akun pending tetap diarahkan ke `/pending`.
+- **Konten landing statis dan ringkas.** Tanpa query Supabase dan tanpa data
+  dinamis. Hanya label "FiveM Kotakita", judul emas satu baris
+  "Jigokubara-Gumi.", motto Jepang 美しいものは破壊的でもある ("yang indah juga
+  bersifat merusak") sebagai aksen tipografi, dan dua tombol. Tidak ada paragraf
+  pengantar, daftar modul, footer, maupun catatan kaki; halaman dirender statis.
+- **Motto Jepang memakai font serif sistem.** Utility `.font-jp` di
+  `globals.css` memakai Yu Mincho/Hiragino Mincho ProN/Noto Serif JP agar glyph
+  kanji tampil sebagai mincho, bukan sans. Teks diberi `lang="ja"` supaya
+  pemilih font dan pembaca layar menanganinya sebagai bahasa Jepang. Motto ini
+  dekoratif, bukan terjemahan resmi apa pun.
+- **Lambang organisasi menjadi fokus visual.** `jigokubara-logo.png` dipakai
+  besar di kolom kanan (desktop) atau di atas teks (ponsel), dengan glow dan
+  bingkai sudut emas. Tata letak dua kolom baru aktif pada `lg`, di bawahnya
+  konten menumpuk satu kolom.
+- **Animasi memakai CSS murni, tanpa pustaka baru.** Semua keyframe
+  (`fade-up`, `drift`, `float-y`, `turn`, `ember`, `scan`, `draw-x`)
+  didefinisikan di `globals.css`; tidak ada dependensi animasi tambahan.
+- **Animasi berulang hanya hiasan latar.** Cahaya ungu/emas yang mengalir,
+  bara kecil, garis pemindai di bawah header, dan lambang yang mengapung.
+  Semuanya `pointer-events-none` atau elemen dekoratif sehingga tidak menangkap
+  klik dan tidak mengubah tata letak.
+- **Seluruh animasi mati bila `prefers-reduced-motion: reduce`.** Konten tetap
+  tampil penuh karena animasi hanya menambah transparansi awal, bukan
+  menyembunyikan elemen secara permanen.
+- **Konten tetap terbaca tanpa JavaScript.** Teks dan tautan dirender di server;
+  animasi hanya hiasan.
 
 ## Fase 8 — Master Data & Pengaturan (keputusan)
 
@@ -476,14 +494,71 @@ paling aman untuk keamanan dan operasional organisasi.
      nilai bawaan `hutang`, sehingga halaman tidak error sebelum migrasi
      dijalankan.
 
+## Fase 11 - Ekspor CSV & Dashboard Statistik (keputusan)
+
+124. **Ekspor CSV lewat route handler, bukan Server Action.** Berkas diunduh
+     dari `GET /api/export/[dataset]`; Server Action tidak bisa mengembalikan
+     unduhan berkas. Karena route handler tidak ikut navigasi klien, tombol
+     ekspor memakai `<a download>`, bukan `<Link>`.
+125. **Izin diperiksa di route handler.** Tautan unduhan di UI hanya kenyamanan.
+     Dataset `transaksi`, `stok`, dan `audit` menolak akun tanpa izin (403).
+     Untuk `withdraw`, `setoran`, dan `payroll`, pemegang izin tinjau
+     (`orders.review`, `deposits.review`, `payroll.pay`) mendapat seluruh data,
+     anggota lain hanya barisnya sendiri — sama seperti batas RLS.
+126. **Format CSV: koma, CRLF, BOM UTF-8.** BOM membuat Excel membaca huruf
+     beraksen dan tanda baca Indonesia dengan benar. Pemisah koma dipilih agar
+     berkas tetap standar RFC 4180; pengguna dengan locale Excel Indonesia yang
+     memakai titik koma perlu membuka lewat *Data → From Text/CSV*.
+127. **Anti CSV injection.** Sel yang diawali `=`, `+`, `@`, tab, atau CR diberi
+     apostrof. Angka negatif (`-1500`) sengaja dibiarkan agar tetap terbaca
+     sebagai angka, sedangkan teks berawalan tanda hubung tetap diamankan.
+128. **Ekspor dibatasi ±20.000 baris.** Pengambilan data memakai perulangan
+     halaman berukuran 500 (maksimal 40 halaman). Ini jauh di atas volume
+     operasional organisasi, tetapi mencegah satu permintaan menahan server
+     terlalu lama.
+129. **Dashboard memakai view yang sudah ada.** Estimasi nilai stok dan
+     hitungan status diambil dari `item_stock` (`stock_value`, `stock_status`),
+     bukan kolom saldo baru. Widget hanya dirender untuk pemegang
+     `inventory.read` / `treasury.read`, sehingga anggota biasa tidak menerima
+     angka yang bukan haknya.
+130. **Waktu pada CSV memakai WIB berformat `YYYY-MM-DD HH:MM`.** Format ini
+     terbaca manusia sekaligus tetap urut bila kolomnya diurutkan sebagai teks.
+
+## Fase 12 - Filter Riwayat & Ambang Stok (keputusan)
+
+131. **Rentang tanggal memakai batas hari WIB.** `created_at` bertipe
+     `timestamptz`, sedangkan pengguna membaca tanggal menurut jam organisasi.
+     `dari` dikonversi ke `T00:00:00+07:00` dan `sampai` ke
+     `T23:59:59.999+07:00`, sehingga satu hari penuh ikut terambil dan tidak ada
+     transaksi yang terlewat karena selisih UTC.
+132. **Parameter tanggal divalidasi ketat `YYYY-MM-DD`.** Nilai lain (mis.
+     `11-12-2026`, `kemarin`, atau `2026-12-11T00:00:00Z`) diabaikan, bukan
+     diteruskan ke database. Ini mencegah query gagal hanya karena URL diubah
+     manual.
+133. **Filter "pembuat" memakai direktori anggota aktif.** Kolom `created_by`
+     tidak memakai foreign key (riwayat keuangan harus tetap utuh bila akun
+     dihapus), jadi daftar pilihan diambil dari `active_member_directory`.
+     Transaksi dari akun nonaktif tetap tampil di riwayat, hanya tidak bisa
+     dipilih sebagai filter.
+134. **Ambang stok minimum diisi lewat migrasi `0030`.** Sebelumnya semua
+     `min_stock` bernilai 0 sehingga status **Menipis** tidak pernah muncul dan
+     peringatan dashboard hanya menampilkan barang habis. Nilai awal: 3 paket
+     untuk barang curah Disnaker, 10 pcs untuk Barang Haram, dan 2 pcs untuk
+     Prepare/Attachment/Alat Rampok. Angka ini bukan aturan bisnis baku —
+     Waka dapat mengubahnya per barang lewat Kelola Barang. Migrasi hanya
+     mengisi yang masih 0, dan paket setoran (`is_bundle`) dilewati karena
+     tidak punya stok sendiri.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
      sehingga fitur ini ditunda tanpa rencana.
-120. Ekspor CSV dan dashboard statistik lanjutan belum dikerjakan (P2).
-121. Lima belas barang belum punya berkas gambar: Bulu Babi, Bulu Rubah, tiga
-     barang Singkong, Kotoran Hewan, Pupuk, Serbuk Kayu, empat Attachment, dan
-     tiga jenis peluru. Semuanya tampil dengan ikon kategori.
+120. Ekspor CSV dan ringkasan statistik dashboard sudah dikerjakan pada Fase 11;
+     yang belum ada adalah ekspor PDF/Excel asli dan grafik tren waktu.
+121. Sepuluh barang belum punya berkas gambar: Bulu Babi, Bulu Rubah, Kotoran
+     Hewan, Pupuk, Serbuk Kayu, empat Attachment (EXTENDED PISTOL, EXTENDED
+     SMG, SUPRESOR SMG, COMPENSATOR PYTHON), dan Peluru .22 Long Rifle.
+     Semuanya tampil dengan ikon kategori.
 122. Pengaturan organisasi sengaja dibatasi empat kunci. Menambah preferensi baru
      berarti menambah migrasi dan memperbarui whitelist di RPC.
 123. Logo pada halaman login/daftar tetap memakai berkas bawaan karena rute

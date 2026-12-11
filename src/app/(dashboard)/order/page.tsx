@@ -12,6 +12,7 @@ import { listCatalog } from "@/services/inventory";
 import { listMyDeposits } from "@/services/deposits";
 import { listMyOrders } from "@/services/orders";
 import { PageHeader } from "@/components/layout/page-header";
+import { ExportButton } from "@/components/ui/export-button";
 import { DepositWithdrawForm } from "@/components/orders/deposit-withdraw-form";
 import { CancelOrderButton } from "@/components/orders/cancel-order-button";
 import { ItemThumb } from "@/components/inventory/item-thumb";
@@ -170,7 +171,7 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
       <PageHeader
         eyebrow="Brankas Barang"
         title="Deposit/Withdraw"
-        description="Pilih beberapa barang sekaligus, lampirkan screenshot bukti, dan tulis catatan agar Waka mudah memverifikasi."
+        description="Kirim deposit atau withdraw barang brankas."
         actions={
           <div className="flex items-center gap-2">
             {pendingCount > 0 ? (
@@ -193,6 +194,26 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
                 Lihat Brankas
               </Link>
             </Button>
+            {tab === "riwayat" ? (
+              <>
+                <ExportButton
+                  dataset="setoran"
+                  label="CSV setoran"
+                  className="h-8 text-[11px]"
+                />
+                <ExportButton
+                  dataset="withdraw"
+                  label="CSV withdraw"
+                  className="h-8 text-[11px]"
+                />
+              </>
+            ) : (
+              <ExportButton
+                dataset={tab === "deposit" ? "setoran" : "withdraw"}
+                label="Ekspor riwayat"
+                className="h-8 text-[11px]"
+              />
+            )}
           </div>
         }
       />
@@ -222,44 +243,23 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
       </div>
 
       {tab === "deposit" ? (
-        <>
-          <div className="flex items-start gap-3 rounded-lg border border-gold/30 bg-[#1a1029] px-4 py-3">
-            <ArrowDownToLine className="mt-0.5 size-4 shrink-0 text-gold" />
-            <p className="text-xs leading-relaxed text-foreground/85">
-              Barang Disnaker dan Barang Haram tidak dijual di kantor. Centang
-              barang, isi jumlah, lalu kirim satu kali untuk beberapa barang
-              sekaligus.
-            </p>
+        catalog.error ? (
+          <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs text-destructive">
+            {catalog.error}
           </div>
-
-          {catalog.error ? (
-            <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs text-destructive">
-              {catalog.error}
-            </div>
-          ) : (
-            <DepositWithdrawForm mode="deposit" items={depositItems} />
-          )}
-        </>
+        ) : (
+          <DepositWithdrawForm mode="deposit" items={depositItems} />
+        )
       ) : null}
 
       {tab === "withdraw" ? (
-        <>
-          <div className="flex items-start gap-3 rounded-lg border border-gold/30 bg-[#1a1029] px-4 py-3">
-            <ArrowUpFromLine className="mt-0.5 size-4 shrink-0 text-gold" />
-            <p className="text-xs leading-relaxed text-foreground/85">
-              Prepare, Attachment, dan Alat Rampok/Heist dijual di kantor. Stok
-              dicadangkan saat dikirim, lalu Waka menyetujui withdraw.
-            </p>
+        catalog.error ? (
+          <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs text-destructive">
+            {catalog.error}
           </div>
-
-          {catalog.error ? (
-            <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs text-destructive">
-              {catalog.error}
-            </div>
-          ) : (
-            <DepositWithdrawForm mode="withdraw" items={withdrawItems} />
-          )}
-        </>
+        ) : (
+          <DepositWithdrawForm mode="withdraw" items={withdrawItems} />
+        )
       ) : null}
 
       {tab === "riwayat" ? (
@@ -273,7 +273,6 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
               <EmptyState
                 icon={History}
                 title="Belum ada riwayat"
-                description="Deposit dan withdraw yang kamu kirim akan muncul di sini."
               />
             ) : (
               <ul className="divide-y divide-border/60">

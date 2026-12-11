@@ -7,9 +7,11 @@
 | `npm run lint` | Lulus, 0 error |
 | `npm run typecheck` | Lulus |
 | `npm run build` | Lulus, 30 rute + middleware |
-| `npm run test:db` | **250 pemeriksaan lulus**, 0 gagal (offline, PGlite) |
+| `npm run test:db` | **267 pemeriksaan lulus**, 0 gagal (offline, PGlite) |
+| `npm run test:csv` | **9 pemeriksaan lulus**, 0 gagal (pembentuk CSV) |
+| `npm run test:dates` | **7 pemeriksaan lulus**, 0 gagal (helper tanggal) |
 | `npm run check:supabase` | **Semua lulus** terhadap proyek Supabase nyata |
-| `npm run check:security` | **11/11 lulus** terhadap proyek Supabase nyata |
+| `npm run check:security` | **48/48 lulus** terhadap proyek Supabase nyata |
 | Uji browser (desktop + mobile) | Lulus, 0 console error |
 | Bundle client | Tidak ada secret key; hanya publishable key (memang publik) |
 
@@ -22,7 +24,9 @@ Akun uji yang dipakai tercatat di [`TEST_ACCOUNTS.md`](TEST_ACCOUNTS.md).
 | `npm run lint` | Lulus, 0 error |
 | `npm run typecheck` (`tsc --noEmit`) | Lulus |
 | `npm run build` | Lulus, 30 rute + middleware |
-| `npm run test:db` | **250 pemeriksaan lulus**, 0 gagal |
+| `npm run test:db` | **267 pemeriksaan lulus**, 0 gagal |
+| `npm run test:csv` | **9 pemeriksaan lulus**, 0 gagal |
+| `npm run test:dates` | **7 pemeriksaan lulus**, 0 gagal |
 
 `npm run test:db` menjalankan PostgreSQL via **PGlite** dengan mock skema `auth`
 Supabase, lalu mengeksekusi seluruh migrasi, seed, bootstrap, dan skenario
@@ -52,7 +56,7 @@ keamanan. Cakupannya:
 
 ### Fase 2 — Brankas
 
-- Seed 5 kategori dan 59 barang (23 Disnaker, 12 Haram, 16 Prepare, 4 Attachment, 4 Alat Rampok/Heist).
+- Seed 5 kategori dan 62 barang (26 Disnaker, 12 Haram, 16 Prepare, 4 Attachment, 4 Alat Rampok/Heist).
 - Harga, jenis uang (`kotor` untuk 4 attachment), dan `NULL` untuk Rolex.
 - Stok awal 0 dan seluruh status `habis`.
 - Aniki dapat membaca katalog, tetapi ditolak `save_category`,
@@ -128,8 +132,11 @@ keamanan. Cakupannya:
 - Halaman `/order` menampilkan tab Deposit, Withdraw, dan Riwayat.
 - Deposit/withdraw banyak barang: satu batch, catatan wajib, bukti screenshot.
 - `/brankas` tidak memiliki tombol aksi (hanya melihat stok).
-- Ikon barang terisi di `items.image_path` untuk 44 barang; 15 barang memakai
+- Ikon barang terisi di `items.image_path` untuk 52 barang; 10 barang memakai
   ikon kategori.
+- Ikon baru 128×128 terpasang untuk 12 barang: tiga peluru (`.50 BMG`,
+  `7.62x39`, `.44 Magnum`), Alat Peretas, Kulit Babi, tiga bibit, Singkong
+  Mentah, dan tiga Paketan (Jamur/Singkong/Borax).
 - WM Pistol, DA Revolver, dan Mini SMG ada di Prepare dengan sub-kategori
   Senjata dan ikon masing-masing.
 - `orders.payment_status` menyimpan `lunas`/`hutang`; `create_order` menerima
@@ -172,6 +179,86 @@ keamanan. Cakupannya:
 - `pay_payroll` hanya membayar setoran berstatus hutang.
 - Anggota tetap hanya melihat baris `earnings_overview` miliknya.
 
+### Fase 10 — Crafting (migrasi 0026)
+
+- Waka dapat membuat resep crafting; Aniki ditolak (butuh `catalog.manage`).
+- Barang hasil tidak boleh menjadi bahan resepnya sendiri.
+- Permintaan crafting berstatus `menunggu` dan bahan langsung tercadang
+  (`crafting_reserved_stock_of`); `available_stock` pada view ikut turun.
+- Hasil dihitung dari `output_quantity × batches`.
+- Aniki tidak dapat ACC crafting (butuh `orders.review`); Waka tidak dapat
+  memproses permintaannya sendiri.
+- ACC mengurangi stok bahan (`crafting_withdraw`), menambah stok hasil
+  (`crafting_deposit`), dan melepas cadangan.
+- Penolakan melepas cadangan tanpa mengubah stok fisik; pemilik dapat
+  membatalkan permintaannya.
+- Permintaan yang melebihi stok tersedia ditolak.
+- Resep, permintaan, dan pergerakan stok menulis audit log.
+- Paketan Jamur, Paketan Singkong, dan Paketan Borax memakai satuan `pcs`
+  (isi paket kosong); Paketan Tambang tetap `paket` karena punya isi.
+- Paketan Tambang adalah paket setoran: 1 paket = 21 Emas + 42 Besi + 56
+  Tembaga. Saat diverifikasi, stok yang masuk adalah komponennya, bukan
+  paketnya (`is_bundle` pada view stok).
+
+### Fase 11 — Ekspor CSV & Dashboard Statistik
+
+Diuji lewat `npm run test:csv` (tanpa database, helper `src/lib/csv.ts` dijalankan
+langsung oleh Node):
+
+- Header dan baris dipisah koma dengan akhir baris CRLF (RFC 4180).
+- `null`/`undefined` menjadi sel kosong.
+- Koma, kutip ganda, dan baris baru dibungkus kutip ganda; kutip di dalam sel
+  di-escape menjadi `""`.
+- Nilai berawalan `=`, `+`, `@` diberi apostrof (anti CSV injection).
+- Angka negatif (`-1500`, `-0.5`) tetap terbaca sebagai angka, bukan teks.
+- Teks berawalan tanda hubung tetap diamankan.
+- Response unduhan memakai `text/csv; charset=utf-8`, `Content-Disposition`
+  attachment, dan `Cache-Control: no-store`.
+- BOM UTF-8 (`EF BB BF`) ada di awal berkas.
+- Nama berkas dibersihkan dari karakter asing dan diberi tanggal.
+
+Perilaku yang diverifikasi manual/lewat build:
+
+- `/api/export/[dataset]` menolak dataset asing (404), sesi tidak valid (401),
+  dan akun tanpa izin (403).
+- Pemegang `orders.review`/`deposits.review`/`payroll.pay` mengekspor seluruh
+  data; anggota lain hanya barisnya sendiri.
+- Filter halaman aktif (`akun`, `jenis`, `status`, `q`, `kategori`) terbawa ke
+  berkas.
+- Dashboard menampilkan estimasi nilai stok, hitungan status stok, stok perlu
+  perhatian, dan transaksi terbaru hanya untuk pemegang izin terkait.
+
+### Fase 12 — Filter Riwayat & Ambang Stok (migrasi 0030)
+
+Diuji lewat `npm run test:dates` (helper `src/lib/dates.ts` dijalankan langsung
+oleh Node):
+
+- Tanggal ISO `YYYY-MM-DD` diterima; spasi di tepi dibuang.
+- Nilai kosong (`undefined`, `null`, `""`, spasi) menjadi `undefined`.
+- Format asing ditolak: `11-12-2026`, `2026/12/11`, `2026-12`, `20261211`,
+  `kemarin`, dan `2026-12-11T00:00:00Z`.
+- `startOfDayWib("2026-12-11")` = `2026-12-11T00:00:00+07:00`.
+- `endOfDayWib` mencakup `23:59:59.999`.
+- Rentang WIB setara UTC yang benar: awal = `2026-12-10T17:00:00.000Z`,
+  akhir = `2026-12-11T16:59:59.999Z`.
+
+Diuji lewat `npm run test:db` (migrasi `0030`):
+
+- `min_stock` terisi: Bulu Ayam 3, Pupuk 10, PYTHON 2, Lockpick 2, Bibit jamur 10.
+- Paketan Tambang tetap `min_stock = 0`; hanya satu barang berambang 0.
+- Status `habis` tetap menang atas `menipis` saat stok 0, sehingga hitungan
+  "seluruh stok awal habis" tidak berubah.
+
+Diverifikasi manual terhadap dev server + Supabase nyata:
+
+- `/transactions` menampilkan filter akun, jenis, status, tanggal mulai, tanggal
+  akhir, dan pembuat.
+- URL bertanggal tidak valid (`dari=bukan-tanggal`) tetap merender halaman.
+- Ekspor `transaksi?dari=2026-12-10&sampai=2026-12-10` berisi 2 baris,
+  rentang tanpa data 0 baris, dan `pembuat` asing 0 baris.
+- `/audit-log` menampilkan filter aksi, entitas, dan tanggal; ekspor
+  `audit?entitas=orders` mempersempit 59 baris menjadi 8.
+
 > Catatan: PGlite memvalidasi perilaku PostgreSQL, bukan Auth/PostgREST Supabase
 > sungguhan. Karena itu ada dua skrip tambahan yang berjalan terhadap proyek
 > Supabase nyata (bagian 2 dan 3 di bawah).
@@ -187,12 +274,22 @@ keamanan. Cakupannya:
 - `organization_settings.org_name` ada.
 - `profiles`, `activity_logs`, dan view `active_member_directory` dapat dibaca.
 - `categories`, `items`, `stock_movements`, view `item_stock` dapat dibaca.
-- 5 kategori brankas dan 59 barang katalog.
+- 5 kategori brankas dan 62 barang katalog.
 - `orders`, `order_items` dapat dibaca.
 - `treasury_accounts`, `treasury_transactions`, view `treasury_overview` dapat dibaca.
 - 2 akun saldo (`putih`, `merah`) dengan saldo numerik.
 - RPC `is_username_available` merespons boolean.
 - Auth Admin API dapat diakses dengan secret key.
+- **Paket setoran:** `Paketan Tambang` bertanda `is_bundle`, isinya 21 Emas /
+  42 Besi / 56 Tembaga; Paketan Jamur/Singkong/Borax memakai satuan `pcs`.
+- **Ikon:** 52 dari 62 barang punya berkas gambar, termasuk 9 ikon baru
+  migrasi `0029` (peluru, Alat Peretas, Singkong Mentah, Paketan).
+- **Crafting:** tabel `crafting_recipes`, `crafting_recipe_ingredients`,
+  `crafting_requests`, `crafting_request_items`, `item_bundle_contents` ada;
+  RPC `save_crafting_recipe`, `submit_crafting`, `decide_crafting`,
+  `cancel_crafting` terdaftar di PostgREST.
+- **Ambang stok:** 61 dari 62 barang punya `min_stock > 0` (Paketan Tambang
+  sengaja 0 karena paket setoran).
 
 `npm run check:security` — memakai akun uji sungguhan (JWT user):
 
@@ -219,6 +316,10 @@ keamanan. Cakupannya:
 | `treasury_transactions` tidak bisa UPDATE/DELETE | HTTP 403 |
 | Pengguna ditolak melihat 0 transaksi keuangan | Lulus |
 | View saldo memuat Uang Putih & Uang Merah | Lulus |
+| Aniki ditolak `save_crafting_recipe` (butuh `catalog.manage`) | HTTP 403 |
+| Aniki ditolak `decide_crafting` (butuh `orders.review`) | HTTP 403 |
+| Permintaan crafting hanya terlihat pemiliknya; Waka melihat semua | Lulus |
+| `crafting_requests` tidak bisa UPDATE/DELETE | HTTP 403 |
 
 ## 3. Uji Browser End-to-End
 

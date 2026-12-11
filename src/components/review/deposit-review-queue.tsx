@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { BadgeCheck, Clock3, HandCoins, ShieldAlert } from "lucide-react";
+import { BadgeCheck, Clock3, HandCoins } from "lucide-react";
 import {
   countDepositsByStatus,
   listDepositsForReview,
@@ -92,14 +92,6 @@ export async function DepositReviewQueue({
         </Badge>
       </div>
 
-      <div className="flex items-start gap-3 rounded-lg border border-gold/20 bg-gold/5 px-4 py-3">
-        <ShieldAlert className="mt-0.5 size-4 shrink-0 text-gold" />
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          Pastikan barang benar-benar diterima di brankas game. Setoran milikmu
-          sendiri ditandai dan tombol verifikasi dinonaktifkan.
-        </p>
-      </div>
-
       <div className="flex flex-wrap items-center gap-2 border-b border-border/70 pb-1">
         {SUB_TABS.map((item) => (
           <Link
@@ -136,7 +128,6 @@ export async function DepositReviewQueue({
                   ? "Tidak ada setoran menunggu"
                   : "Tidak ada setoran pada filter ini"
               }
-              description="Setoran baru dari anggota akan muncul di sini untuk diverifikasi."
             />
           </CardContent>
         </Card>
@@ -274,8 +265,15 @@ export async function DepositReviewQueue({
                             size="sm"
                             className="size-7"
                           />
-                          <span className="truncate text-foreground">
-                            {row.quantity}× {row.item_name ?? "Barang"}
+                          <span className="min-w-0">
+                            <span className="block truncate text-foreground">
+                              {row.quantity}× {row.item_name ?? "Barang"}
+                            </span>
+                            {row.pack_contents ? (
+                              <span className="block truncate text-[10px] text-muted-foreground">
+                                Isi: {row.pack_contents}
+                              </span>
+                            ) : null}
                           </span>
                           <span className="shrink-0 text-muted-foreground">
                             {row.unit ? ITEM_UNIT_LABELS[row.unit] : ""}
@@ -312,9 +310,6 @@ export async function DepositReviewQueue({
                   {batchId ? (
                     <p className="text-[10px] text-muted-foreground">
                       Batch #{batchId.slice(0, 8).toUpperCase()}
-                      {isBatch
-                        ? ` — satu kiriman berisi ${group.length} barang.`
-                        : " — satu kiriman."}
                     </p>
                   ) : null}
 
@@ -334,12 +329,12 @@ export async function DepositReviewQueue({
                         className="max-h-40 w-auto object-contain"
                       />
                       <span className="block border-t border-border/60 px-3 py-1.5 text-[10px] text-gold">
-                        Buka bukti di tab baru
+                        Buka bukti
                       </span>
                     </a>
                   ) : (
                     <p className="text-[10px] text-muted-foreground italic">
-                      Tanpa bukti screenshot.
+                      Tanpa bukti.
                     </p>
                   )}
 

@@ -62,7 +62,7 @@ export default async function ArchivesPage({ searchParams }: ArchivesPageProps) 
       <PageHeader
         eyebrow="Dokumen Organisasi"
         title="Arsip"
-        description="Metadata dan berkas organisasi di bucket privat. Unduhan memakai tautan sementara yang berlaku satu jam."
+        description="Dokumen dan berkas organisasi."
         actions={
           <ArchiveUploadDialog
             trigger={
@@ -131,7 +131,7 @@ export default async function ArchivesPage({ searchParams }: ArchivesPageProps) 
               description={
                 search || category !== "all"
                   ? "Coba kata kunci atau kategori lain."
-                  : "Unggah peraturan, dokumen internal, atau berkas keuangan agar tersimpan rapi."
+                  : undefined
               }
             />
           </CardContent>

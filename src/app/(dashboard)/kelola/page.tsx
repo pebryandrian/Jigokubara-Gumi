@@ -58,6 +58,10 @@ const MOVEMENT_STYLES: Record<StockMovementType, string> = {
   koreksi: "border-status-pending/35 bg-status-pending/12 text-status-pending",
   order: "border-status-completed/35 bg-status-completed/12 text-status-completed",
   setoran: "border-gold/30 bg-gold/10 text-gold",
+  crafting_withdraw:
+    "border-rose-400/30 bg-rose-400/10 text-rose-300",
+  crafting_deposit:
+    "border-status-approved/35 bg-status-approved/12 text-status-approved",
 };
 
 interface KelolaPageProps {
@@ -120,7 +124,7 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
       <PageHeader
         eyebrow="Kelola Barang & Restock"
         title="Kelola Barang"
-        description="Tambah barang, atur harga dan kategori, lalu catat setiap pergerakan stok. Riwayat stok tidak dapat diubah atau dihapus."
+        description="Katalog, harga, dan pergerakan stok."
         actions={
           canManageCatalog ? (
             <ItemFormDialog
@@ -198,8 +202,8 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                 title={hasFilters ? "Tidak ada barang yang cocok" : "Belum ada barang"}
                 description={
                   hasFilters
-                    ? "Coba ubah kata kunci atau filter kategori."
-                    : "Tambahkan barang pertama untuk mulai mencatat stok brankas."
+                    ? "Coba ubah kata kunci atau kategori."
+                    : "Tambahkan barang pertama."
                 }
               />
             ) : (
@@ -381,7 +385,11 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                             <p className="truncate text-[10px] text-muted-foreground">
                               {item.category_name ?? "—"}
                               {item.subcategory ? ` · ${item.subcategory}` : ""}
-                              {!item.is_sellable ? " · Khusus deposit" : ""}
+                              {item.is_bundle
+                                ? " · Paket setoran"
+                                : !item.is_sellable
+                                  ? " · Khusus deposit"
+                                  : ""}
                             </p>
                           </div>
                         </div>
@@ -547,7 +555,6 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
               <EmptyState
                 icon={History}
                 title="Belum ada pergerakan stok"
-                description="Setiap restock, withdraw, setoran, dan koreksi akan tercatat di sini secara permanen."
               />
             ) : (
               <>

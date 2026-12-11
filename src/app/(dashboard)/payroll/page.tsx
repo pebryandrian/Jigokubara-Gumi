@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Money } from "@/components/ui/money";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ExportButton } from "@/components/ui/export-button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { formatDateTime, getInitials } from "@/lib/utils";
 import type { EarningsRow } from "@/types";
@@ -43,28 +44,28 @@ export default async function PayrollPage() {
     (sum, row) => sum + row.unpaid_amount,
     0
   );
-  const membersWithUnpaid = earnings.rows.filter(
-    (row) => row.unpaid_amount > 0
-  );
 
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Pendapatan Anggota"
         title="Pendapatan"
-        description="Akumulasi nilai setoran terverifikasi yang belum dibayar. Nilai memakai harga setor sebagai snapshot."
+        description="Nilai setoran terverifikasi yang menjadi hak anggota."
         actions={
-          <Badge
-            variant="outline"
-            className="gap-1.5 border-gold/30 bg-gold/8 px-2.5 py-1 text-[10px] text-gold"
-          >
-            <TrendingUp className="size-3" />
-            Belum dibayar{" "}
-            <Money
-              value={canPay ? totalUnpaid : myEarnings.unpaid}
-              className="text-[10px] font-semibold"
-            />
-          </Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge
+              variant="outline"
+              className="gap-1.5 border-gold/30 bg-gold/8 px-2.5 py-1 text-[10px] text-gold"
+            >
+              <TrendingUp className="size-3" />
+              Belum dibayar{" "}
+              <Money
+                value={canPay ? totalUnpaid : myEarnings.unpaid}
+                className="text-[10px] font-semibold"
+              />
+            </Badge>
+            <ExportButton dataset="payroll" />
+          </div>
         }
       />
 
@@ -74,13 +75,11 @@ export default async function PayrollPage() {
             label: "Pendapatan saya",
             value: myEarnings.unpaid,
             tone: "text-gold",
-            note: "belum dibayar",
           },
           {
             label: "Sudah dibayar",
             value: myEarnings.paid,
             tone: "text-status-approved",
-            note: "total diterima",
           },
         ].map((stat) => (
           <Card key={stat.label} className="surface-panel border-gold/12">
@@ -92,7 +91,6 @@ export default async function PayrollPage() {
                 value={stat.value}
                 className={`mt-1 text-2xl font-semibold ${stat.tone}`}
               />
-              <p className="text-[10px] text-muted-foreground">{stat.note}</p>
             </CardContent>
           </Card>
         ))}
@@ -103,9 +101,6 @@ export default async function PayrollPage() {
             </p>
             <p className="tnum mt-1 text-2xl font-semibold text-foreground">
               {myEarnings.pending}
-            </p>
-            <p className="text-[10px] text-muted-foreground">
-              belum masuk pendapatan
             </p>
           </CardContent>
         </Card>
@@ -120,9 +115,6 @@ export default async function PayrollPage() {
               </span>
               <div>
                 <CardTitle className="text-sm">Rekap Pendapatan Anggota</CardTitle>
-                <p className="text-[10px] text-muted-foreground">
-                  {membersWithUnpaid.length} anggota memiliki saldo belum dibayar
-                </p>
               </div>
             </div>
           </CardHeader>
@@ -136,7 +128,6 @@ export default async function PayrollPage() {
                 icon={Users}
                 compact
                 title="Belum ada data pendapatan"
-                description="Rekap muncul setelah ada anggota aktif dengan setoran terverifikasi."
               />
             ) : (
               earnings.rows.map((row) => {
@@ -222,9 +213,6 @@ export default async function PayrollPage() {
             </span>
             <div>
               <CardTitle className="text-sm">Riwayat Pembayaran</CardTitle>
-              <p className="text-[10px] text-muted-foreground">
-                {canPay ? "Seluruh anggota" : "Pembayaran untukmu"}
-              </p>
             </div>
           </div>
         </CardHeader>
@@ -238,7 +226,6 @@ export default async function PayrollPage() {
               icon={Receipt}
               compact
               title="Belum ada pembayaran"
-              description="Pembayaran pendapatan yang tercatat akan muncul di sini."
             />
           ) : (
             <ul className="divide-y divide-border/60">

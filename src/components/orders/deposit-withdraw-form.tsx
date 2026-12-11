@@ -50,8 +50,7 @@ const MODE_COPY = {
     submit: "Kirim deposit",
     success: "Deposit dikirim dan menunggu verifikasi.",
     emptyTitle: "Belum ada barang deposit",
-    emptyBody:
-      "Pengelola perlu menandai barang Disnaker atau Barang Haram di Kelola Barang.",
+    emptyBody: "Tandai barang di Kelola Barang sebagai barang setoran.",
   },
   withdraw: {
     priceLabel: "Harga jual",
@@ -60,8 +59,7 @@ const MODE_COPY = {
     submit: "Kirim withdraw",
     success: "Permintaan withdraw dikirim. Stok sudah dicadangkan.",
     emptyTitle: "Belum ada barang yang dijual",
-    emptyBody:
-      "Barang Prepare, Attachment, atau Alat Rampok/Heist akan muncul di sini.",
+    emptyBody: "Tandai barang di Kelola Barang sebagai barang jual.",
   },
 } as const;
 
@@ -490,12 +488,14 @@ export function DepositWithdrawForm({
                           {item.name}
                         </p>
                         <p className="truncate text-[10px] text-muted-foreground">
-                          {soldOut
-                            ? "Stok habis"
-                            : noDepositPrice
-                              ? "Harga belum diatur"
-                              : item.category_name ?? "Tanpa kategori"}
-                          {!soldOut && !noDepositPrice ? (
+                          {item.is_bundle
+                            ? `Paket setoran · Isi: ${item.pack_contents ?? "—"}`
+                            : soldOut
+                              ? "Stok habis"
+                              : noDepositPrice
+                                ? "Harga belum diatur"
+                                : item.category_name ?? "Tanpa kategori"}
+                          {!soldOut && !noDepositPrice && !item.is_bundle ? (
                             <span className="sm:hidden">
                               {" · "}
                               <span className="tnum">
@@ -508,12 +508,20 @@ export function DepositWithdrawForm({
                       </div>
 
                       <div className="hidden w-20 shrink-0 text-right sm:block">
-                        <span className="tnum text-[11px] font-medium text-foreground">
-                          {formatNumber(item.available_pcs)}
-                        </span>
-                        <span className="ml-0.5 text-[9px] text-muted-foreground">
-                          pcs
-                        </span>
+                        {item.is_bundle ? (
+                          <span className="text-[10px] text-muted-foreground">
+                            —
+                          </span>
+                        ) : (
+                          <>
+                            <span className="tnum text-[11px] font-medium text-foreground">
+                              {formatNumber(item.available_pcs)}
+                            </span>
+                            <span className="ml-0.5 text-[9px] text-muted-foreground">
+                              pcs
+                            </span>
+                          </>
+                        )}
                       </div>
 
                       <div className="w-[86px] shrink-0 text-right sm:w-[104px] xl:w-[124px]">
@@ -637,8 +645,7 @@ export function DepositWithdrawForm({
         </div>
 
         <p className="text-[10px] text-muted-foreground">
-          {items.length} barang tersedia · klik barisnya untuk memilih, isi
-          jumlah, lalu kirim sekaligus.
+          {items.length} barang · klik baris untuk memilih.
         </p>
       </div>
 
@@ -681,6 +688,11 @@ export function DepositWithdrawForm({
                       {quantity}×
                     </span>{" "}
                     {item.name}
+                    {item.is_bundle ? (
+                      <span className="block truncate text-[9px] text-muted-foreground">
+                        Isi: {item.pack_contents ?? "—"}
+                      </span>
+                    ) : null}
                     {mode === "withdraw" ? (
                       <span
                         className={
@@ -708,8 +720,8 @@ export function DepositWithdrawForm({
             })}
           </ul>
         ) : (
-          <p className="border-y border-border py-3 text-[11px] leading-relaxed text-muted-foreground">
-            Belum ada barang dipilih. Centang barang di daftar sebelah.
+          <p className="border-y border-border py-3 text-[11px] text-muted-foreground">
+            Belum ada barang dipilih.
           </p>
         )}
 
@@ -827,14 +839,14 @@ export function DepositWithdrawForm({
             </div>
           </div>
 
-          <p className="text-[10px] leading-relaxed text-muted-foreground">
+          <p className="text-[10px] text-muted-foreground">
             {mode === "withdraw"
               ? paymentStatus === "hutang"
-                ? "Belum dibayar. Waka menandai lunas setelah uang diterima."
+                ? "Belum dibayar, Waka menandai lunas."
                 : "Dibayar saat barang diambil."
               : paymentStatus === "hutang"
-                ? "Nilai setoran belum dibayar. Masuk antrean Pendapatan (Payroll)."
-                : "Uangnya sudah kamu terima saat menyerahkan barang, jadi tidak masuk antrean Pendapatan."}
+                ? "Masuk antrean Pendapatan."
+                : "Tidak masuk antrean Pendapatan."}
           </p>
         </div>
 
@@ -928,12 +940,6 @@ export function DepositWithdrawForm({
           {copy.submit}
           {selectedCount > 0 ? ` (${selectedCount})` : ""}
         </Button>
-
-        <p className="text-[9px] leading-relaxed text-muted-foreground">
-          {mode === "deposit"
-            ? "Stok brankas dan pendapatanmu bertambah setelah Waka memverifikasi."
-            : "Stok dicadangkan saat dikirim, lalu Waka menyetujui withdraw."}
-        </p>
       </div>
     </div>
   );
