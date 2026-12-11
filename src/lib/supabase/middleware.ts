@@ -3,7 +3,14 @@ import { createServerClient } from "@supabase/ssr";
 import { getSupabaseAnonKey, getSupabaseUrl } from "@/lib/env";
 
 const AUTH_ROUTES = ["/login", "/register", "/pending"];
-const PUBLIC_ROUTES = ["/", "/login", "/register", "/auth-error"];
+const PASSWORD_ROUTES = ["/lupa-sandi", "/atur-ulang-sandi"];
+const PUBLIC_ROUTES = [
+  "/",
+  "/login",
+  "/register",
+  "/auth-error",
+  ...PASSWORD_ROUTES,
+];
 const AUTH_CALLBACK_PREFIX = "/auth/";
 
 const SUPABASE_TIMEOUT_MS = 10_000;
@@ -117,9 +124,13 @@ export async function updateSession(request: NextRequest) {
       return response;
     }
 
-    // Pengguna belum aktif: hanya boleh membuka /pending, /auth-error, dan callback auth.
+    // Pengguna belum aktif: hanya boleh membuka /pending, /auth-error,
+    // halaman pemulihan kata sandi, dan callback auth.
     const allowedForInactive =
-      pathname === "/pending" || pathname === "/auth-error" || isAuthCallback(pathname);
+      pathname === "/pending" ||
+      pathname === "/auth-error" ||
+      PASSWORD_ROUTES.includes(pathname) ||
+      isAuthCallback(pathname);
 
     if (!allowedForInactive) {
       const url = request.nextUrl.clone();

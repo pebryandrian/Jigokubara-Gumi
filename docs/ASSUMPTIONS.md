@@ -431,6 +431,14 @@ paling aman untuk keamanan dan operasional organisasi.
   `priority` karena berada di atas lipatan, tinggi `h-10` di ponsel sampai
   `lg:h-14`, dan `sizes` agar `next/image` memilih lebar yang wajar. Keduanya
   tidak ditautkan (bukan link) karena halaman ini sudah halaman beranda.
+  Komponennya diekstrak ke `components/layout/kotakita-logo.tsx` supaya header
+  halaman akses memakai ukuran dan efek yang sama.
+- **Header halaman akses meniru header beranda.** Di layar `lg` logo Kotakita
+  diletakkan di pojok kanan atas panel form; di bawah `lg` logo Jigokubara dan
+  logo Kotakita berbagi satu baris (`justify-between`) di atas kartu form,
+  menggantikan logo besar yang sebelumnya menumpuk di tengah. Kartu form kini
+  berada dalam kolom `flex-1` sehingga halaman tetap bisa digulir saat isinya
+  lebih tinggi dari layar (misalnya halaman daftar) tanpa memotong bagian atas.
 - **Lambang organisasi menjadi fokus visual.** `jigokubara-logo.png` dipakai
   besar di kolom kanan (desktop) atau di atas teks (ponsel), dengan glow dan
   bingkai sudut emas. Tata letak dua kolom baru aktif pada `lg`, di bawahnya
@@ -562,6 +570,22 @@ paling aman untuk keamanan dan operasional organisasi.
      bukan paket setoran, jadi aman dijalankan berulang dan tidak menimpa
      angka yang sudah diatur manual.
 
+136. **Pemulihan kata sandi tidak membocorkan email terdaftar.** Permintaan
+     tautan selalu dijawab dengan kalimat umum, baik email ada maupun tidak.
+     Batasnya 3 permintaan per jam per IP+email. Galat koneksi dan batas laju
+     Supabase tetap ditampilkan apa adanya supaya pengguna tidak salah paham.
+137. **Dua jalur tautan pemulihan.** `/auth/callback` (PKCE bawaan Supabase)
+     hanya berhasil bila tautan dibuka di peramban yang sama dengan permintaan.
+     Karena anggota sering membuka email di ponsel, `/auth/confirm` menerima
+     `token_hash` dan memverifikasinya langsung ke Supabase sehingga bisa
+     dibuka dari perangkat mana pun. Keduanya tersedia; memilih yang mana
+     ditentukan oleh template email *Reset Password* di Supabase.
+138. **Halaman atur ulang sandi butuh sesi pemulihan.** `/atur-ulang-sandi`
+     memeriksa `auth.getUser()`; tanpa sesi pengguna dialihkan ke
+     `/lupa-sandi`. Setelah sandi tersimpan, sesi diakhiri dan pengguna
+     diarahkan ke `/login?pesan=sandi`. Akun `pending`/`suspended` boleh
+     memulihkan sandi tanpa mengubah status profilnya.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
@@ -576,3 +600,11 @@ paling aman untuk keamanan dan operasional organisasi.
      berarti menambah migrasi dan memperbarui whitelist di RPC.
 123. Logo pada halaman login/daftar tetap memakai berkas bawaan karena rute
      publik tidak boleh membaca `organization_settings`.
+124. **Alamat produksi sudah aktif:** `https://jigokubara-gumi.vercel.app`
+     (proyek Vercel `jigokubara-gumi`). Variabel `NEXT_PUBLIC_SITE_URL` di
+     Vercel diisi alamat tersebut untuk production, preview, dan development.
+     `SUPABASE_SERVICE_ROLE_KEY` disimpan sebagai *sensitive* sehingga tidak
+     bisa dibaca ulang dari dashboard, hanya ditimpa.
+125. **Site URL & Redirect URL di Supabase harus diperbarui manual.** Tanpa itu
+     tautan konfirmasi dan pemulihan sandi dari email tetap menunjuk ke
+     `localhost`. Daftar alamat yang perlu didaftarkan ada di README §4.3.

@@ -4,13 +4,15 @@ Sistem administrasi organisasi roleplay **Jigokubara-Gumi** untuk server
 **FiveM Kotakita**. Aplikasi ini adalah buku catatan resmi yang dapat diaudit;
 seluruh transaksi dan serah terima tetap dilakukan manual di dalam game.
 
-**Status: Fase 11 — Ekspor CSV & Dashboard Statistik.** Autentikasi, pendaftaran
-pending, jabatan & permission, kerangka layout, manajemen anggota, audit log,
-**katalog brankas, stok, riwayat stok**, **deposit/withdraw dengan reservasi
-stok**, **brankas uang dua saldo**, **setoran wajib dan pendapatan anggota**,
-**pengumuman internal dan arsip dokumen**, **master data dan pengaturan
-organisasi**, **crafting dengan persetujuan Waka**, serta **ekspor CSV dan
-ringkasan statistik dashboard** sudah berfungsi.
+**Status: Fase 12 — siap produksi.** Berjalan di
+**https://jigokubara-gumi.vercel.app**. Autentikasi (termasuk pemulihan kata
+sandi), pendaftaran pending, jabatan & permission, kerangka layout, manajemen
+anggota, audit log, **katalog brankas, stok, riwayat stok**,
+**deposit/withdraw dengan reservasi stok**, **brankas uang dua saldo**,
+**setoran wajib dan pendapatan anggota**, **pengumuman internal dan arsip
+dokumen**, **master data dan pengaturan organisasi**, **crafting dengan
+persetujuan Waka**, serta **ekspor CSV dan ringkasan statistik dashboard**
+sudah berfungsi.
 
 ---
 
@@ -182,7 +184,13 @@ Di **Authentication → URL Configuration**:
 - **Site URL:** `http://localhost:3000` (produksi: domain Vercel)
 - **Redirect URLs:**
   - `http://localhost:3000/auth/callback`
+  - `http://localhost:3000/auth/confirm`
   - `https://<domain-produksi>/auth/callback`
+  - `https://<domain-produksi>/auth/confirm`
+
+`/auth/confirm` hanya dipakai bila template email *Reset Password* diubah ke
+bentuk `token_hash` (lihat bagian 6). Bila tetap memakai template bawaan,
+cukup `/auth/callback`.
 
 Di **Authentication → Providers → Email**:
 
@@ -291,8 +299,22 @@ khusus (cukup status aktif).
 4. **Proteksi**: middleware dan layout server memeriksa sesi + status profil.
    Gagal baca = akses ditolak (`/auth-error`, fail closed).
 5. **Logout**: `supabase.auth.signOut()` lalu kembali ke `/login`.
+6. **Lupa kata sandi** (`/lupa-sandi` → tautan email → `/atur-ulang-sandi`):
+   - Permintaan tautan memakai `resetPasswordForEmail` dan **selalu** menjawab
+     dengan pesan umum, sehingga tidak bisa dipakai menebak email terdaftar.
+   - Tautan membuka `/auth/callback` (alur PKCE bawaan Supabase). Untuk tautan
+     yang dibuka dari perangkat lain, ubah template email *Reset Password* di
+     Supabase menjadi
+     `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/atur-ulang-sandi`
+     — rute `/auth/confirm` memverifikasi `token_hash` langsung ke Supabase.
+   - `/atur-ulang-sandi` hanya bisa dibuka dengan sesi pemulihan; tanpa sesi
+     dialihkan ke `/lupa-sandi`. Setelah sandi tersimpan, sesi diakhiri dan
+     pengguna diarahkan ke `/login?pesan=sandi`.
+   - Akun `pending`/`suspended` tetap dapat memulihkan sandi; status profil
+     tidak berubah.
 
-Rate limit dasar: 5 login / 15 menit (IP+email), 5 registrasi / jam (IP).
+Rate limit dasar: 5 login / 15 menit (IP+email), 5 registrasi / jam (IP),
+3 permintaan atur ulang sandi / jam (IP+email).
 Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
 
 ---
@@ -671,19 +693,33 @@ Supabase nyata** (lihat `docs/TESTING.md`).
 
 ## 10. Deploy ke Vercel
 
-1. Push proyek ke repository Git.
-2. Import di Vercel; **Root Directory** = `jigokubara-gumi` bila repo memuat
-   folder induk.
-3. Tambahkan environment variables:
+**Status: sudah terpasang.** Proyek Vercel `jigokubara-gumi` (akun
+`pebry-andrian`) aktif di **https://jigokubara-gumi.vercel.app**.
+
+Langkah yang sudah dilakukan:
+
+1. `vercel link --project jigokubara-gumi`.
+2. Environment variables terpasang untuk production, preview, dan development:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   - `SUPABASE_SERVICE_ROLE_KEY` (server only)
-   - `NEXT_PUBLIC_SITE_URL=https://<domain-vercel>`
-   - `NEXT_PUBLIC_ENABLE_DISCORD_AUTH` (jika dipakai)
-4. Deploy. Framework terdeteksi otomatis (Next.js).
-5. Perbarui **Site URL** dan **Redirect URLs** di Supabase dengan domain Vercel:
-   `https://<domain>/auth/callback`.
-6. Jalankan bootstrap Oyabun di SQL Editor proyek produksi (email produksi).
+   - `NEXT_PUBLIC_SITE_URL=https://jigokubara-gumi.vercel.app`
+   - `SUPABASE_SERVICE_ROLE_KEY` (disimpan sebagai *sensitive*)
+3. `vercel --prod` → build lulus, domain produksi aktif.
+
+Langkah manual yang masih harus dilakukan di dashboard:
+
+1. **Supabase → Authentication → URL Configuration**: isi Site URL
+   `https://jigokubara-gumi.vercel.app` dan tambahkan Redirect URLs
+   `https://jigokubara-gumi.vercel.app/auth/callback` serta
+   `.../auth/confirm`. Tanpa ini, tautan dari email tetap menunjuk
+   `localhost`.
+2. **Hubungkan repo GitHub** di Vercel (Settings → Git) agar setiap push ke
+   `main` otomatis deploy. Percobaan lewat CLI gagal karena izin GitHub App;
+   sambungkan lewat dashboard.
+3. **Bootstrap Oyabun** di SQL Editor proyek produksi memakai email asli
+   (bukan akun uji).
+
+Menambah variabel baru: `vercel env add <NAMA> --environment production`.
 
 Jangan pernah menaruh service role key di variabel berawalan `NEXT_PUBLIC_`.
 

@@ -11,8 +11,12 @@ import {
 } from "@/lib/rate-limit";
 import {
   loginSchema,
+  newPasswordSchema,
+  passwordResetRequestSchema,
   registerSchema,
   type LoginInput,
+  type NewPasswordInput,
+  type PasswordResetRequestInput,
   type RegisterInput,
 } from "@/lib/validations";
 
@@ -225,4 +229,111 @@ export async function logoutAction() {
     // Jika konfigurasi server bermasalah, tetap arahkan keluar dari area internal.
   }
   redirect("/login");
+}
+
+/**
+ * Kirim tautan atur ulang kata sandi. Jawaban selalu sama, baik email
+ * terdaftar maupun tidak, supaya tidak bisa dipakai menebak akun.
+ */
+export async function requestPasswordResetAction(
+  input: PasswordResetRequestInput
+): Promise<AuthActionResult> {
+  const parsed = passwordResetRequestSchema.safeParse(input);
+
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Data tidak valid." };
+  }
+
+  const requestHeaders = await headers();
+  const ip = getClientIp(requestHeaders);
+  const email = parsed.data.email.toLowerCase();
+  const limit = checkRateLimit(`reset:${ip}:${email}`, {
+    limit: 3,
+    windowMs: 60 * 60 * 1000,
+  });
+
+  if (!limit.allowed) {
+    return {
+      error: `Terlalu banyak permintaan. Coba lagi dalam ${Math.ceil(
+        limit.retryAfterSeconds / 60
+      )} menit.`,
+    };
+  }
+
+  const supabase = await createClient().catch(() => null);
+
+  if (!supabase) {
+    return {
+      error: "Konfigurasi Supabase belum lengkap. Hubungi pengelola sistem.",
+    };
+  }
+
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${getSiteUrl()}/auth/callback?next=/atur-ulang-sandi`,
+  });
+
+  if (error) {
+    const message = mapAuthError(error.message);
+
+    // Galat koneksi dan batas laju layanan perlu disampaikan apa adanya
+    // agar pengguna tahu harus menunggu, bukan salah mengetik email.
+    if (
+      message.includes("koneksi") ||
+      message.includes("Terlalu banyak")
+    ) {
+      return { error: message };
+    }
+  }
+
+  return {
+    success: true,
+    message:
+      "Jika email itu terdaftar, tautan atur ulang sudah dikirim. Periksa kotak masuk dan folder spam.",
+  };
+}
+
+/** Simpan kata sandi baru dari tautan pemulihan, lalu minta masuk ulang. */
+export async function updatePasswordAction(
+  input: NewPasswordInput
+): Promise<AuthActionResult> {
+  const parsed = newPasswordSchema.safeParse(input);
+
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Data tidak valid." };
+  }
+
+  const supabase = await createClient().catch(() => null);
+
+  if (!supabase) {
+    return {
+      error: "Konfigurasi Supabase belum lengkap. Hubungi pengelola sistem.",
+    };
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return {
+      error:
+        "Tautan pemulihan sudah kedaluwarsa. Minta tautan baru lewat halaman Lupa Kata Sandi.",
+    };
+  }
+
+  const { error } = await supabase.auth.updateUser({
+    password: parsed.data.password,
+  });
+
+  if (error) {
+    console.error(
+      `updateUser(password) gagal: name=${error.name} status=${error.status} message=${error.message}`
+    );
+    return { error: mapAuthError(error.message) };
+  }
+
+  // Setelah sandi berubah, sesi pemulihan diakhiri agar pengguna masuk
+  // dengan kata sandi baru. Ini juga mencegah sesi lama tetap terbuka.
+  await supabase.auth.signOut();
+  redirect("/login?pesan=sandi");
 }

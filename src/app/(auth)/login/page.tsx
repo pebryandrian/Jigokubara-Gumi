@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 };
 
 interface LoginPageProps {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; pesan?: string }>;
 }
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
@@ -18,11 +18,16 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       : params.error === "auth"
         ? "Tautan konfirmasi tidak valid atau sudah kedaluwarsa. Coba masuk atau daftar ulang."
         : undefined;
+  const successMessage =
+    params.pesan === "sandi"
+      ? "Kata sandi baru tersimpan. Silakan masuk dengan kata sandi tersebut."
+      : undefined;
 
   return (
     <LoginForm
       discordEnabled={isDiscordAuthEnabled()}
       configError={configError}
+      successMessage={successMessage}
     />
   );
 }

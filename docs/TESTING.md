@@ -6,13 +6,14 @@
 |---|---|
 | `npm run lint` | Lulus, 0 error |
 | `npm run typecheck` | Lulus |
-| `npm run build` | Lulus, 30 rute + middleware |
-| `npm run test:db` | **267 pemeriksaan lulus**, 0 gagal (offline, PGlite) |
+| `npm run build` | Lulus, 33 rute + middleware |
+| `npm run test:db` | **348 pemeriksaan lulus**, 0 gagal (offline, PGlite) |
 | `npm run test:csv` | **9 pemeriksaan lulus**, 0 gagal (pembentuk CSV) |
 | `npm run test:dates` | **7 pemeriksaan lulus**, 0 gagal (helper tanggal) |
 | `npm run check:supabase` | **Semua lulus** terhadap proyek Supabase nyata |
 | `npm run check:security` | **48/48 lulus** terhadap proyek Supabase nyata |
-| Uji browser (desktop + mobile) | Lulus, 0 console error |
+| Uji browser lokal (desktop + mobile) | Lulus, 0 console error, 0 HTTP ≥ 400 |
+| Uji browser produksi (Vercel) | Lulus, 12 halaman + 2 mobile + ekspor CSV |
 | Bundle client | Tidak ada secret key; hanya publishable key (memang publik) |
 
 Akun uji yang dipakai tercatat di [`TEST_ACCOUNTS.md`](TEST_ACCOUNTS.md).
@@ -460,6 +461,36 @@ Dijalankan dengan Chromium headless pada `localhost:3000`.
 | Respons HTTP ≥ 400 selama alur | Tidak ada |
 | Console error selama alur | Tidak ada |
 
+### 3.7 Pemulihan kata sandi
+
+Diuji dengan tautan pemulihan asli dari Supabase (`admin/generate_link`,
+`type=recovery`) sehingga token yang dipakai benar-benar valid.
+
+| Skenario | Hasil |
+|---|---|
+| `/atur-ulang-sandi` tanpa sesi dialihkan ke `/lupa-sandi` | Lulus |
+| Permintaan tautan menjawab pesan umum (tidak membocorkan email terdaftar) | Lulus |
+| Tautan `token_hash` lewat `/auth/confirm` membuka halaman atur ulang sandi | Lulus |
+| Kata sandi < 8 karakter ditolak sebelum dikirim | Lulus |
+| Simpan sandi baru mengarahkan ke `/login?pesan=sandi` dengan banner sukses | Lulus |
+| Login memakai kata sandi baru berhasil | Lulus |
+| Kata sandi lama tidak berlaku lagi setelah diganti | Lulus |
+| Respons HTTP ≥ 400 selama alur | Tidak ada |
+
+### 3.8 Produksi Vercel
+
+Dijalankan terhadap `https://jigokubara-gumi.vercel.app` memakai akun uji nyata.
+
+| Skenario | Hasil |
+|---|---|
+| Halaman publik `/`, `/login`, `/register`, `/lupa-sandi` | Lulus, HTTP 200 |
+| Login Oyabun di produksi | Lulus, masuk `/dashboard` |
+| 12 halaman internal (`/dashboard` … `/treasury`) | Lulus, HTTP 200, tanpa geser horizontal |
+| Mobile 390px `/dashboard` dan `/order` | Lulus, `scrollWidth=390` |
+| Ekspor CSV `/api/export/transaksi` | Lulus, BOM UTF-8, HTTP 200 |
+| Respons HTTP ≥ 400 selama alur | Tidak ada |
+| Console error selama alur | Tidak ada |
+
 ---
 
 ## 4. Checklist Manual di Supabase
@@ -601,6 +632,8 @@ Tidak boleh ada hasil. Pastikan juga:
       keenam menampilkan pesan tunggu ±15 menit.
 - [ ] Lakukan 6 registrasi dari IP yang sama dalam satu jam → permintaan
       berikutnya ditolak.
+- [ ] Lakukan 4 permintaan atur ulang sandi untuk email yang sama dalam satu
+      jam → permintaan keempat ditolak ("Coba lagi dalam … menit").
 - [ ] Catat bahwa batas ini in-memory per instance (bukan rate limit
       terdistribusi).
 

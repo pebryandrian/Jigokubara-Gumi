@@ -44,6 +44,38 @@ export const registerSchema = z
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 
+/**
+ * Permintaan tautan atur ulang kata sandi. Hanya alamat email yang
+ * dikirim; server selalu menjawab dengan pesan umum agar tidak
+ * membocorkan email mana yang terdaftar.
+ */
+export const passwordResetRequestSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .min(1, "Email wajib diisi.")
+    .email("Format email tidak valid."),
+});
+
+/** Kata sandi baru setelah pengguna membuka tautan pemulihan. */
+export const newPasswordSchema = z
+  .object({
+    password: z
+      .string()
+      .min(8, "Kata sandi minimal 8 karakter.")
+      .max(72, "Kata sandi maksimal 72 karakter."),
+    confirm_password: z.string().min(1, "Konfirmasi kata sandi wajib diisi."),
+  })
+  .refine((data) => data.password === data.confirm_password, {
+    path: ["confirm_password"],
+    message: "Konfirmasi kata sandi tidak cocok.",
+  });
+
+export type PasswordResetRequestInput = z.infer<
+  typeof passwordResetRequestSchema
+>;
+export type NewPasswordInput = z.infer<typeof newPasswordSchema>;
+
 export const approveMemberSchema = z.object({
   user_id: z.string().uuid("ID anggota tidak valid."),
   rank_id: z.string().uuid("Jabatan tidak valid."),

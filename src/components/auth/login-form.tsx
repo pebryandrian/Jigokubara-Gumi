@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, Eye, EyeOff, Loader2, MessageCircle } from "lucide-react";
+import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2, MessageCircle } from "lucide-react";
 import { loginAction } from "@/app/(auth)/actions";
 import { loginSchema, type LoginInput } from "@/lib/validations";
 import { createClient } from "@/lib/supabase/client";
@@ -24,9 +24,14 @@ import { GoldDivider } from "@/components/layout/gold-divider";
 interface LoginFormProps {
   discordEnabled: boolean;
   configError?: string;
+  successMessage?: string;
 }
 
-export function LoginForm({ discordEnabled, configError }: LoginFormProps) {
+export function LoginForm({
+  discordEnabled,
+  configError,
+  successMessage,
+}: LoginFormProps) {
   const [serverError, setServerError] = useState<string | null>(configError ?? null);
   const [discordError, setDiscordError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
@@ -99,6 +104,16 @@ export function LoginForm({ discordEnabled, configError }: LoginFormProps) {
           </div>
         ) : null}
 
+        {successMessage ? (
+          <div
+            role="status"
+            className="mb-4 flex items-start gap-2 rounded-md border border-status-approved/35 bg-status-approved/10 px-3 py-2.5 text-xs leading-relaxed text-status-approved"
+          >
+            <CheckCircle2 className="mt-0.5 size-3.5 shrink-0" />
+            <span>{successMessage}</span>
+          </div>
+        ) : null}
+
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(onSubmit)}
@@ -130,7 +145,15 @@ export function LoginForm({ discordEnabled, configError }: LoginFormProps) {
               name="password"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Kata Sandi</FormLabel>
+                  <div className="flex items-center justify-between gap-2">
+                    <FormLabel>Kata Sandi</FormLabel>
+                    <Link
+                      href="/lupa-sandi"
+                      className="text-[11px] font-medium text-gold/90 underline-offset-4 transition-colors hover:text-gold hover:underline"
+                    >
+                      Lupa kata sandi?
+                    </Link>
+                  </div>
                   <div className="relative">
                     <FormControl>
                       <Input
