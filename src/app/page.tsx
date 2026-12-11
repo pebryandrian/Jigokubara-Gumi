@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Logo } from "@/components/layout/logo";
+import { KotakitaLogo } from "@/components/layout/kotakita-logo";
 
 export const metadata: Metadata = {
-  title: { absolute: "Jigokubara-Gumi — Catatan Resmi Organisasi" },
+  title: { absolute: "Jigokubara-Gumi" },
   description:
     "Buku catatan resmi organisasi Jigokubara-Gumi untuk server FiveM Kotakita: brankas uang, stok barang, order, setoran, dan pendapatan anggota.",
 };
@@ -60,21 +61,15 @@ export default function HomePage() {
 
       <header className="relative mx-auto w-full max-w-7xl px-5 sm:px-8 2xl:max-w-[88rem]">
         <div className="flex items-center justify-between gap-4 py-5 lg:py-6">
-          <Logo href={null} size={38} priority />
+          <div className="flex items-center gap-3.5">
+            <Logo href={null} size={44} priority showText={false} />
+          </div>
           <div className="flex items-center gap-3 sm:gap-5">
             <span
               aria-hidden
               className="hidden h-9 w-px bg-gradient-to-b from-transparent via-gold/25 to-transparent sm:block"
             />
-            <Image
-              src="/images/KOTAKITA.1.png"
-              alt="Logo Kotakita"
-              width={1021}
-              height={736}
-              priority
-              sizes="(min-width: 1024px) 112px, 88px"
-              className="h-10 w-auto opacity-90 drop-shadow-[0_0_20px_rgba(212,175,55,0.16)] sm:h-12 lg:h-14"
-            />
+            <KotakitaLogo priority className="lg:h-11" />
           </div>
         </div>
         <div className="absolute inset-x-5 bottom-0 h-px overflow-hidden bg-border/50 sm:inset-x-8">
@@ -97,6 +92,10 @@ export default function HomePage() {
             <div className="size-[min(60vw,400px)] rounded-full bg-gold/10 blur-[80px]" />
           </div>
 
+          {/* Lambang besar ikut snapshot halaman, tidak didaftarkan sebagai
+              elemen bersama. Halaman akses tidak punya lambang besar, jadi
+              kalau ia dinamai ia akan menggantung sendiri di tengah layar
+              selama transisi. */}
           <div className="anim-float relative w-[min(44vw,200px)] sm:w-[min(50vw,300px)] md:w-[min(28vw,300px)] lg:w-[min(30vw,320px)] xl:w-full xl:max-w-[420px] 2xl:max-w-[500px]">
             <Image
               src="/images/jigokubara-logo.png"

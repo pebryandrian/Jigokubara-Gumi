@@ -2,11 +2,17 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Logo } from "@/components/layout/logo";
-import { GoldDivider } from "@/components/layout/gold-divider";
+import { KotakitaLogo } from "@/components/layout/kotakita-logo";
 
 export const metadata: Metadata = {
   title: "Akses",
 };
+
+const PANEL_FACTS = [
+  { label: "Jabatan", value: "Oyabun · Aniki" },
+  { label: "Prinsip", value: "Tercatat & auditabel" },
+  { label: "Akses", value: "Sesuai izin" },
+] as const;
 
 export default function AuthLayout({
   children,
@@ -21,7 +27,7 @@ export default function AuthLayout({
           fill
           priority
           sizes="(min-width: 1024px) 55vw, 0px"
-          className="pointer-events-none object-cover object-[62%_center] opacity-[0.22]"
+          className="pointer-events-none object-cover object-[62%_center] opacity-[0.34]"
           style={{
             maskImage:
               "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.55) 38%, black 82%), linear-gradient(to bottom, black 45%, transparent 96%)",
@@ -37,61 +43,97 @@ export default function AuthLayout({
         <div className="pointer-events-none absolute -right-24 bottom-0 size-80 rounded-full bg-gold/8 blur-3xl" />
 
         <div className="relative flex h-svh flex-col justify-between gap-8 overflow-y-auto p-10 xl:p-12">
-          <div className="shrink-0">
-            <Logo href="/" size={56} priority />
+          <div className="flex shrink-0 items-center gap-3.5">
+            <Logo href="/" size={44} priority showText={false} />
+            <div className="flex min-w-0 flex-col">
+              <span className="font-heading text-[15px] leading-none font-semibold tracking-[0.2em] text-gold uppercase">
+                Jigokubara
+              </span>
+              <span className="mt-1.5 text-[9px] leading-none tracking-[0.18em] text-muted-foreground uppercase">
+                Administrasi Organisasi
+              </span>
+            </div>
           </div>
 
-          <div className="max-w-lg space-y-6">
-            <p className="font-heading text-[10px] tracking-[0.42em] text-gold uppercase">
+          {/* Gema judul beranda: garis pendek, label kecil, lalu nama
+              organisasi sebagai satu baris emas. Ukuran memakai lebar
+              pandang karena panel kiri selalu ~51% layar, jadi judul tetap
+              satu baris dari 1024px sampai layar ultra-lebar. */}
+          <div className="max-w-none">
+            <p className="flex items-center gap-3.5 font-heading text-[10px] tracking-[0.36em] text-gold uppercase">
+              <span aria-hidden className="h-px w-11 shrink-0 bg-gold/60" />
               FiveM Kotakita
             </p>
-            <h1 className="text-balance text-4xl leading-tight font-semibold text-foreground">
-              Buku catatan resmi
-              <span className="mt-2 block text-gold">Jigokubara-Gumi.</span>
+            <h1 className="mt-6 text-[min(4.15vw,5.25rem)] leading-[1.02] font-semibold tracking-[0.01em] whitespace-nowrap text-gold">
+              Jigokubara-Gumi.
             </h1>
-            <GoldDivider className="max-w-xs" />
-            <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
-              Setiap transaksi, perpindahan barang, dan serah terima dilakukan
-              secara manual di dalam game. Situs ini menjaga catatannya tetap
-              rapi, transparan, dan dapat diaudit.
+            <p
+              lang="ja"
+              className="font-jp mt-5 text-[13px] leading-relaxed tracking-[0.3em] text-gold/85"
+            >
+              美しいものは破壊的でもある
             </p>
           </div>
 
-          <div className="grid shrink-0 grid-cols-3 gap-4 border-t border-border/60 pt-6">
-            {[
-              { label: "Jabatan", value: "Oyabun · Aniki" },
-              { label: "Prinsip", value: "Tercatat & auditabel" },
-              { label: "Akses", value: "Sesuai izin" },
-            ].map((item) => (
-              <div key={item.label} className="space-y-1">
-                <p className="text-[10px] tracking-[0.24em] text-muted-foreground uppercase">
-                  {item.label}
-                </p>
-                <p className="text-xs font-medium text-foreground">
-                  {item.value}
-                </p>
+          <dl className="grid shrink-0 grid-cols-3 gap-4 border-t border-border/60 pt-6">
+            {PANEL_FACTS.map((fact) => (
+              <div key={fact.label} className="space-y-1">
+                <dt className="text-[10px] tracking-[0.24em] text-gold/70 uppercase">
+                  {fact.label}
+                </dt>
+                <dd className="text-xs font-medium text-foreground">
+                  {fact.value}
+                </dd>
               </div>
             ))}
-          </div>
+          </dl>
         </div>
       </aside>
 
-      <main className="relative flex items-center justify-center px-5 py-10 sm:px-10">
+      <main className="relative flex flex-col px-5 py-8 sm:px-10 sm:py-10 xl:py-12">
+        {/* Selubung tipis: pola seigaiha dari body tetap terasa sebagai
+            tekstur, tetapi tidak boleh bersaing dengan kartu form. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 hidden bg-[#0b0614]/80 lg:block"
+        />
         <div className="pointer-events-none absolute inset-0 asanoha-overlay opacity-[0.025] lg:hidden" />
-        <div className="relative w-full max-w-md">
-          <div className="mb-8 flex flex-col items-center gap-3 text-center lg:hidden">
-            <Logo href="/" size={64} priority />
+
+        <div className="relative flex items-center justify-between gap-4 lg:hidden">
+          <Logo href="/" size={44} priority showText={false} />
+          <div className="flex items-center gap-3 sm:gap-5">
+            <span
+              aria-hidden
+              className="hidden h-9 w-px bg-gradient-to-b from-transparent via-gold/25 to-transparent sm:block"
+            />
+            <KotakitaLogo priority />
           </div>
-          {children}
-          <p className="mt-8 flex flex-col items-center gap-2 text-center text-[11px] text-muted-foreground">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 text-gold/80 transition-colors hover:text-gold"
-            >
-              ← Kembali ke beranda
-            </Link>
-            <span>Lingkungan internal · Hanya untuk anggota Jigokubara-Gumi</span>
-          </p>
+        </div>
+
+        {/* Di layar lebar logo Kotakita duduk di kanan atas kolom form,
+            sejajar dengan lambang Jigokubara di panel kiri. Baris ini ikut
+            alur tata letak, jadi kartu form tidak pernah menimpanya. */}
+        <div className="relative hidden shrink-0 items-center justify-end lg:flex">
+          {/* Tinggi disamakan dengan kotak lambang Jigokubara (44px) agar
+              tepi atas dan bawah keduanya benar-benar sejajar. */}
+          <KotakitaLogo priority className="lg:h-11" />
+        </div>
+
+        <div className="relative flex flex-1 items-center justify-center py-8">
+          <div className="w-full max-w-md">
+            {children}
+            <p className="mt-8 flex flex-col items-center gap-2 text-center text-[11px] text-muted-foreground">
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 text-gold/80 transition-colors hover:text-gold"
+              >
+                ← Kembali ke beranda
+              </Link>
+              <span>
+                Lingkungan internal · Hanya untuk anggota Jigokubara-Gumi
+              </span>
+            </p>
+          </div>
         </div>
       </main>
     </div>
