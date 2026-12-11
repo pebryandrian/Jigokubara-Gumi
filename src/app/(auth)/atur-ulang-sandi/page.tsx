@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ResetPasswordForm } from "@/components/auth/reset-password-form";
+import { RecoveryGate } from "@/components/auth/recovery-gate";
 
 export const metadata: Metadata = {
   title: "Atur Kata Sandi",
@@ -9,8 +10,10 @@ export const metadata: Metadata = {
 
 /**
  * Halaman ini hanya berguna bila pengguna datang lewat tautan pemulihan
- * Supabase (sesi sementara sudah dibuat oleh /auth/callback). Tanpa sesi,
- * tautan dianggap kedaluwarsa dan pengguna diarahkan meminta tautan baru.
+ * Supabase. Tautan membawa token di fragmen URL yang tidak terlihat server,
+ * jadi permintaan pertama selalu tampak "tanpa sesi": saat itu `RecoveryGate`
+ * menunggu `RecoveryCatcher` menyimpan sesi lalu memuat ulang halaman.
+ * Bila memang tidak ada token, pengguna diarahkan ke `/lupa-sandi`.
  */
 export default async function ResetPasswordPage() {
   const supabase = await createClient().catch(() => null);
@@ -23,9 +26,5 @@ export default async function ResetPasswordPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
-    redirect("/lupa-sandi");
-  }
-
-  return <ResetPasswordForm />;
+  return user ? <ResetPasswordForm /> : <RecoveryGate />;
 }

@@ -314,6 +314,10 @@ khusus (cukup status aktif).
    - Jalur alternatif bila template email diubah: `/auth/callback` (PKCE) atau
      `/auth/confirm` dengan
      `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/atur-ulang-sandi`.
+   - Karena fragmen tidak terlihat server, permintaan pertama ke
+     `/atur-ulang-sandi` selalu tampak "tanpa sesi". `RecoveryGate` menunggu
+     sebentar agar `RecoveryCatcher` menyimpan sesi lalu memuat ulang halaman;
+     bila memang tidak ada token, pengguna diarahkan ke `/lupa-sandi`.
    - `/atur-ulang-sandi` hanya bisa dibuka dengan sesi pemulihan; tanpa sesi
      dialihkan ke `/lupa-sandi`. Setelah sandi tersimpan, sesi diakhiri dan
      pengguna diarahkan ke `/login?pesan=sandi`.

@@ -433,12 +433,30 @@ paling aman untuk keamanan dan operasional organisasi.
   tidak ditautkan (bukan link) karena halaman ini sudah halaman beranda.
   Komponennya diekstrak ke `components/layout/kotakita-logo.tsx` supaya header
   halaman akses memakai ukuran dan efek yang sama.
-- **Header halaman akses meniru header beranda.** Di layar `lg` logo Kotakita
-  diletakkan di pojok kanan atas panel form; di bawah `lg` logo Jigokubara dan
-  logo Kotakita berbagi satu baris (`justify-between`) di atas kartu form,
-  menggantikan logo besar yang sebelumnya menumpuk di tengah. Kartu form kini
-  berada dalam kolom `flex-1` sehingga halaman tetap bisa digulir saat isinya
-  lebih tinggi dari layar (misalnya halaman daftar) tanpa memotong bagian atas.
+- **Header halaman akses meniru header beranda.** Logo Jigokubara selalu di kiri
+  atas. Logo Kotakita pindah mengikuti ruang: pada `xl` ia berada di pojok kanan
+  atas halaman (sejajar tinggi dengan header panel kiri), pada `lg`–`xl` ia
+  menempel di kepala panel kiri karena pojok kanan halaman tertutup kartu form,
+  dan di bawah `lg` logo Jigokubara serta Kotakita berbagi satu baris
+  (`justify-between`) di atas kartu form. Kartu form kini berada dalam kolom
+  `flex-1` sehingga halaman tetap bisa digulir saat isinya lebih tinggi dari
+  layar (misalnya halaman daftar) tanpa memotong bagian atas.
+- **Perpindahan beranda → halaman akses memakai View Transitions.** `Logo` di
+  header dan lambang besar di kedua halaman dibungkus `<ViewTransition>` dari
+  React 19 dengan nama `brand-mark` dan `jgb-emblem`. Saat tombol "Masuk"
+  diklik, lambang besar di kanan beranda terbang ke posisi lambang di panel kiri
+  halaman login (kanan → kiri), dan logo header menyusut ke ukuran header
+  halaman akses. Aturannya di `globals.css`:
+  - kelas `morph` untuk `brand-mark` (tanpa silang-pudar karena gambarnya sama),
+  - kelas `emblem` untuk lambang besar, dengan `::view-transition-image-pair`
+    meredupkan lambang sampai ~40% di tengah lintasan agar tidak tampak seperti
+    tempelan solid di atas kartu form,
+  - durasi 600ms dengan `cubic-bezier(0.4, 0, 0.2, 1)`,
+  - di bawah `lg` grup `jgb-emblem` disembunyikan (`display: none`) karena panel
+    kiri tidak ada, jadi lambang tidak punya tujuan untuk mendarat,
+  - semua durasi menjadi 0 di bawah `prefers-reduced-motion: reduce`.
+  Nama transisi harus unik per halaman; header mobile halaman akses sengaja
+  tidak memakai `ViewTransition` agar tidak ada dua `brand-mark` sekaligus.
 - **Lambang organisasi menjadi fokus visual.** `jigokubara-logo.png` dipakai
   besar di kolom kanan (desktop) atau di atas teks (ponsel), dengan glow dan
   bingkai sudut emas. Tata letak dua kolom baru aktif pada `lg`, di bawahnya
@@ -598,6 +616,19 @@ paling aman untuk keamanan dan operasional organisasi.
      menambahkan `https://jigokubara-gumi.vercel.app/**` dan
      `http://localhost:3000/**` di Redirect URLs membuat pengguna langsung
      mendarat di halaman yang dituju.
+141. **Redirect URLs sudah didaftarkan.** Empat entri terpasang di Supabase
+     (`/auth/callback`, `/auth/confirm`, `/**` produksi, `/**` localhost).
+     Diuji ke endpoint `verify`: tujuan yang terdaftar diterima, sedangkan
+     domain asing jatuh ke Site URL (aman, tidak mengalihkan ke penyerang).
+     Catatan: `admin/generate_link` **tidak** memakai `options.redirectTo`;
+     redirect hanya berpengaruh pada tautan email asli. Untuk menguji alur,
+     set `redirect_to` pada URL `verify` dari `action_link`.
+142. **`RecoveryGate` mencegah halaman kosong.** Karena token ada di fragmen,
+     permintaan pertama server ke `/atur-ulang-sandi` selalu tanpa sesi.
+     Halaman menampilkan status "menyiapkan" selama `RecoveryCatcher` bekerja,
+     lalu memuat ulang. Bila tidak ada token sama sekali, pengguna langsung
+     diarahkan ke `/lupa-sandi`. Tanpa gerbang ini halaman sempat kosong dan
+     pengguna dialihkan keluar sebelum sesi tersimpan.
 
 ## Fase berikutnya (belum dikerjakan)
 
