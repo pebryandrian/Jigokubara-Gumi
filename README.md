@@ -550,6 +550,10 @@ tampil saat setoran.
   Prepare/Attachment/Alat Rampok. Sebelumnya semua `min_stock` bernilai 0
   sehingga status **Menipis** tidak pernah muncul. Angka ini titik awal dan
   bisa diubah per barang lewat Kelola Barang; paket setoran sengaja dilewati.
+- **Migrasi `0031` menutup celah satuan lain.** Aturan `0030` hanya mengenal
+  satuan `paket` dan `pcs`, sehingga barang yang satuannya diubah manual
+  menjadi `clip` (mis. Peluru .44 Magnum) tetap tanpa ambang. `0031` memakai
+  ambang per kategori tanpa melihat satuan, tetap hanya mengisi yang masih 0.
 
 ---
 

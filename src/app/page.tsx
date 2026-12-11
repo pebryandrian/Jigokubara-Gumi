@@ -59,8 +59,23 @@ export default function HomePage() {
       </div>
 
       <header className="relative mx-auto w-full max-w-7xl px-5 sm:px-8 2xl:max-w-[88rem]">
-        <div className="flex items-center py-5 lg:py-6">
+        <div className="flex items-center justify-between gap-4 py-5 lg:py-6">
           <Logo href={null} size={38} priority />
+          <div className="flex items-center gap-3 sm:gap-5">
+            <span
+              aria-hidden
+              className="hidden h-9 w-px bg-gradient-to-b from-transparent via-gold/25 to-transparent sm:block"
+            />
+            <Image
+              src="/images/KOTAKITA.1.png"
+              alt="Logo Kotakita"
+              width={1021}
+              height={736}
+              priority
+              sizes="(min-width: 1024px) 112px, 88px"
+              className="h-10 w-auto opacity-90 drop-shadow-[0_0_20px_rgba(212,175,55,0.16)] sm:h-12 lg:h-14"
+            />
+          </div>
         </div>
         <div className="absolute inset-x-5 bottom-0 h-px overflow-hidden bg-border/50 sm:inset-x-8">
           <span className="anim-scan block h-px w-1/4 bg-gradient-to-r from-transparent via-gold/70 to-transparent" />
@@ -126,7 +141,7 @@ export default function HomePage() {
 
           <p
             lang="ja"
-            className="fade-up font-jp mt-3 text-[20px] leading-relaxed tracking-[0.26em] text-gold/100 sm:mt-4 sm:text-xs"
+            className="fade-up font-jp mt-3 text-[17px] leading-relaxed tracking-[0.14em] text-gold/100 sm:mt-4 sm:text-xs sm:tracking-[0.26em]"
             style={{ animationDelay: "170ms" }}
           >
             美しいものは破壊的でもある

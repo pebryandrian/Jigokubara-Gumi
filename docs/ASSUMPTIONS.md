@@ -425,6 +425,12 @@ paling aman untuk keamanan dan operasional organisasi.
   kanji tampil sebagai mincho, bukan sans. Teks diberi `lang="ja"` supaya
   pemilih font dan pembaca layar menanganinya sebagai bahasa Jepang. Motto ini
   dekoratif, bukan terjemahan resmi apa pun.
+- **Header memuat dua identitas: organisasi dan server.** Kiri `Logo` Jigokubara
+  (`jigokubara-mark.png`), kanan logo Kotakita `KOTAKITA.1.png` dengan pemisah
+  vertikal emas tipis (hanya tampil mulai `sm`). Logo Kotakita memakai
+  `priority` karena berada di atas lipatan, tinggi `h-10` di ponsel sampai
+  `lg:h-14`, dan `sizes` agar `next/image` memilih lebar yang wajar. Keduanya
+  tidak ditautkan (bukan link) karena halaman ini sudah halaman beranda.
 - **Lambang organisasi menjadi fokus visual.** `jigokubara-logo.png` dipakai
   besar di kolom kanan (desktop) atau di atas teks (ponsel), dengan glow dan
   bingkai sudut emas. Tata letak dua kolom baru aktif pada `lg`, di bawahnya
@@ -548,6 +554,13 @@ paling aman untuk keamanan dan operasional organisasi.
      Waka dapat mengubahnya per barang lewat Kelola Barang. Migrasi hanya
      mengisi yang masih 0, dan paket setoran (`is_bundle`) dilewati karena
      tidak punya stok sendiri.
+135. **Migrasi `0031` melengkapi ambang untuk satuan lain.** `0030` memakai
+     pasangan kategori+satuan (`paket`/`pcs`), sehingga barang yang satuannya
+     diubah manual menjadi `clip` — ditemukan pada Peluru .44 Magnum di
+     database live — tidak pernah mendapat ambang. `0031` mengisi ambang per
+     kategori tanpa melihat satuan, tetap hanya untuk `min_stock = 0` dan
+     bukan paket setoran, jadi aman dijalankan berulang dan tidak menimpa
+     angka yang sudah diatur manual.
 
 ## Fase berikutnya (belum dikerjakan)
 

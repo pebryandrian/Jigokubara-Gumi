@@ -232,23 +232,41 @@ if (url) {
   }
 
   try {
-    const { response, body } = await getJson(
-      "/rest/v1/items?select=name,min_stock&limit=200",
-      secret
+    const [itemsRes, stockRes] = await Promise.all([
+      getJson("/rest/v1/items?select=name,min_stock&limit=200", secret),
+      getJson("/rest/v1/item_stock?select=name,is_bundle&limit=200", secret),
+    ]);
+    const rows = Array.isArray(itemsRes.body) ? itemsRes.body : [];
+    const stockRows = Array.isArray(stockRes.body) ? stockRes.body : [];
+    // Paket setoran tidak punya stok sendiri, jadi ambangnya boleh 0.
+    const bundleNames = new Set(
+      stockRows.filter((row) => row.is_bundle).map((row) => row.name)
     );
-    const rows = Array.isArray(body) ? body : [];
-    const withThreshold = rows.filter((row) => Number(row.min_stock) > 0);
-    const tambang = rows.find((row) => row.name === "Paketan Tambang");
+    const withoutThreshold = rows.filter(
+      (row) =>
+        Number(row.min_stock) === 0 && !bundleNames.has(row.name)
+    );
+    const bundleWithThreshold = rows.filter(
+      (row) => Number(row.min_stock) > 0 && bundleNames.has(row.name)
+    );
     check(
-      "Ambang stok minimum terisi (61 barang)",
-      response.ok &&
-        rows.length === 62 &&
-        withThreshold.length === 61 &&
-        Number(tambang?.min_stock) === 0,
-      `HTTP ${response.status}, berambang=${withThreshold.length}`
+      "Ambang stok minimum terisi untuk semua barang non-paket",
+      itemsRes.response.ok &&
+        stockRes.response.ok &&
+        rows.length > 0 &&
+        withoutThreshold.length === 0 &&
+        bundleWithThreshold.length === 0,
+      `HTTP ${itemsRes.response.status}, kosong=${withoutThreshold.length}` +
+        (withoutThreshold.length
+          ? ` (${withoutThreshold.map((row) => row.name).join(", ")})`
+          : "")
     );
   } catch (error) {
-    check("Ambang stok minimum terisi (61 barang)", false, error.message);
+    check(
+      "Ambang stok minimum terisi untuk semua barang non-paket",
+      false,
+      error.message
+    );
   }
 
   try {

@@ -617,6 +617,29 @@ check(
   )) === 0 &&
     (await scalar("select count(*)::int from public.items where min_stock = 0")) === 1
 );
+check(
+  "ambang stok mengikuti kategori untuk satuan non-pcs",
+  (await scalar(
+    "update public.items set unit = 'clip', min_stock = 0 where name = 'Peluru .44 Magnum' returning 1"
+  )) === 1 &&
+    (await scalar(
+      "select min_stock from public.items where name = 'Peluru .44 Magnum'"
+    )) === 0 &&
+    (await db
+      .exec(
+        fs.readFileSync(
+          path.join(migrationDir, "20261210003100_threshold_fallback.sql"),
+          "utf8"
+        )
+      )
+      .then(() => true)) &&
+    (await scalar(
+      "select min_stock from public.items where name = 'Peluru .44 Magnum'"
+    )) === 2 &&
+    (await scalar(
+      "select count(*)::int from public.items where unit = 'clip' and min_stock = 0"
+    )) === 0
+);
 
 // Aniki hanya boleh membaca
 await setUser(aniki);
