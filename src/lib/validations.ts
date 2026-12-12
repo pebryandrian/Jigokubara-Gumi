@@ -457,6 +457,15 @@ export const submitCraftingSchema = z.object({
     .int("Jumlah craft harus bilangan bulat.")
     .min(1, "Jumlah craft minimal 1.")
     .max(999, "Jumlah craft terlalu besar."),
+  /**
+   * Hasil nyata setelah crafting di dalam game. Boleh 0 bila semua
+   * percobaan gagal; karena itu tidak boleh diisi otomatis dari resep.
+   */
+  actual_output: z
+    .number({ error: "Hasil jadi wajib diisi." })
+    .int("Hasil jadi harus bilangan bulat.")
+    .min(0, "Hasil jadi tidak boleh negatif.")
+    .max(999999, "Hasil jadi terlalu besar."),
   note: z.string().trim().max(300, "Catatan maksimal 300 karakter.").optional(),
 });
 

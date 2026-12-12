@@ -316,7 +316,10 @@ export interface CraftingRequest {
   output_item_id: string;
   output_item_name: string;
   output_unit: ItemUnit;
+  /** Perkiraan hasil: hasil resep × jumlah craft. */
   output_quantity: number;
+  /** Hasil nyata setelah crafting; 0 bila semua gagal. */
+  actual_output_quantity?: number | null;
   batches: number;
   status: CraftingStatus;
   note: string | null;

@@ -27,7 +27,7 @@ export const metadata: Metadata = { title: "Crafting" };
 type Tab = "craft" | "riwayat" | "resep";
 
 const TABS: { value: Tab; label: string; icon: typeof Hammer }[] = [
-  { value: "craft", label: "Crafting", icon: Hammer },
+  { value: "craft", label: "Lapor", icon: Hammer },
   { value: "riwayat", label: "Riwayat", icon: History },
   { value: "resep", label: "Resep", icon: NotebookPen },
 ];
@@ -78,16 +78,16 @@ export default async function CraftingPage({
       <PageHeader
         eyebrow="Brankas Barang"
         title="Crafting"
-        description="Ubah bahan brankas menjadi barang jadi."
+        description="Laporkan hasil crafting agar stok brankas menyesuaikan."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {pendingCount > 0 ? (
               <Badge
                 variant="outline"
-                className="gap-1.5 border-status-pending/30 bg-status-pending/10 px-2.5 py-1 text-[10px] text-status-pending"
+                className="gap-1.5 border-status-pending/30 bg-status-pending/10 px-2.5 py-1 text-[11px] text-status-pending"
               >
                 <Clock3 className="size-3" />
-                {pendingCount} menunggu
+                {pendingCount} menunggu verifikasi
               </Badge>
             ) : null}
             {canReview ? (

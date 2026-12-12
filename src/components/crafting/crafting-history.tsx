@@ -34,16 +34,35 @@ export function CraftingHistory({ requests }: CraftingHistoryProps) {
                 <p className="text-xs leading-snug font-medium text-foreground">
                   {request.recipe_name}
                 </p>
-                <p className="text-[10px] text-muted-foreground">
-                  {request.batches}× craft · hasil{" "}
-                  <span className="inline-flex items-center gap-1 text-status-approved">
-                    <PackageCheck className="size-3" />
-                    {formatNumber(request.output_quantity)}{" "}
-                    {STOCK_UNIT_LABEL}{" "}
-                    {request.output_item_name}
-                  </span>
+                <p className="text-[11px] text-muted-foreground">
+                  {request.actual_output_quantity === 0 ? (
+                    <>
+                      {request.batches}× percobaan ·{" "}
+                      <span className="font-medium text-status-rejected">
+                        semua gagal
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      {request.batches}× percobaan · hasil{" "}
+                      <span className="inline-flex items-center gap-1 text-status-approved">
+                        <PackageCheck className="size-3" />
+                        {formatNumber(request.actual_output_quantity ?? request.output_quantity)}{" "}
+                        {STOCK_UNIT_LABEL} {request.output_item_name}
+                      </span>
+                      {request.actual_output_quantity !== null &&
+                      request.actual_output_quantity !== undefined &&
+                      request.actual_output_quantity !==
+                        request.output_quantity ? (
+                        <span className="text-muted-foreground">
+                          {" "}
+                          (perkiraan {formatNumber(request.output_quantity)})
+                        </span>
+                      ) : null}
+                    </>
+                  )}
                 </p>
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-[11px] text-muted-foreground">
                   #{request.id.slice(0, 8).toUpperCase()} ·{" "}
                   {formatDateTime(request.created_at)}
                 </p>

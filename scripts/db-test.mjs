@@ -2475,6 +2475,110 @@ await expectError(
 );
 await reset();
 
+// ------------------------------------------------------------
+// Laporan hasil crafting: hasil nyata lebih kecil dari perkiraan
+// ------------------------------------------------------------
+const outputBeforeActual = await scalar(
+  "select physical_stock from public.item_stock where id = $1",
+  [craftOutputId]
+);
+const buluBeforeActual = await scalar(
+  "select physical_stock from public.item_stock where id = $1",
+  [buluId]
+);
+
+await setUser(aniki);
+const partialCraftId = await scalar(
+  "select public.submit_crafting($1, 2, 'Dua percobaan, satu gagal', 3)",
+  [craftRecipeId]
+);
+await reset();
+check(
+  "laporan menyimpan hasil nyata dan perkiraan terpisah",
+  (await scalar(
+    "select actual_output_quantity from public.crafting_requests where id = $1",
+    [partialCraftId]
+  )) === 3 &&
+    (await scalar(
+      "select output_quantity from public.crafting_requests where id = $1",
+      [partialCraftId]
+    )) === 4
+);
+
+await setUser(waka);
+await db.query("select public.decide_crafting($1, true, null)", [partialCraftId]);
+await reset();
+check(
+  "ACC memakai hasil nyata, bukan perkiraan",
+  (await scalar(
+    "select physical_stock from public.item_stock where id = $1",
+    [craftOutputId]
+  )) === outputBeforeActual + 3
+);
+check(
+  "bahan tetap dipotong penuh walau hasil kurang",
+  (await scalar("select physical_stock from public.item_stock where id = $1", [buluId])) ===
+    buluBeforeActual - 2
+);
+
+// ------------------------------------------------------------
+// Semua percobaan gagal: bahan terpakai, hasil tidak masuk stok
+// ------------------------------------------------------------
+await setUser(aniki);
+await expectError(
+  "hasil 0 wajib disertai catatan",
+  () => db.query("select public.submit_crafting($1, 1, null, 0)", [craftRecipeId]),
+  "catatan"
+);
+await reset();
+
+const outputBeforeZero = await scalar(
+  "select physical_stock from public.item_stock where id = $1",
+  [craftOutputId]
+);
+const buluBeforeZero = await scalar(
+  "select physical_stock from public.item_stock where id = $1",
+  [buluId]
+);
+
+await setUser(aniki);
+const zeroCraftId = await scalar(
+  "select public.submit_crafting($1, 1, 'Semua percobaan gagal', 0)",
+  [craftRecipeId]
+);
+await setUser(waka);
+await db.query("select public.decide_crafting($1, true, null)", [zeroCraftId]);
+await reset();
+check(
+  "hasil 0 hanya memotong bahan",
+  (await scalar("select physical_stock from public.item_stock where id = $1", [buluId])) ===
+    buluBeforeZero - 1 &&
+    (await scalar(
+      "select physical_stock from public.item_stock where id = $1",
+      [craftOutputId]
+    )) === outputBeforeZero &&
+    (await scalar(
+      "select count(*)::int from public.stock_movements where movement_type = 'crafting_deposit' and reference_id = $1",
+      [zeroCraftId]
+    )) === 0
+);
+await reset();
+
+check(
+  "hasil negatif ditolak",
+  await (async () => {
+    await setUser(aniki);
+    try {
+      await db.query("select public.submit_crafting($1, 1, 'uji', -5)", [craftRecipeId]);
+      return false;
+    } catch {
+      return true;
+    } finally {
+      await reset();
+    }
+  })()
+);
+
 // Waka tidak boleh memproses permintaannya sendiri.
 await setUser(waka);
 const wakaCraftId = await scalar(

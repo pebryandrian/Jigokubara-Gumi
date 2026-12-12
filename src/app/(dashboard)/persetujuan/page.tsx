@@ -29,7 +29,7 @@ type Tab = "withdraw" | "setoran" | "crafting";
 const TABS: { value: Tab; label: string; icon: typeof HandCoins }[] = [
   { value: "withdraw", label: "Permintaan Withdraw", icon: ArrowUpFromLine },
   { value: "setoran", label: "Verifikasi Setoran", icon: HandCoins },
-  { value: "crafting", label: "Permintaan Crafting", icon: Hammer },
+  { value: "crafting", label: "Laporan Crafting", icon: Hammer },
 ];
 
 interface PersetujuanPageProps {

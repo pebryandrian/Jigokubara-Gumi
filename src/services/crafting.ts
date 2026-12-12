@@ -37,7 +37,13 @@ const RECIPE_COLUMNS =
   "id, name, description, output_item_id, output_quantity, is_active, sort_order, created_at, updated_at";
 
 const REQUEST_COLUMNS =
-  "id, user_id, recipe_id, recipe_name, output_item_id, output_item_name, output_unit, output_quantity, batches, status, note, rejection_reason, processed_by, decided_at, created_at, updated_at";
+  "id, user_id, recipe_id, recipe_name, output_item_id, output_item_name, output_unit, output_quantity, actual_output_quantity, batches, status, note, rejection_reason, processed_by, decided_at, created_at, updated_at";
+
+/** Dipakai bila migrasi 0037 (hasil nyata) belum dijalankan. */
+const REQUEST_COLUMNS_LEGACY = REQUEST_COLUMNS.replace(
+  "actual_output_quantity, ",
+  ""
+);
 
 function toNumber(value: unknown): number {
   const parsed = Number(value ?? 0);
@@ -286,9 +292,17 @@ async function attachRequesters(
 }
 
 function normalizeRequest(row: Record<string, unknown>): CraftingRequest {
+  const expected = toNumber(row.output_quantity);
+
   return {
     ...(row as unknown as CraftingRequest),
-    output_quantity: toNumber(row.output_quantity),
+    output_quantity: expected,
+    // Baris lama tanpa hasil nyata dianggap sesuai perkiraan.
+    actual_output_quantity:
+      row.actual_output_quantity === null ||
+      row.actual_output_quantity === undefined
+        ? expected
+        : toNumber(row.actual_output_quantity),
     batches: toNumber(row.batches),
   };
 }
@@ -304,18 +318,27 @@ export async function listMyCraftingRequests(options?: {
 
   if (!user) return { items: [], error: "Sesi tidak valid." };
 
-  let query = supabase
-    .from("crafting_requests")
-    .select(REQUEST_COLUMNS)
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: false })
-    .limit(options?.limit ?? 50);
+  const build = (columns: string) => {
+    let query = supabase
+      .from("crafting_requests")
+      .select(columns)
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(options?.limit ?? 50);
 
-  if (options?.status && options.status !== "all") {
-    query = query.eq("status", options.status);
+    if (options?.status && options.status !== "all") {
+      query = query.eq("status", options.status);
+    }
+
+    return query;
+  };
+
+  let { data, error } = await build(REQUEST_COLUMNS);
+
+  // Kolom hasil nyata baru ada sejak migrasi 0037.
+  if (error?.code === "42703") {
+    ({ data, error } = await build(REQUEST_COLUMNS_LEGACY));
   }
-
-  const { data, error } = await query;
 
   if (error) {
     return { items: [], error: "Riwayat crafting tidak dapat dimuat." };
@@ -339,17 +362,29 @@ export async function listCraftingForReview(options: {
   const perPage = options.perPage ?? 15;
   const from = (page - 1) * perPage;
 
-  let query = supabase
-    .from("crafting_requests")
-    .select(REQUEST_COLUMNS, { count: "exact" });
+  const build = (columns: string) => {
+    let query = supabase
+      .from("crafting_requests")
+      .select(columns, { count: "exact" as const });
 
-  if (options.status && options.status !== "all") {
-    query = query.eq("status", options.status);
+    if (options.status && options.status !== "all") {
+      query = query.eq("status", options.status);
+    }
+
+    return query;
+  };
+
+  let { data, count, error } = await build(REQUEST_COLUMNS).order(
+    "created_at",
+    { ascending: options.status === "menunggu" }
+  ).range(from, from + perPage - 1);
+
+  // Kolom hasil nyata baru ada sejak migrasi 0037.
+  if (error?.code === "42703") {
+    ({ data, count, error } = await build(REQUEST_COLUMNS_LEGACY)
+      .order("created_at", { ascending: options.status === "menunggu" })
+      .range(from, from + perPage - 1));
   }
-
-  const { data, count, error } = await query
-    .order("created_at", { ascending: options.status === "menunggu" })
-    .range(from, from + perPage - 1);
 
   if (error) {
     return {

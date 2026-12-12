@@ -172,24 +172,47 @@ export async function CraftingReviewQueue({
                       status={request.status}
                       requesterName={requesterName}
                       isSelf={isSelf}
+                      actualOutput={request.actual_output_quantity}
+                      expectedOutput={request.output_quantity}
                     />
                   </div>
 
                   <div className="rounded-md border border-gold/25 bg-gold/[0.06] px-3 py-2">
-                    <p className="text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
-                      Resep · {request.batches}× craft
+                    <p className="text-[11px] tracking-[0.14em] text-muted-foreground uppercase">
+                      Resep · {request.batches}× percobaan
                     </p>
-                    <div className="mt-1 flex items-center justify-between gap-3">
-                      <p className="truncate text-sm font-medium text-foreground">
+                    <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+                      <p className="min-w-0 truncate text-sm font-medium text-foreground">
                         {request.recipe_name}
                       </p>
-                      <span className="flex shrink-0 items-center gap-1.5 text-xs text-status-approved">
-                        <PackageCheck className="size-3.5" />
-                        {formatNumber(request.output_quantity)}{" "}
-                        {STOCK_UNIT_LABEL}{" "}
-                        {request.output_item_name}
+                      <span
+                        className={`flex shrink-0 items-center gap-1.5 text-sm ${
+                          request.actual_output_quantity === 0
+                            ? "text-status-rejected"
+                            : "text-status-approved"
+                        }`}
+                      >
+                        <PackageCheck className="size-4" />
+                        {request.actual_output_quantity === 0
+                          ? "Semua gagal"
+                          : `${formatNumber(
+                              request.actual_output_quantity ??
+                                request.output_quantity
+                            )} ${STOCK_UNIT_LABEL} ${request.output_item_name}`}
                       </span>
                     </div>
+                    <p className="mt-1 text-[11px] text-muted-foreground">
+                      Perkiraan bila semua berhasil:{" "}
+                      {formatNumber(request.output_quantity)} {STOCK_UNIT_LABEL}
+                      {request.actual_output_quantity !== null &&
+                      request.actual_output_quantity !== undefined &&
+                      request.actual_output_quantity > request.output_quantity ? (
+                        <span className="text-status-pending">
+                          {" "}
+                          · di atas perkiraan
+                        </span>
+                      ) : null}
+                    </p>
                   </div>
 
                   <div className="space-y-1.5 rounded-md border border-border/60 bg-background/25 p-3">

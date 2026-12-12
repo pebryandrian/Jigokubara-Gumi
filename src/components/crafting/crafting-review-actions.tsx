@@ -22,6 +22,9 @@ interface CraftingReviewActionsProps {
   status: string;
   requesterName: string;
   isSelf: boolean;
+  /** Hasil nyata yang dilaporkan; 0 berarti semua percobaan gagal. */
+  actualOutput?: number | null;
+  expectedOutput?: number;
 }
 
 type Mode = "approve" | "reject" | null;
@@ -31,6 +34,8 @@ export function CraftingReviewActions({
   status,
   requesterName,
   isSelf,
+  actualOutput,
+  expectedOutput,
 }: CraftingReviewActionsProps) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>(null);
@@ -134,16 +139,35 @@ export function CraftingReviewActions({
       <Dialog open={mode === "approve"} onOpenChange={(open) => !open && close()}>
         <DialogContent className="surface-panel border-gold/20 sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Setujui crafting</DialogTitle>
+            <DialogTitle>Setujui laporan crafting</DialogTitle>
             <DialogDescription>
-              Permintaan dari{" "}
+              Laporan dari{" "}
               <span className="font-medium text-foreground">
                 {requesterName}
               </span>{" "}
-              akan diproses. Bahan otomatis dipotong dari brankas dan hasil
-              crafting langsung masuk stok.
+              akan diproses. Bahan dipotong dari brankas dan hasil jadi masuk
+              stok.
             </DialogDescription>
           </DialogHeader>
+
+          <p className="rounded-md border border-gold/20 bg-gold/5 px-3 py-2 text-xs text-muted-foreground">
+            Hasil jadi dilaporkan:{" "}
+            <span className="font-medium text-foreground">
+              {actualOutput === 0
+                ? "semua gagal (0)"
+                : (actualOutput ?? expectedOutput ?? 0)}
+            </span>
+            {expectedOutput !== undefined &&
+            actualOutput !== null &&
+            actualOutput !== undefined &&
+            actualOutput !== expectedOutput ? (
+              <>
+                {" "}
+                · perkiraan {expectedOutput}
+              </>
+            ) : null}
+            . Bahan tetap dipotong seluruhnya.
+          </p>
 
           {error ? (
             <p className="text-xs text-destructive" role="alert">

@@ -534,12 +534,23 @@ status yang sama istilahnya dengan withdraw: **Lunas** atau **Hutang**.
 
 ## 7i. Fitur Fase 10 - Crafting
 
-Menu `/crafting` punya tiga tab: **Crafting**, **Riwayat**, dan **Resep**.
+Menu `/crafting` punya tiga tab: **Lapor**, **Riwayat**, dan **Resep**.
 
-- Anggota memilih resep, jumlah batch, dan mengirim permintaan. Bahan langsung
-  **dicadangkan** (`reserved_stock`) sehingga tidak bisa dipakai order lain.
-- Waka/Oyabun menyetujui di `/persetujuan?tab=crafting`. Saat disetujui bahan
-  dipotong dari stok dan hasil masuk stok; penolakan melepas cadangan.
+**Crafting dilaporkan setelah dilakukan di dalam game (migrasi 0037).**
+Resep hanya template bahan; hasil crafting tidak menentu karena bisa gagal.
+Karena itu hasil tidak dihitung otomatis dari resep.
+
+- Anggota crafting di dalam game lebih dulu. Bahan sudah terpakai di sana.
+- Lalu anggota mengirim **laporan** di tab Lapor: resep, jumlah percobaan
+  craft, dan **hasil jadi** yang benar-benar diperoleh (boleh **0** bila semua
+  gagal). Bila hasil 0, catatan wajib diisi.
+- Selama menunggu, bahan **dicadangkan** (`reserved_stock`) supaya stok yang
+  sudah terpakai di game tidak bisa diambil order lain.
+- Waka/Oyabun memverifikasi di `/persetujuan?tab=crafting`. Saat disetujui,
+  bahan dipotong **seluruhnya** dan **hasil nyata** masuk stok. Bila hasil 0,
+  hanya pemotongan bahan yang dicatat. Penolakan melepas cadangan.
+- `output_quantity` tetap disimpan sebagai **perkiraan** (hasil resep × jumlah
+  percobaan) untuk pembanding; `actual_output_quantity` adalah hasil nyata.
 - Resep hanya dikelola pemegang `catalog.manage`; peninjauan butuh
   `orders.review`.
 - Jumlah bahan memakai satuan stok barang apa adanya (Pcs/Paket/Clip), bukan

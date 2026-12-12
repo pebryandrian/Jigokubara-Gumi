@@ -33,6 +33,7 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [batches, setBatches] = useState("1");
+  const [actualOutput, setActualOutput] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -72,15 +73,26 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
   const hasShortage = requirements.some((row) => row.shortage);
   const outputTotal = selected ? selected.output_quantity * (validBatches ? parsedBatches : 0) : 0;
 
+  const parsedActual = Number(actualOutput);
+  const validActual =
+    actualOutput.trim() !== "" &&
+    Number.isInteger(parsedActual) &&
+    parsedActual >= 0 &&
+    parsedActual <= 999999;
+  const actualIsAboveEstimate =
+    validActual && outputTotal > 0 && parsedActual > outputTotal;
+
   function selectRecipe(recipe: CraftingRecipe) {
     setError(null);
     setSelectedId(recipe.id);
     setBatches("1");
+    setActualOutput("");
   }
 
   function clear() {
     setSelectedId(null);
     setBatches("1");
+    setActualOutput("");
     setNote("");
     setError(null);
   }
@@ -93,11 +105,19 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
       return;
     }
     if (!validBatches) {
-      setError("Jumlah craft harus bilangan bulat antara 1 dan 999.");
+      setError("Jumlah percobaan craft harus bilangan bulat antara 1 dan 999.");
       return;
     }
     if (hasShortage) {
-      setError("Stok bahan belum cukup. Kurangi jumlah craft.");
+      setError("Stok bahan belum cukup. Kurangi jumlah percobaan craft.");
+      return;
+    }
+    if (!validActual) {
+      setError("Isi hasil jadi (boleh 0 bila semua percobaan gagal).");
+      return;
+    }
+    if (parsedActual === 0 && note.trim().length === 0) {
+      setError("Semua percobaan gagal? Tulis catatan agar peninjau tahu penyebabnya.");
       return;
     }
     if (note.trim().length > 0 && note.trim().length < 5) {
@@ -109,6 +129,7 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
       const result = await submitCraftingAction({
         recipe_id: selected.id,
         batches: parsedBatches,
+        actual_output: parsedActual,
         note: note.trim() || undefined,
       });
 
@@ -117,7 +138,7 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
         return;
       }
 
-      toast.success(result.message ?? "Permintaan crafting dikirim.");
+      toast.success(result.message ?? "Laporan crafting dikirim.");
       clear();
       router.refresh();
     });
@@ -128,7 +149,18 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
       <EmptyState
         icon={Hammer}
         title="Belum ada resep crafting"
-        description="Waka atau Oyabun perlu menambahkan resep crafting terlebih dahulu."
+        description="Waka atau Oyabun perlu menambahkan resep di tab Resep. Bila resep sudah ada, muat ulang halaman."
+        action={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => router.refresh()}
+            className="h-8 gap-1.5 text-xs"
+          >
+            Muat ulang
+          </Button>
+        }
       />
     );
   }
@@ -149,8 +181,16 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
 
         <div className="overflow-hidden rounded-xl border border-border bg-card shadow-[0_18px_50px_-34px_rgba(0,0,0,0.95)]">
           {visible.length === 0 ? (
-            <div className="px-4 py-10 text-center text-xs text-muted-foreground">
-              Tidak ada resep yang cocok dengan “{search}”.
+            <div className="space-y-3 px-4 py-10 text-center text-xs text-muted-foreground">
+              <p>Tidak ada resep yang cocok dengan “{search}”.</p>
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                className="inline-flex items-center gap-1.5 rounded-md border border-gold/35 bg-gold/10 px-2.5 py-1.5 text-xs text-gold transition-colors hover:bg-gold/15"
+              >
+                <X className="size-3.5" />
+                Hapus pencarian
+              </button>
             </div>
           ) : (
             <ul className="max-h-[30rem] divide-y divide-border overflow-y-auto lg:max-h-[calc(100vh-22rem)]">
@@ -236,8 +276,8 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
         {selected ? (
           <>
             <div className="rounded-lg border border-gold/25 bg-gold/[0.06] px-3 py-2.5">
-              <p className="text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
-                Hasil crafting
+              <p className="text-xs tracking-[0.14em] text-muted-foreground uppercase">
+                Barang hasil
               </p>
               <div className="mt-1 flex items-center gap-2">
                 <ItemThumb
@@ -249,45 +289,71 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
                   <p className="truncate text-sm font-semibold text-foreground">
                     {selected.output_item_name}
                   </p>
-                  <p className="text-[11px] text-gold">
-                    {validBatches
-                      ? `${formatNumber(outputTotal)} ${STOCK_UNIT_LABEL}`
-                      : "—"}
+                  <p className="text-xs text-muted-foreground">
+                    Perkiraan{" "}
+                    <span className="font-medium text-gold">
+                      {validBatches
+                        ? `${formatNumber(outputTotal)} ${STOCK_UNIT_LABEL}`
+                        : "—"}
+                    </span>
                   </p>
                 </div>
               </div>
               {selected.description ? (
-                <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
+                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                   {selected.description}
                 </p>
               ) : null}
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="crafting-batches" className="text-[11px]">
-                Jumlah craft
+              <Label htmlFor="crafting-batches" className="text-xs">
+                Jumlah percobaan craft
               </Label>
               <Input
                 id="crafting-batches"
                 inputMode="numeric"
                 value={batches}
                 onChange={(event) => setBatches(event.target.value)}
-                className="h-8 border-border bg-secondary text-xs"
+                className="h-9 border-border bg-secondary text-sm"
               />
-              <p className="text-[9px] text-muted-foreground">
-                Satu craft menghasilkan {formatNumber(selected.output_quantity)}{" "}
-                {STOCK_UNIT_LABEL}.
+              <p className="text-[11px] text-muted-foreground">
+                Sudah dilakukan di dalam game, termasuk yang gagal.
               </p>
             </div>
 
+            <div className="space-y-1.5">
+              <Label htmlFor="crafting-actual" className="text-xs">
+                Hasil jadi <span className="text-gold">*</span>
+              </Label>
+              <Input
+                id="crafting-actual"
+                inputMode="numeric"
+                value={actualOutput}
+                onChange={(event) => setActualOutput(event.target.value)}
+                placeholder="Jumlah yang benar-benar didapat"
+                className="h-9 border-gold/35 bg-secondary text-sm"
+              />
+              <p className="text-[11px] text-muted-foreground">
+                Isi 0 bila semua percobaan gagal. Jumlah ini yang masuk ke
+                brankas.
+              </p>
+              {actualIsAboveEstimate ? (
+                <p className="text-[11px] text-status-pending">
+                  Di atas perkiraan ({formatNumber(outputTotal)}). Peninjau akan
+                  memeriksa laporan ini.
+                </p>
+              ) : null}
+            </div>
+
             <div className="space-y-1.5 border-y border-border py-2">
-              <p className="text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
-                Bahan
+              <p className="text-xs tracking-[0.14em] text-muted-foreground uppercase">
+                Bahan terpakai
               </p>
               {requirements.map((ingredient) => (
                 <div
                   key={ingredient.id}
-                  className="flex items-center justify-between gap-2 text-[10px]"
+                  className="flex items-center justify-between gap-2 text-xs"
                 >
                   <span className="min-w-0 truncate text-foreground">
                     {ingredient.item_name}
@@ -308,27 +374,32 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="crafting-note" className="text-[11px]">
-                Catatan (opsional)
+              <Label htmlFor="crafting-note" className="text-xs">
+                Catatan{" "}
+                {validActual && parsedActual === 0 ? (
+                  <span className="text-gold">*</span>
+                ) : (
+                  <span className="text-muted-foreground">(opsional)</span>
+                )}
               </Label>
               <Textarea
                 id="crafting-note"
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
-                placeholder="Contoh: Crafting untuk prepare perang malam ini."
+                placeholder="Contoh: 3 dari 5 percobaan berhasil, sisanya gagal."
                 maxLength={300}
                 rows={2}
-                className="text-xs"
+                className="text-sm"
               />
             </div>
 
-            <div className="rounded-lg border border-border bg-background/50 px-3 py-2 text-[10px] leading-relaxed text-muted-foreground">
-              Saat disetujui Waka, bahan otomatis di-withdraw dari brankas dan
-              hasil crafting otomatis di-deposit ke stok.
+            <div className="rounded-lg border border-border bg-background/50 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
+              Bahan dipotong dan hasil jadi masuk brankas setelah Waka
+              memverifikasi laporan.
             </div>
 
             {error ? (
-              <p className="text-[11px] text-destructive" role="alert">
+              <p className="text-xs text-destructive" role="alert">
                 {error}
               </p>
             ) : null}
@@ -336,7 +407,13 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
             <Button
               type="button"
               onClick={handleSubmit}
-              disabled={isPending || !validBatches || hasShortage}
+              disabled={
+                isPending ||
+                !validBatches ||
+                hasShortage ||
+                !validActual ||
+                (parsedActual === 0 && note.trim().length === 0)
+              }
               className="h-9 w-full gap-1.5 bg-gold text-[#0B0614] hover:bg-[#c5a133] disabled:border disabled:border-border disabled:bg-secondary disabled:text-muted-foreground"
             >
               {isPending ? (
@@ -344,21 +421,27 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
               ) : (
                 <Hammer className="size-4" />
               )}
-              Kirim permintaan crafting
+               Kirim laporan crafting
             </Button>
           </>
         ) : (
           <>
-            <p className="border-y border-border py-3 text-[11px] text-muted-foreground">
-              Belum ada resep dipilih.
+            <p className="border-y border-border py-3 text-xs text-muted-foreground">
+              Pilih resep untuk melihat bahan dan hasilnya.
             </p>
-            <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+            <div className="space-y-1.5 rounded-lg border border-border bg-background/40 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
+              <p className="font-medium text-foreground">Urutan kerja</p>
+              <p>1. Crafting di dalam game memakai bahan resep.</p>
+              <p>2. Laporkan hasil nyata yang didapat di sini.</p>
+              <p>3. Setelah Waka verifikasi, stok menyesuaikan.</p>
+            </div>
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <ArrowUpFromLine className="size-3.5 text-rose-300" />
               Bahan keluar dari brankas
             </div>
-            <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <ArrowDownToLine className="size-3.5 text-status-approved" />
-              Hasil masuk ke brankas
+              Hasil jadi masuk ke brankas
             </div>
           </>
         )}

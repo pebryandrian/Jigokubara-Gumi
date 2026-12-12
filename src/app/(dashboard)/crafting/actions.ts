@@ -146,6 +146,7 @@ export async function saveCraftingRecipeAction(input: {
 export async function submitCraftingAction(input: {
   recipe_id: string;
   batches: number;
+  actual_output: number;
   note?: string;
 }): Promise<CraftingActionResult> {
   const current = await getCurrentUserWithPermissions();
@@ -178,7 +179,29 @@ export async function submitCraftingAction(input: {
     p_recipe_id: parsed.data.recipe_id,
     p_batches: parsed.data.batches,
     p_note: parsed.data.note ?? null,
+    p_actual_output: parsed.data.actual_output,
   });
+
+  // Sebelum migrasi 0037 dijalankan, RPC masih memakai tiga argumen.
+  // Laporan tetap tersimpan agar halaman tidak macet; hasil nyata baru
+  // tercatat setelah migrasi dijalankan.
+  if (error && /could not find the function/i.test(error.message)) {
+    const legacy = await supabase.rpc("submit_crafting", {
+      p_recipe_id: parsed.data.recipe_id,
+      p_batches: parsed.data.batches,
+      p_note: parsed.data.note ?? null,
+    });
+
+    if (legacy.error) return { error: mapRpcError(legacy.error.message) };
+
+    revalidateCrafting();
+    return {
+      ok: true,
+      id: typeof legacy.data === "string" ? legacy.data : undefined,
+      message:
+        "Laporan tersimpan, tetapi kolom hasil nyata belum aktif di database. Jalankan apply_all.sql.",
+    };
+  }
 
   if (error) return { error: mapRpcError(error.message) };
 
@@ -187,7 +210,7 @@ export async function submitCraftingAction(input: {
     ok: true,
     id: typeof data === "string" ? data : undefined,
     message:
-      "Permintaan crafting dikirim. Bahan sudah dicadangkan dan menunggu persetujuan Waka.",
+      "Laporan crafting dikirim. Bahan dicadangkan sampai Waka memverifikasi.",
   };
 }
 
