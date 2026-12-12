@@ -179,7 +179,7 @@ export async function CraftingReviewQueue({
 
                   <div className="rounded-md border border-gold/25 bg-gold/[0.06] px-3 py-2">
                     <p className="text-[11px] tracking-[0.14em] text-muted-foreground uppercase">
-                      Resep · {request.batches}× percobaan
+                      Resep
                     </p>
                     <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
                       <p className="min-w-0 truncate text-sm font-medium text-foreground">
@@ -202,14 +202,14 @@ export async function CraftingReviewQueue({
                       </span>
                     </div>
                     <p className="mt-1 text-[11px] text-muted-foreground">
-                      Perkiraan bila semua berhasil:{" "}
+                      Maksimal bila semua berhasil:{" "}
                       {formatNumber(request.output_quantity)} {STOCK_UNIT_LABEL}
                       {request.actual_output_quantity !== null &&
                       request.actual_output_quantity !== undefined &&
                       request.actual_output_quantity > request.output_quantity ? (
                         <span className="text-status-pending">
                           {" "}
-                          · di atas perkiraan
+                          · di atas maksimal
                         </span>
                       ) : null}
                     </p>

@@ -785,6 +785,20 @@ paling aman untuk keamanan dan operasional organisasi.
      "menunggu", bukan bagian dari total hutang. Bila kolom `payment_status`
      belum ada (sebelum migrasi `0022`), totalnya nol tanpa galat.
 
+## Fase 16 - Laporan Crafting dalam Pcs (keputusan)
+
+161. **Anggota mengisi laporan crafting dalam pcs, bukan jumlah craft.**
+     Sebelumnya formulir meminta "jumlah percobaan craft" sehingga satu
+     percobaan tampil sebagai "672 pcs" dan anggota harus menghitung sendiri.
+     Sekarang input "Jumlah hasil craft" memakai pcs; jumlah pemakaian resep
+     diturunkan `ceil(pcs / hasil per craft)` hanya untuk menghitung bahan.
+     Angka craft tidak ditampilkan sebagai input maupun label utama.
+162. **Pembulatan ke atas diumumkan, bukan disembunyikan.** Bila pcs yang
+     diisi bukan kelipatan hasil resep, antarmuka menampilkan "Bahan dihitung
+     untuk N× craft" agar selisih kebutuhan bahan tidak mengejutkan. Database
+     tetap menyimpan `batches` hasil pembulatan karena `submit_crafting`
+     mengalikan bahan per craft.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,

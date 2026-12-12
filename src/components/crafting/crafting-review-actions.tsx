@@ -155,7 +155,8 @@ export function CraftingReviewActions({
             <span className="font-medium text-foreground">
               {actualOutput === 0
                 ? "semua gagal (0)"
-                : (actualOutput ?? expectedOutput ?? 0)}
+                : (actualOutput ?? expectedOutput ?? 0)}{" "}
+              pcs
             </span>
             {expectedOutput !== undefined &&
             actualOutput !== null &&
@@ -163,7 +164,7 @@ export function CraftingReviewActions({
             actualOutput !== expectedOutput ? (
               <>
                 {" "}
-                · perkiraan {expectedOutput}
+                · maks {expectedOutput} pcs
               </>
             ) : null}
             . Bahan tetap dipotong seluruhnya.

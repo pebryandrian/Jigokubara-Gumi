@@ -37,14 +37,15 @@ export function CraftingHistory({ requests }: CraftingHistoryProps) {
                 <p className="text-[11px] text-muted-foreground">
                   {request.actual_output_quantity === 0 ? (
                     <>
-                      {request.batches}× percobaan ·{" "}
+                      Hasil{" "}
                       <span className="font-medium text-status-rejected">
                         semua gagal
-                      </span>
+                      </span>{" "}
+                      · bahan tetap terpakai
                     </>
                   ) : (
                     <>
-                      {request.batches}× percobaan · hasil{" "}
+                      Hasil{" "}
                       <span className="inline-flex items-center gap-1 text-status-approved">
                         <PackageCheck className="size-3" />
                         {formatNumber(request.actual_output_quantity ?? request.output_quantity)}{" "}
@@ -56,7 +57,7 @@ export function CraftingHistory({ requests }: CraftingHistoryProps) {
                         request.output_quantity ? (
                         <span className="text-muted-foreground">
                           {" "}
-                          (perkiraan {formatNumber(request.output_quantity)})
+                          (maks {formatNumber(request.output_quantity)})
                         </span>
                       ) : null}
                     </>
