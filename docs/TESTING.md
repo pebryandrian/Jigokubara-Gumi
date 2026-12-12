@@ -138,9 +138,12 @@ keamanan. Cakupannya:
 - Setoran tanpa aturan tetap tercatat dengan `rule_id = null`.
 - `submit_deposits` membuat beberapa baris dengan `batch_id` sama.
 - Bukti di folder pengguna lain ditolak ("Bukti tidak valid").
-- Halaman `/order` menampilkan tab Deposit, Withdraw/PO Prepare, Barang
-  Disnaker & Barham, dan Riwayat. Tab Prepare hanya berisi kategori Prepare;
-  tab Disnaker/Barham hanya berisi barang dagang yang sudah bisa dijual.
+- Halaman `/order` menampilkan tab Deposit, Barang Disnaker & Barham, dan
+  Riwayat. Tab Disnaker/Barham hanya berisi barang dagang yang sudah bisa dijual.
+- Halaman `/po` menampilkan etalase kartu: toggle Item Satuan / Paket & Bundle,
+  filter ketersediaan, pencarian, pill kategori, keranjang menempel, dan dialog
+  checkout (catatan wajib, bukti opsional, Lunas/Hutang).
+- `?tab=withdraw` dan `?tab=ambil` pada `/order` dialihkan ke `/po`.
 - Deposit/withdraw banyak barang: satu batch, catatan wajib, bukti screenshot.
 - `/brankas` tidak memiliki tombol aksi (hanya melihat stok).
 - Ikon barang terisi di `items.image_path` untuk 53 barang; 12 barang memakai

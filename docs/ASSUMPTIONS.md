@@ -979,6 +979,29 @@ paling aman untuk keamanan dan operasional organisasi.
 178. **Tautan lama tetap hidup.** `?tab=withdraw` diarahkan ke tab
      Withdraw/PO Prepare, `?tab=ambil` juga, dan `?tab=setor` ke Deposit.
 
+## Fase 22 - Katalog PO Prepare (keputusan)
+
+179. **Withdraw prepare menjadi menu tersendiri (`/po`).** Mengikuti contoh
+     tampilan pengguna, prepare tidak lagi berupa form baris melainkan
+     **etalase kartu**: toggle Item Satuan / Paket & Bundle, filter
+     ketersediaan, pencarian, pill kategori dari sub-kategori, keranjang yang
+     menempel di bawah layar, dan dialog checkout.
+180. **Katalog memuat seluruh barang jual kecuali Disnaker/Barang Haram.**
+     Selain kategori Prepare, Attachment dan Alat Rampok/Heist ikut masuk agar
+     8 barang tersebut tidak kehilangan tempat setelah tab withdraw dihapus.
+     Pemilahan memakai `category_name`, bukan `is_sellable`, sehingga tab
+     Disnaker di `/order` tetap memakai aturan lamanya.
+181. **`/order` kini hanya Deposit, Barang Disnaker & Barham, dan Riwayat.**
+     Tautan `?tab=withdraw`, `?tab=ambil`, dan `?tab=prepare` dialihkan ke
+     `/po` agar penanda lama tidak menampilkan halaman kosong.
+182. **Pre-order belum berarti "pesan tanpa stok".** Backend `create_order`
+     tetap menolak jumlah melebihi stok, jadi filter memakai label jujur
+     **Siap Ambil / Stok Habis**, bukan "Pre-Order (PO)". Pesan walau stok
+     kosong memerlukan perubahan RPC dan skema terpisah.
+183. **Checkout memakai aksi yang sama.** `createOrderAction` dipanggil dengan
+     daftar keranjang, catatan wajib, bukti opsional, dan status pembayaran —
+     alur cadangan stok, persetujuan, dan audit tidak berubah.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,

@@ -25,6 +25,7 @@ export interface NavItem {
     | "treasury"
     | "inventory"
     | "kelola"
+    | "po"
     | "orders"
     | "crafting"
     | "business"
@@ -68,6 +69,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: "kelola",
         anyPermission: ["catalog.manage", "inventory.manage"],
       },
+      { href: "/po", label: "Katalog PO", icon: "po" },
       { href: "/order", label: "Deposit/Withdraw", icon: "orders" },
       { href: "/crafting", label: "Crafting", icon: "crafting" },
       { href: "/bisnis", label: "Bisnis", icon: "business" },

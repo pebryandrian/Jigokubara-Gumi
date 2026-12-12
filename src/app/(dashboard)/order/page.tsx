@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
@@ -35,15 +36,10 @@ import {
 
 export const metadata: Metadata = { title: "Deposit/Withdraw" };
 
-type Tab = "deposit" | "prepare" | "disnaker" | "riwayat";
+type Tab = "deposit" | "disnaker" | "riwayat";
 
 const TABS: { value: Tab; label: string; icon: typeof History }[] = [
   { value: "deposit", label: "Deposit", icon: ArrowDownToLine },
-  {
-    value: "prepare",
-    label: "Withdraw/PO Prepare",
-    icon: ArrowUpFromLine,
-  },
   {
     value: "disnaker",
     label: "Barang Disnaker & Barham",
@@ -55,12 +51,13 @@ const TABS: { value: Tab; label: string; icon: typeof History }[] = [
 /** Nilai tab lama (`setor`/`ambil`) tetap diterima agar tautan lama hidup. */
 const LEGACY_TABS: Record<string, Tab> = {
   setor: "deposit",
-  ambil: "prepare",
-  withdraw: "prepare",
 };
 
-/** Barang pada tab Withdraw/PO Prepare. */
-const PREPARE_CATEGORY = "Prepare";
+/**
+ * Tab withdraw lama dipindahkan ke menu Katalog PO Prepare.
+ * Tautan lama tetap diarahkan ke sana.
+ */
+const MOVED_TO_PO = new Set(["withdraw", "ambil", "prepare"]);
 
 /** Kategori barang pada tab Barang Disnaker & Barham. */
 const DISNAKER_CATEGORIES = ["Disnaker", "Barang Haram"];
@@ -168,6 +165,10 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
   const params = await searchParams;
 
   const requested = params.tab ?? "";
+
+  // Tautan lama ke tab withdraw diarahkan ke menu Katalog PO Prepare.
+  if (MOVED_TO_PO.has(requested)) redirect("/po");
+
   const tab: Tab = TABS.some((item) => item.value === requested)
     ? (requested as Tab)
     : (LEGACY_TABS[requested] ?? "deposit");
@@ -179,9 +180,6 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
   ]);
 
   const depositItems = catalog.items.filter((item) => !item.is_sellable);
-  const prepareItems = catalog.items.filter(
-    (item) => item.is_sellable && item.category_name === PREPARE_CATEGORY
-  );
   const disnakerItems = catalog.items.filter(
     (item) =>
       DISNAKER_CATEGORIES.includes(item.category_name ?? "") &&
@@ -280,16 +278,6 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
           </div>
         ) : (
           <DepositWithdrawForm mode="deposit" items={depositItems} />
-        )
-      ) : null}
-
-      {tab === "prepare" ? (
-        catalog.error ? (
-          <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs text-destructive">
-            {catalog.error}
-          </div>
-        ) : (
-          <DepositWithdrawForm mode="withdraw" items={prepareItems} />
         )
       ) : null}
 
