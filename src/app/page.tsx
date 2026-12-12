@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Logo } from "@/components/layout/logo";
+import { BrandLockup } from "@/components/layout/brand-lockup";
 import { KotakitaLogo } from "@/components/layout/kotakita-logo";
 
 export const metadata: Metadata = {
@@ -61,15 +61,18 @@ export default function HomePage() {
 
       <header className="relative mx-auto w-full max-w-7xl px-5 sm:px-8 2xl:max-w-[88rem]">
         <div className="flex items-center justify-between gap-4 py-5 lg:py-6">
-          <div className="flex items-center gap-3.5">
-            <Logo href={null} size={44} priority showText={false} />
-          </div>
+          {/* Identitas organisasi: titik awal penerbangan ke panel halaman
+              akses. Bentuknya sama persis di kedua halaman. */}
+          <BrandLockup dataFlight="brandmark" priority />
           <div className="flex items-center gap-3 sm:gap-5">
             <span
               aria-hidden
               className="hidden h-9 w-px bg-gradient-to-b from-transparent via-gold/25 to-transparent sm:block"
             />
-            <KotakitaLogo priority className="lg:h-11" />
+            {/* Logo server: titik awal penerbangan ke kanan atas kolom form. */}
+            <span data-flight="kotakita" className="flex items-center">
+              <KotakitaLogo priority className="lg:h-11" />
+            </span>
           </div>
         </div>
         <div className="absolute inset-x-5 bottom-0 h-px overflow-hidden bg-border/50 sm:inset-x-8">
@@ -92,11 +95,13 @@ export default function HomePage() {
             <div className="size-[min(60vw,400px)] rounded-full bg-gold/10 blur-[80px]" />
           </div>
 
-          {/* Lambang besar ikut snapshot halaman, tidak didaftarkan sebagai
-              elemen bersama. Halaman akses tidak punya lambang besar, jadi
-              kalau ia dinamai ia akan menggantung sendiri di tengah layar
-              selama transisi. */}
-          <div className="anim-float relative w-[min(44vw,200px)] sm:w-[min(50vw,300px)] md:w-[min(28vw,300px)] lg:w-[min(30vw,320px)] xl:w-full xl:max-w-[420px] 2xl:max-w-[500px]">
+          {/* Lambang besar: titik awal penerbangan ke panel halaman akses.
+              `data-flight` ada di pembungkus — bukan di gambar — supaya kurung
+              sudutnya ikut terbang dan ikut disembunyikan. */}
+          <div
+            data-flight="emblem"
+            className="anim-float relative w-[min(44vw,200px)] sm:w-[min(50vw,300px)] md:w-[min(28vw,300px)] lg:w-[min(30vw,320px)] xl:w-full xl:max-w-[420px] 2xl:max-w-[500px]"
+          >
             <Image
               src="/images/jigokubara-logo.png"
               alt="Lambang Jigokubara-Gumi"
@@ -126,12 +131,16 @@ export default function HomePage() {
         </div>
 
         <div className="order-2 max-w-xl lg:order-1">
-          <p className="fade-up flex items-center gap-3 font-heading text-[10px] tracking-[0.36em] text-gold uppercase sm:mt-2">
+          <p
+            data-flight="eyebrow"
+            className="fade-up flex items-center gap-3 font-heading text-[10px] tracking-[0.36em] text-gold uppercase sm:mt-2"
+          >
             <span aria-hidden className="anim-draw h-px w-8 bg-gold/60" />
             FiveM Kotakita
           </p>
 
           <h1
+            data-flight="wordmark"
             className="fade-up mt-4 text-[1.75rem] leading-[1.06] font-semibold tracking-[0.01em] text-gold sm:mt-3 sm:text-5xl md:text-[2.6rem] lg:mt-4 lg:text-[2.4rem] xl:text-[3.15rem] 2xl:text-[3.6rem]"
             style={{ animationDelay: "90ms" }}
           >
@@ -139,6 +148,7 @@ export default function HomePage() {
           </h1>
 
           <p
+            data-flight="motto"
             lang="ja"
             className="fade-up font-jp mt-3 text-[17px] leading-relaxed tracking-[0.14em] text-gold/100 sm:mt-4 sm:text-xs sm:tracking-[0.26em]"
             style={{ animationDelay: "170ms" }}

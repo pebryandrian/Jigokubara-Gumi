@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Cinzel, Inter } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { RecoveryCatcher } from "@/components/auth/recovery-catcher";
-import { RouteTransition } from "@/components/layout/route-transition";
+import { BrandFlight } from "@/components/layout/brand-flight";
 import "./globals.css";
 
 const inter = Inter({
@@ -44,11 +44,13 @@ export default function RootLayout({
     <html
       lang="id"
       className={`dark ${inter.variable} ${cinzel.variable} h-full`}
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
       <body className="flex min-h-full flex-col">
         <RecoveryCatcher />
-        <RouteTransition>{children}</RouteTransition>
+        {children}
+        <BrandFlight />
         <Toaster position="top-right" theme="dark" richColors closeButton />
       </body>
     </html>

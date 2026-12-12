@@ -425,52 +425,98 @@ paling aman untuk keamanan dan operasional organisasi.
   kanji tampil sebagai mincho, bukan sans. Teks diberi `lang="ja"` supaya
   pemilih font dan pembaca layar menanganinya sebagai bahasa Jepang. Motto ini
   dekoratif, bukan terjemahan resmi apa pun.
-- **Header memuat dua identitas: organisasi dan server.** Kiri `Logo` Jigokubara
-  (`jigokubara-mark.png`), kanan logo Kotakita `KOTAKITA.1.png` dengan pemisah
-  vertikal emas tipis (hanya tampil mulai `sm`). Logo Kotakita memakai
-  `priority` karena berada di atas lipatan, tinggi `h-10` di ponsel sampai
-  `lg:h-14`, dan `sizes` agar `next/image` memilih lebar yang wajar. Keduanya
-  tidak ditautkan (bukan link) karena halaman ini sudah halaman beranda.
-  Komponennya diekstrak ke `components/layout/kotakita-logo.tsx` supaya header
-  halaman akses memakai ukuran dan efek yang sama.
-- **Header halaman akses meniru header beranda.** Logo Jigokubara selalu di kiri
-  atas. Logo Kotakita pindah mengikuti ruang: pada `xl` ia berada di pojok kanan
-  atas halaman (sejajar tinggi dengan header panel kiri), pada `lg`–`xl` ia
-  menempel di kepala panel kiri karena pojok kanan halaman tertutup kartu form,
-  dan di bawah `lg` logo Jigokubara serta Kotakita berbagi satu baris
-  (`justify-between`) di atas kartu form. Kartu form kini berada dalam kolom
-  `flex-1` sehingga halaman tetap bisa digulir saat isinya lebih tinggi dari
-  layar (misalnya halaman daftar) tanpa memotong bagian atas.
-- **Perpindahan beranda → halaman akses memakai View Transitions.** `Logo` di
-  header dan lambang besar di kedua halaman dibungkus `<ViewTransition>` dari
-  React 19 dengan nama `brand-mark` dan `jgb-emblem`. Saat tombol "Masuk"
-  diklik, lambang besar di kanan beranda terbang ke posisi lambang di panel kiri
-  halaman login (kanan → kiri), dan logo header menyusut ke ukuran header
-  halaman akses. Aturannya di `globals.css`:
-  - kelas `morph` untuk `brand-mark` (tanpa silang-pudar karena gambarnya sama),
-  - kelas `emblem` untuk lambang besar, dengan `::view-transition-image-pair`
-    meredupkan lambang sampai ~40% di tengah lintasan agar tidak tampak seperti
-    tempelan solid di atas kartu form,
-  - durasi 600ms dengan `cubic-bezier(0.4, 0, 0.2, 1)`,
-  - di bawah `lg` grup `jgb-emblem` disembunyikan (`display: none`) karena panel
-    kiri tidak ada, jadi lambang tidak punya tujuan untuk mendarat,
-  - semua durasi menjadi 0 di bawah `prefers-reduced-motion: reduce`.
-  Nama transisi harus unik per halaman; header mobile halaman akses sengaja
-  tidak memakai `ViewTransition` agar tidak ada dua `brand-mark` sekaligus.
+- **Header memuat dua identitas: organisasi dan server.** Kiri lambang
+  Jigokubara (`jigokubara-mark.png`) di dalam kotak berbingkai emas, disertai
+  nama organisasi dan subjudulnya. Kedua header — beranda dan halaman akses —
+  memakai satu komponen yang sama, `components/layout/brand-lockup.tsx`, supaya
+  bentuknya benar-benar identik dan bisa terbang sebagai satu kesatuan (lihat
+  butir penerbangan identitas). Kanan logo Kotakita (`KOTAKITA.1.png`) apa
+  adanya, monogram KK dengan tulisan "KOTAKITA" di bawahnya. Keduanya setinggi
+  44px di kedua halaman supaya tepi atas dan bawah sejajar; pemisah emas tipis
+  di antaranya hanya tampil mulai `sm`. Logo Kotakita memakai `priority` karena
+  berada di atas lipatan. Di beranda keduanya tidak ditautkan (bukan link)
+  karena halaman itu memang beranda; di panel akses lambang Jigokubara
+  menautkan kembali ke `/`. Komponen Kotakita diekstrak ke
+  `components/layout/kotakita-logo.tsx` supaya header halaman akses memakai
+  ukuran dan efek yang sama.
+- **Header halaman akses meniru header beranda.** Lambang Jigokubara selalu di
+  kiri atas panel kiri. Logo Kotakita selalu di sisi kanan: pada `lg` ke atas ia
+  menjadi baris pertama kolom form dengan `justify-end`, sehingga duduk di kanan
+  atas sejajar tinggi dengan header panel kiri; di bawah `lg` logo Jigokubara
+  serta Kotakita berbagi satu baris (`justify-between`) di atas kartu form.
+  Baris Kotakita sengaja ikut alur tata letak (bukan `absolute`) agar kartu form
+  yang tinggi — misalnya halaman daftar — tidak pernah menimpanya. Kartu form
+  sendiri berada dalam kolom `flex-1` sehingga halaman tetap bisa digulir tanpa
+  memotong bagian atas.
+- **Panel kiri halaman akses hanya memuat identitas, tanpa daftar fakta.** Label
+  "FiveM Kotakita", judul emas, dan motto Jepang disusun sebagai gema beranda
+  dan diletakkan di tengah tinggi panel (`my-auto`), tanpa blok keterangan
+  "Jabatan / Prinsip / Akses" di bagian bawah. Ketiga baris itu dibuang karena
+  isinya mengulang hal yang sudah tersirat dari halaman itu sendiri dan membuat
+  panel terasa seperti brosur. Menghapusnya juga membuat tinggi panel tidak lagi
+  bergantung pada teks tambahan, sehingga kotak tujuan penerbangan identitas
+  tetap stabil di berbagai tinggi layar.
+- **Perpindahan beranda ↔ halaman akses memakai penerbangan identitas.** Bukan
+  halaman yang bergeser, melainkan tiga elemen identitas yang benar-benar
+  berpindah tempat, masing-masing ke posisi yang memang ia tempati di halaman
+  tujuan:
+
+  | nama | elemen | dari → ke |
+  | --- | --- | --- |
+  | `emblem` | lambang `jigokubara-logo.png` | kolom kanan beranda → latar panel kiri akses |
+  | `brandmark` | lambang + nama organisasi di header | kiri atas beranda → kiri atas panel |
+  | `eyebrow` | label "FiveM Kotakita" + garis emasnya | kolom kiri beranda → atas judul panel |
+  | `wordmark` | judul emas "Jigokubara-Gumi." | judul beranda → judul panel |
+  | `motto` | 美しいものは破壊的でもある | bawah judul beranda → bawah judul panel |
+  | `kotakita` | logo server | kanan atas beranda → kanan atas kolom form |
+
+  Cara kerjanya ada di `components/layout/brand-flight.tsx`:
+  - setiap elemen diberi `data-flight="nama"`; `BrandFlight` mendengarkan klik
+    tautan di fase capture, lalu mengukur kotak asal keenamnya sebelum navigasi;
+  - begitu rute baru ter-mount, `useLayoutEffect` mengukur kotak tujuan **sebelum
+    peramban menggambar**, menandai elemen tujuan `data-flight-settled`, dan
+    menyembunyikan aslinya lewat `html[data-flight-hide~="nama"]`;
+  - satu lapisan `position: fixed` per elemen meluncur dari kotak asal ke kotak
+    tujuan (`motion`, 780ms, `cubic-bezier(0.65, 0, 0.35, 1)`), lalu dilepas
+    pada frame yang sama saat elemen asli ditampilkan — jadi tidak pernah ada
+    dua salinan yang terlihat;
+  - lambang punya dua wajah (utuh + kurung sudut di beranda, terpotong dan
+    diredupkan di panel) yang saling silang-pudar; judul, label, dan motto
+    menganimasikan `font-size`/`line-height`/`letter-spacing` sungguhan, bukan
+    `transform: scale`, supaya hurufnya tetap tajam; garis emas di depan label
+    ikut dianimasikan lebarnya; logo Kotakita memakai URL gambar yang sedang
+    tampil; lambang + nama organisasi cukup bergeser karena bentuknya memang
+    sama di kedua halaman.
+
+  Beberapa hal yang membuatnya tidak berkedip:
+  - `data-flight-settled` mematikan `fade-up` pada elemen tujuan **dan**
+    `anim-draw` pada garis label, karena keduanya sudah diperankan lapisan
+    melayang; tanpa itu garis akan tumbuh dua kali;
+  - `data-flight-hide` juga memakai `animation: none !important`, sebab lambang
+    beranda mengapung (`anim-float`) — kotak yang diukur harus kotak diam;
+  - atribut sembunyi baru dilepas setelah lapisan benar-benar hilang dari DOM;
+  - penerbangan dilewati di bawah `lg` (panel kiri tidak ada), saat kotak asal
+    dan tujuan sama, dan di rute tanpa identitas lengkap.
+
+  Gerak ini **tidak** dimatikan oleh `prefers-reduced-motion`, karena ia
+  satu-satunya penanda perpindahan halaman; efek berulang seperti denyut dan
+  kilau tetap dimatikan lewat `globals.css`.
 - **Lambang organisasi menjadi fokus visual.** `jigokubara-logo.png` dipakai
   besar di kolom kanan (desktop) atau di atas teks (ponsel), dengan glow dan
   bingkai sudut emas. Tata letak dua kolom baru aktif pada `lg`, di bawahnya
   konten menumpuk satu kolom.
-- **Animasi memakai CSS murni, tanpa pustaka baru.** Semua keyframe
-  (`fade-up`, `drift`, `float-y`, `turn`, `ember`, `scan`, `draw-x`)
-  didefinisikan di `globals.css`; tidak ada dependensi animasi tambahan.
+- **Animasi hiasan memakai CSS murni.** Keyframe `fade-up`, `drift`,
+  `float-y`, `turn`, `ember`, `scan`, dan `draw-x` didefinisikan di
+  `globals.css`; satu-satunya pustaka animasi adalah `motion`, dipakai khusus
+  oleh penerbangan identitas antarhalaman.
 - **Animasi berulang hanya hiasan latar.** Cahaya ungu/emas yang mengalir,
   bara kecil, garis pemindai di bawah header, dan lambang yang mengapung.
   Semuanya `pointer-events-none` atau elemen dekoratif sehingga tidak menangkap
   klik dan tidak mengubah tata letak.
-- **Seluruh animasi mati bila `prefers-reduced-motion: reduce`.** Konten tetap
-  tampil penuh karena animasi hanya menambah transparansi awal, bukan
-  menyembunyikan elemen secara permanen.
+- **Animasi berulang dan animasi masuk mati bila `prefers-reduced-motion:
+  reduce`.** Konten tetap tampil penuh karena animasi hanya menambah
+  transparansi awal, bukan menyembunyikan elemen secara permanen. Pengecualian:
+  penerbangan identitas antarhalaman tetap berjalan (lihat di atas).
 - **Konten tetap terbaca tanpa JavaScript.** Teks dan tautan dirender di server;
   animasi hanya hiasan.
 

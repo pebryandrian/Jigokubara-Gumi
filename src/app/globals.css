@@ -344,3 +344,33 @@
     animation: none !important;
   }
 }
+
+/* ============================================================
+   Identitas terbang — beranda ke panel akses
+   ============================================================ */
+
+/* Selama identitas melayang (dijalankan `BrandFlight`), elemen asli di halaman
+   tujuan disembunyikan agar tidak tampil dua kali. Animasi diamkan juga:
+   lambang beranda mengapung naik-turun, dan kalau animasi itu terus berjalan
+   selama penerbangan, kotak yang diukur tidak lagi sama dengan kotak saat
+   lapisan mendarat — lambang akan tersentak beberapa piksel. */
+html[data-flight-hide~="emblem"] [data-flight="emblem"],
+html[data-flight-hide~="brandmark"] [data-flight="brandmark"],
+html[data-flight-hide~="eyebrow"] [data-flight="eyebrow"],
+html[data-flight-hide~="wordmark"] [data-flight="wordmark"],
+html[data-flight-hide~="motto"] [data-flight="motto"],
+html[data-flight-hide~="kotakita"] [data-flight="kotakita"] {
+  opacity: 0 !important;
+  animation: none !important;
+}
+
+/* Elemen identitas yang tiba lewat penerbangan tidak menjalankan animasi masuk
+   lagi — kedatangannya sudah diperankan lapisan melayang, dan animasi itu akan
+   tampak sebagai kedipan kedua. Tanda ini juga membuat kotaknya terukur dalam
+   keadaan diam, sehingga lapisan mendarat tepat di posisi akhirnya. Garis emas
+   di depan label ikut dimatikan: lapisan melayang sudah menggambar garis itu
+   tumbuh dari pendek ke panjang. */
+[data-flight-settled].fade-up,
+[data-flight-settled] .anim-draw {
+  animation: none !important;
+}
