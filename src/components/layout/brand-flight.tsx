@@ -13,6 +13,35 @@ import {
 import { BrandLockup } from "@/components/layout/brand-lockup";
 
 /**
+ * Mengubah warna hasil `getComputedStyle` menjadi `rgb()`/`rgba()`.
+ *
+ * Tailwind v4 membangkitkan warna transparan seperti `text-gold/85` sebagai
+ * `color-mix(in oklab, ...)`, dan `getComputedStyle` mengembalikannya dalam
+ * bentuk `oklab(...)`. Motion hanya bisa menganimasikan warna rgb/rgba, jadi
+ * tanpa normalisasi ini animasi warna dilewati dan peramban mencatat
+ * peringatan "not an animatable color".
+ */
+let colorProbe: CanvasRenderingContext2D | null | undefined;
+
+function animatableColor(value: string): string {
+  if (!value) return value;
+  if (!/^(?:oklab|oklch|lab|lch|color|color-mix)\(/i.test(value)) return value;
+
+  if (colorProbe === undefined) {
+    colorProbe =
+      typeof document === "undefined"
+        ? null
+        : document.createElement("canvas").getContext("2d");
+  }
+
+  if (!colorProbe) return value;
+
+  colorProbe.fillStyle = "#000000";
+  colorProbe.fillStyle = value;
+  return colorProbe.fillStyle;
+}
+
+/**
  * Identitas Jigokubara yang terbang antarhalaman.
  *
  * Enam elemen berpindah tempat antara beranda dan halaman akses:
@@ -388,8 +417,8 @@ export function BrandFlight() {
           toLeading: to.height,
           fromSpacing: em(source.letterSpacing ?? 0, source.fontSize ?? size),
           toSpacing: em(Number.isFinite(spacing) ? spacing : 0, size),
-          fromColor: source.color ?? style.color,
-          toColor: style.color,
+          fromColor: animatableColor(source.color ?? style.color),
+          toColor: animatableColor(style.color),
           rule:
             source.ruleWidth !== undefined && ruleWidth > 0
               ? {

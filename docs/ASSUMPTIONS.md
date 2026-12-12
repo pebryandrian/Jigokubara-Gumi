@@ -12,13 +12,13 @@ paling aman untuk keamanan dan operasional organisasi.
 2. **Versi Next.js.** `create-next-app` memasang **Next.js 16.5.1** (App Router,
    React 19, Turbopack, Tailwind CSS v4). Seluruh kode mengikuti API Next 16:
    `cookies()`, `params`, dan `searchParams` bersifat async.
-3. **`middleware.ts` vs `proxy.ts`.** Next 16 menandai konvensi `middleware`
-   sebagai **deprecated** dan menggantinya dengan `proxy`. Karena spesifikasi
-   meminta `middleware.ts`, file tersebut dipakai dengan lokasi
-   **`src/middleware.ts`** (sejajar dengan folder `app`; pada proyek ber-`src`,
-   lokasi ini yang dijalankan Next 16; file di root tidak dieksekusi). Build
-   menampilkannya sebagai `Proxy (Middleware)`. Migrasi ke `proxy.ts` dapat
-   dilakukan tanpa perubahan logika.
+3. **`middleware.ts` → `proxy.ts`.** Next 16 menandai konvensi `middleware`
+   sebagai **deprecated** dan menggantinya dengan `proxy`. Proyek memakai
+   **`src/proxy.ts`** dengan ekspor `proxy()` (sejajar dengan folder `app`;
+   pada proyek ber-`src`, lokasi ini yang dijalankan Next 16; file di root tidak
+   dieksekusi). Build menampilkannya sebagai `Proxy (Middleware)`. Logika sesi
+   tetap di `src/lib/supabase/middleware.ts` (`updateSession`), jadi perubahan
+   ini hanya nama berkas dan nama ekspor.
 4. **shadcn/ui.** Inisialisasi memakai basis **Radix + preset Nova**. Komponen
    yang dipasang: button, input, label, form (dibuat manual agar tetap kompatibel
    dengan react-hook-form), card, badge, table, dialog, dropdown-menu, sheet,
@@ -797,6 +797,29 @@ paling aman untuk keamanan dan operasional organisasi.
      server). Karena itu hasil di atas `output_quantity` tidak ditolak,
      melainkan diberi keterangan "Di atas hasil resep" agar peninjau
      memeriksa. Bahan tetap dipotong sebesar satu resep.
+
+## Fase 17 - Perbaikan Sesi & Animasi (keputusan)
+
+161. **Berkas konvensi dipindah ke `src/proxy.ts`.** Next 16.5.1 menandai
+     `middleware.ts` sebagai deprecated. Berkas diganti nama menjadi
+     `src/proxy.ts` dengan ekspor `proxy()`; logika tetap di
+     `updateSession` (`src/lib/supabase/middleware.ts`). Build menampilkan
+     `ƒ Proxy (Middleware)` tanpa peringatan.
+162. **Cookie sesi basi dianggap "belum masuk".** Setelah sesi dihapus di
+     server (logout di perangkat lain, akun dibuat ulang), cookie
+     `sb-*-auth-token` yang tertinggal dibalas Supabase dengan
+     `AuthApiError` berkode `refresh_token_not_found`, bukan
+     `AuthSessionMissingError`. Sebelumnya pengguna dilempar ke `/auth-error`
+     ("gangguan sistem"). Kini `isMissingSessionError()` di
+     `src/lib/supabase/session-error.ts` memetakannya sebagai tanpa sesi,
+     sehingga pengguna diarahkan ke `/login`. Dipakai di proxy dan
+     `getAuthPresence()`.
+163. **Warna hasil `color-mix` dinormalkan sebelum dianimasikan.** Tailwind v4
+     membangkitkan `text-gold/85` sebagai `color-mix(in oklab, ...)`, dan
+     `getComputedStyle` mengembalikannya sebagai `oklab(...)`. Motion tidak
+     bisa menganimasikan format itu sehingga animasi warna dilewati dan
+     peramban mencatat peringatan. `animatableColor()` di `brand-flight.tsx`
+     mengubahnya menjadi `rgb()`/`rgba()` lewat canvas.
 
 ## Fase berikutnya (belum dikerjakan)
 

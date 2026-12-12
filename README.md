@@ -36,7 +36,7 @@ Antarmuka 100% Bahasa Indonesia, dark mode saja, responsif desktop/ponsel.
 
 ```
 jigokubara-gumi/
-├── src/middleware.ts                # refresh sesi + proteksi rute (Next 16 masih mendukung)
+├── src/proxy.ts                     # refresh sesi + proteksi rute (Next 16)
 ├── public/images/                   # logo & pola seigaiha/asanoha
 ├── supabase/
 │   ├── migrations/                  # 25 migrasi berurutan
@@ -824,8 +824,8 @@ Yang diubah:
 - **Profil, jabatan, dan izin dibaca dalam satu kueri** bertingkat
   (`profiles → ranks → rank_permissions → permissions`). Sebelumnya dua
   kueri, tiga untuk Oyabun.
-- **Middleware tidak lagi membaca tabel `profiles` pada halaman internal.**
-  Status anggota sudah diperiksa `requireActiveMember()` di layout; middleware
+- **Proxy tidak lagi membaca tabel `profiles` pada halaman internal.**
+  Status anggota sudah diperiksa `requireActiveMember()` di layout; proxy
   hanya memeriksanya di halaman masuk/daftar/beranda.
 
 > Catatan: `vercel --prod` mengunggah folder kerja, bukan riwayat Git. Bila
@@ -880,7 +880,7 @@ Jangan pernah menaruh service role key di variabel berawalan `NEXT_PUBLIC_`.
 | Pendaftaran gagal "Database error saving new user" | Username duplikat atau trigger belum terpasang. Cek pesan di Supabase Auth logs. |
 | Tombol Discord tidak muncul | `NEXT_PUBLIC_ENABLE_DISCORD_AUTH` bukan `true`, atau build env belum di-redeploy. |
 | Link konfirmasi email mengarah ke localhost | Perbarui **Site URL** dan **Redirect URLs** Supabase. |
-| Warning `middleware file convention is deprecated` | Next 16 menyarankan `proxy.ts`; `middleware.ts` tetap berfungsi sesuai spesifikasi. |
+| Warning `middleware file convention is deprecated` | Sudah diperbaiki: berkas dipindah ke `src/proxy.ts` dengan ekspor `proxy()`. Jika muncul lagi, pastikan tidak ada `src/middleware.ts` yang tertinggal. |
 | `activity_logs` tidak bisa dihapus | Memang by design (insert-only). |
 
 ---

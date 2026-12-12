@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { isMissingSessionError } from "@/lib/supabase/session-error";
 import type { CurrentUser, PermissionCode, Profile, Rank } from "@/types";
 
 type AuthPresence = "none" | "session" | "error";
@@ -16,7 +17,7 @@ const getAuthPresence = cache(async (): Promise<AuthPresence> => {
     } = await supabase.auth.getUser();
 
     if (error) {
-      return error.name === "AuthSessionMissingError" ? "none" : "error";
+      return isMissingSessionError(error) ? "none" : "error";
     }
 
     return user ? "session" : "none";

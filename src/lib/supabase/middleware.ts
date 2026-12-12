@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { getSupabaseAnonKey, getSupabaseUrl } from "@/lib/env";
+import { isMissingSessionError } from "@/lib/supabase/session-error";
 
 const AUTH_ROUTES = ["/login", "/register", "/pending"];
 const PASSWORD_ROUTES = ["/lupa-sandi", "/atur-ulang-sandi"];
@@ -70,7 +71,7 @@ export async function updateSession(request: NextRequest) {
       error: userError,
     } = await supabase.auth.getUser();
 
-    if (userError && userError.name !== "AuthSessionMissingError") {
+    if (userError && !isMissingSessionError(userError)) {
       if (pathname === "/auth-error") return response;
       const url = request.nextUrl.clone();
       url.pathname = "/auth-error";

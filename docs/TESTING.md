@@ -6,7 +6,7 @@
 |---|---|
 | `npm run lint` | Lulus, 0 error |
 | `npm run typecheck` | Lulus |
-| `npm run build` | Lulus, 33 rute + middleware |
+| `npm run build` | Lulus, 34 rute + proxy |
 | `npm run test:db` | **305 pemeriksaan lulus**, 0 gagal (offline, PGlite) |
 | `npm run test:csv` | **9 pemeriksaan lulus**, 0 gagal (pembentuk CSV) |
 | `npm run test:dates` | **7 pemeriksaan lulus**, 0 gagal (helper tanggal) |
@@ -27,7 +27,7 @@ Akun uji yang dipakai tercatat di [`TEST_ACCOUNTS.md`](TEST_ACCOUNTS.md).
 |---|---|
 | `npm run lint` | Lulus, 0 error |
 | `npm run typecheck` (`tsc --noEmit`) | Lulus |
-| `npm run build` | Lulus, 33 rute + middleware |
+| `npm run build` | Lulus, 34 rute + proxy |
 | `npm run test:db` | **287 pemeriksaan lulus**, 0 gagal |
 | `npm run test:csv` | **9 pemeriksaan lulus**, 0 gagal |
 | `npm run test:dates` | **7 pemeriksaan lulus**, 0 gagal |
