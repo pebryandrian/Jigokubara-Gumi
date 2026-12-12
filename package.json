@@ -14,7 +14,9 @@
     "test:db": "node scripts/db-test.mjs && node scripts/bootstrap-test.mjs && node scripts/repair-test.mjs",
     "test:csv": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/csv-test.mjs",
     "test:dates": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/dates-test.mjs",
-    "test": "npm run test:csv && npm run test:dates && npm run test:db",
+    "test:stock": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/stock-test.mjs",
+    "test:pcs": "node scripts/pcs-migration-test.mjs",
+    "test": "npm run test:csv && npm run test:dates && npm run test:stock && npm run test:pcs && npm run test:db",
     "check:supabase": "node scripts/check-supabase.mjs",
     "check:security": "node scripts/check-security.mjs"
   },

@@ -19,11 +19,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ItemPicker } from "@/components/crafting/item-picker";
-import {
-  ITEM_UNIT_LABELS,
-  type CraftingRecipe,
-  type ItemStock,
-} from "@/types";
+import { STOCK_UNIT_LABEL } from "@/lib/stock";
+import type { CraftingRecipe, ItemStock } from "@/types";
 
 interface CraftingRecipeDialogProps {
   items: ItemStock[];
@@ -288,7 +285,6 @@ export function CraftingRecipeDialog({
 
           <div className="space-y-2 rounded-lg border border-border/60 bg-background/30 p-2">
             {rows.map((row, index) => {
-              const item = items.find((entry) => entry.id === row.item_id);
               const usedElsewhere = rows
                 .filter((entry) => entry.key !== row.key)
                 .map((entry) => entry.item_id)
@@ -323,7 +319,7 @@ export function CraftingRecipeDialog({
                       className="h-9 pr-11 text-right"
                     />
                     <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-[9px] text-muted-foreground">
-                      {item ? ITEM_UNIT_LABELS[item.unit] : "—"}
+                      {STOCK_UNIT_LABEL}
                     </span>
                   </div>
                   <Button

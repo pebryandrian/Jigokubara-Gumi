@@ -2,6 +2,7 @@ import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
 import { getProofUrls } from "@/services/proofs";
+import { packSizeFromContents } from "@/lib/stock";
 import type {
   Deposit,
   DepositPeriod,
@@ -68,13 +69,18 @@ export async function listDepositRules(options?: {
 
   let itemMap = new Map<
     string,
-    { name: string; unit: ItemUnit; deposit_price: number | null }
+    {
+      name: string;
+      unit: ItemUnit;
+      deposit_price: number | null;
+      pack_size: number;
+    }
   >();
 
   if (itemIds.length > 0) {
     const { data: items } = await supabase
       .from("items")
-      .select("id, name, unit, deposit_price")
+      .select("id, name, unit, deposit_price, pack_contents")
       .in("id", itemIds);
 
     itemMap = new Map(
@@ -84,6 +90,7 @@ export async function listDepositRules(options?: {
           name: string;
           unit: ItemUnit;
           deposit_price: number | null;
+          pack_contents: string | null;
         }[]
       ).map((item) => [
         item.id,
@@ -92,6 +99,7 @@ export async function listDepositRules(options?: {
           unit: item.unit,
           deposit_price:
             item.deposit_price === null ? null : Number(item.deposit_price),
+          pack_size: packSizeFromContents(item.pack_contents),
         },
       ])
     );
@@ -103,6 +111,7 @@ export async function listDepositRules(options?: {
       item_name: itemMap.get(row.item_id)?.name ?? null,
       unit: itemMap.get(row.item_id)?.unit ?? null,
       deposit_price: itemMap.get(row.item_id)?.deposit_price ?? null,
+      pack_size: itemMap.get(row.item_id)?.pack_size ?? 1,
     })),
   };
 }
@@ -298,6 +307,7 @@ export async function getMyDepositProgress(): Promise<{
       verified_quantity: verified,
       pending_quantity: pending,
       deposit_price: rule.deposit_price ?? null,
+      pack_size: rule.pack_size ?? 1,
       status,
     };
   });

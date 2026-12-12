@@ -28,9 +28,9 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Progress } from "@/components/ui/progress";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDate, formatDateTime } from "@/lib/utils";
+import { STOCK_UNIT_LABEL } from "@/lib/stock";
 import {
   DEPOSIT_PERIOD_LABELS,
-  ITEM_UNIT_LABELS,
   type DepositProgress,
 } from "@/types";
 
@@ -76,6 +76,7 @@ export default async function DepositsPage() {
       name: item.name,
       unit: item.unit,
       deposit_price: item.deposit_price,
+      pack_size: item.pack_size,
     }));
   const selectableItems = catalogItems.filter(
     (item) => !ruleItemIds.has(item.id)
@@ -219,7 +220,7 @@ export default async function DepositsPage() {
                           <span className="text-xs font-normal text-muted-foreground">
                             {" "}
                             / {row.target_quantity}{" "}
-                            {ITEM_UNIT_LABELS[row.unit]}
+                            {STOCK_UNIT_LABEL}
                           </span>
                         </p>
                         <span className="tnum text-[11px] text-muted-foreground">
@@ -229,7 +230,7 @@ export default async function DepositsPage() {
                       <Progress value={percent} className="h-1.5" />
                       {row.pending_quantity > 0 ? (
                         <p className="text-[10px] text-status-pending">
-                          {row.pending_quantity} {ITEM_UNIT_LABELS[row.unit]}{" "}
+                          {row.pending_quantity} {STOCK_UNIT_LABEL}{" "}
                           menunggu verifikasi
                         </p>
                       ) : null}
@@ -251,6 +252,7 @@ export default async function DepositsPage() {
                           name: row.item_name,
                           unit: row.unit,
                           deposit_price: row.deposit_price,
+                          pack_size: row.pack_size,
                         }}
                         target={{
                           target_quantity: row.target_quantity,
@@ -293,7 +295,7 @@ export default async function DepositsPage() {
                   </p>
                   <p className="text-[10px] text-muted-foreground">
                     Target {rule.target_quantity}{" "}
-                    {rule.unit ? ITEM_UNIT_LABELS[rule.unit] : ""} ·{" "}
+                    {STOCK_UNIT_LABEL} ·{" "}
                     {DEPOSIT_PERIOD_LABELS[rule.period]}
                     {rule.is_active ? "" : " · nonaktif"}
                   </p>
@@ -348,7 +350,7 @@ export default async function DepositsPage() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="truncate text-xs font-medium text-foreground">
-                        {deposit.quantity}× {deposit.item_name ?? "Barang"}
+                        {deposit.quantity} {STOCK_UNIT_LABEL} {deposit.item_name ?? "Barang"}
                       </p>
                       <p className="text-[10px] text-muted-foreground">
                         {formatDateTime(deposit.created_at)} · periode{" "}

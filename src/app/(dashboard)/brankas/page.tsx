@@ -27,11 +27,9 @@ import { Money } from "@/components/ui/money";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ExportButton } from "@/components/ui/export-button";
 import { Badge } from "@/components/ui/badge";
-import {
-  ITEM_UNIT_LABELS,
-  type StockStatus,
-} from "@/types";
+import { type StockStatus } from "@/types";
 import { formatNumber } from "@/lib/utils";
+import { packEquivalent, priceUnitLabel } from "@/lib/stock";
 
 export const metadata: Metadata = { title: "Brankas" };
 
@@ -304,7 +302,7 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
                               mutedClassName="text-xs"
                             />
                             <span className="text-[9px] tracking-wide text-muted-foreground uppercase">
-                              / {ITEM_UNIT_LABELS[item.unit]}
+                              / {priceUnitLabel(item.unit)}
                             </span>
                           </span>
                         ) : null}
@@ -355,8 +353,8 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
                         </p>
                         {item.pack_size > 1 ? (
                           <p className="text-[10px] text-muted-foreground">
-                            = {formatNumber(item.available_stock)}{" "}
-                            {ITEM_UNIT_LABELS[item.unit].toLowerCase()}
+                            = {formatNumber(packEquivalent(item.available_stock, item.pack_size))}{" "}
+                            {priceUnitLabel(item.unit).toLowerCase()}
                           </p>
                         ) : null}
                       </div>

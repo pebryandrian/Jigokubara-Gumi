@@ -4,8 +4,9 @@ import { ItemThumb } from "@/components/inventory/item-thumb";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
-import { ITEM_UNIT_LABELS, type CraftingRecipe, type ItemStock } from "@/types";
+import { STOCK_UNIT_LABEL } from "@/lib/stock";
 import { formatNumber } from "@/lib/utils";
+import type { CraftingRecipe, ItemStock } from "@/types";
 
 interface CraftingRecipeManagerProps {
   recipes: CraftingRecipe[];
@@ -65,7 +66,7 @@ export function CraftingRecipeManager({
                     </p>
                     <p className="mt-0.5 text-[10px] text-muted-foreground">
                       Hasil {formatNumber(recipe.output_quantity)}{" "}
-                      {ITEM_UNIT_LABELS[recipe.output_unit]}{" "}
+                      {STOCK_UNIT_LABEL}{" "}
                       {recipe.output_item_name}
                     </p>
                   </div>
@@ -127,7 +128,7 @@ export function CraftingRecipeManager({
                     </span>
                     <span className="tnum shrink-0 text-muted-foreground">
                       {formatNumber(ingredient.quantity)}{" "}
-                      {ITEM_UNIT_LABELS[ingredient.unit]}
+                      {STOCK_UNIT_LABEL}
                     </span>
                   </div>
                 ))}

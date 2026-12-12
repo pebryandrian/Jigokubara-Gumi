@@ -20,9 +20,9 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDateTime, getInitials } from "@/lib/utils";
+import { STOCK_UNIT_LABEL } from "@/lib/stock";
 import {
   CURRENCY_LABELS,
-  ITEM_UNIT_LABELS,
   type OrderStatus,
 } from "@/types";
 
@@ -242,7 +242,7 @@ export async function OrderReviewQueue({
                             {item.item_name}
                           </span>
                           <span className="tnum shrink-0 text-muted-foreground">
-                            ×{item.quantity} {ITEM_UNIT_LABELS[item.unit]}
+                            ×{item.quantity} {STOCK_UNIT_LABEL}
                           </span>
                         </span>
                         <span className="shrink-0 text-right">

@@ -13,6 +13,7 @@ import { listMyDeposits } from "@/services/deposits";
 import { listMyOrders } from "@/services/orders";
 import { PageHeader } from "@/components/layout/page-header";
 import { ExportButton } from "@/components/ui/export-button";
+import { STOCK_UNIT_LABEL } from "@/lib/stock";
 import { DepositWithdrawForm } from "@/components/orders/deposit-withdraw-form";
 import { CancelOrderButton } from "@/components/orders/cancel-order-button";
 import { ItemThumb } from "@/components/inventory/item-thumb";
@@ -92,7 +93,7 @@ function buildHistory(deposits: Deposit[], orders: Order[]): HistoryEntry[] {
       kind: "deposit",
       created_at: first.created_at,
       title: group
-        .map((row) => `${row.quantity}× ${row.item_name ?? "Barang"}`)
+        .map((row) => `${row.quantity} ${STOCK_UNIT_LABEL} ${row.item_name ?? "Barang"}`)
         .join(", "),
       detail: first.batch_id
         ? `Batch #${first.batch_id.slice(0, 6).toUpperCase()}${
@@ -112,7 +113,7 @@ function buildHistory(deposits: Deposit[], orders: Order[]): HistoryEntry[] {
 
   for (const order of orders) {
     const lines = (order.items ?? [])
-      .map((item) => `${item.quantity}× ${item.item_name}`)
+      .map((item) => `${item.quantity} ${STOCK_UNIT_LABEL} ${item.item_name}`)
       .join(", ");
 
     entries.push({

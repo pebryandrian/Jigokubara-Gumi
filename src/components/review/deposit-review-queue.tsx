@@ -16,7 +16,8 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDate, formatDateTime, getInitials } from "@/lib/utils";
-import { ITEM_UNIT_LABELS, type Deposit, type DepositStatus } from "@/types";
+import { STOCK_UNIT_LABEL } from "@/lib/stock";
+import type { Deposit, DepositStatus } from "@/types";
 
 const SUB_TABS: {
   value: DepositStatus | "all";
@@ -276,7 +277,7 @@ export async function DepositReviewQueue({
                             ) : null}
                           </span>
                           <span className="shrink-0 text-muted-foreground">
-                            {row.unit ? ITEM_UNIT_LABELS[row.unit] : ""}
+                            {STOCK_UNIT_LABEL}
                           </span>
                         </span>
                         <span className="shrink-0 text-right text-muted-foreground">

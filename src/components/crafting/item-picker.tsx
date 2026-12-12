@@ -9,7 +9,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { ITEM_UNIT_LABELS, type ItemStock } from "@/types";
+import { STOCK_UNIT_LABEL } from "@/lib/stock";
+import type { ItemStock } from "@/types";
 import { formatNumber } from "@/lib/utils";
 
 interface ItemPickerProps {
@@ -110,7 +111,7 @@ export function ItemPicker({
                 {selected.name}
               </span>
               <span className="shrink-0 text-[10px] text-muted-foreground">
-                {ITEM_UNIT_LABELS[selected.unit]}
+                {STOCK_UNIT_LABEL}
               </span>
             </>
           ) : (
@@ -193,7 +194,7 @@ export function ItemPicker({
                         <span className="block truncate text-[9px] text-muted-foreground">
                           {isExcluded
                             ? "Sudah dipilih di baris lain"
-                            : `${ITEM_UNIT_LABELS[item.unit]} · stok ${formatNumber(item.available_stock)}`}
+                            : `stok ${formatNumber(item.available_stock)} ${STOCK_UNIT_LABEL}`}
                         </span>
                       </span>
                       {isSelected ? (

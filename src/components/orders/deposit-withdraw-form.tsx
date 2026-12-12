@@ -25,7 +25,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Money } from "@/components/ui/money";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
-import { ITEM_UNIT_LABELS, type CurrencyKind, type ItemStock, type OrderPaymentStatus } from "@/types";
+import type { CurrencyKind, ItemStock, OrderPaymentStatus } from "@/types";
+import {
+  STOCK_UNIT_LABEL,
+  packEquivalent,
+  priceUnitLabel,
+  proportionalAmount,
+} from "@/lib/stock";
 import { formatNumber } from "@/lib/utils";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -130,10 +136,12 @@ export function DepositWithdrawForm({
     for (const { item, quantity, currency } of selectedItems) {
       const price = priceOf(item, mode, currency);
       if (price === null) continue;
+      const amount =
+        proportionalAmount(price, quantity, item.pack_size) ?? 0;
       if (mode === "withdraw" && currency === "kotor") {
-        kotor += price * quantity;
+        kotor += amount;
       } else {
-        bersih += price * quantity;
+        bersih += amount;
       }
     }
 
@@ -302,7 +310,7 @@ export function DepositWithdrawForm({
 
     if (overStock) {
       setError(
-        `Jumlah ${overStock.item.name} melebihi stok tersedia (${formatNumber(overStock.item.available_stock)} ${ITEM_UNIT_LABELS[overStock.item.unit]}).`
+        `Jumlah ${overStock.item.name} melebihi stok tersedia (${formatNumber(overStock.item.available_stock)} ${STOCK_UNIT_LABEL}).`
       );
       return;
     }
@@ -408,7 +416,7 @@ export function DepositWithdrawForm({
                 const parsed = Number(quantity);
                 const subtotal =
                   price !== null && Number.isInteger(parsed) && parsed > 0
-                    ? price * parsed
+                    ? proportionalAmount(price, parsed, item.pack_size)
                     : null;
                 const soldOut =
                   mode === "withdraw" && item.available_stock <= 0;
@@ -587,7 +595,7 @@ export function DepositWithdrawForm({
                             />
                             <span className="text-[9px] text-muted-foreground uppercase">
                               {mode === "deposit"
-                                ? `/ ${ITEM_UNIT_LABELS[item.unit]}`
+                                ? `/ ${priceUnitLabel(item.unit)}`
                                 : currency === "kotor"
                                   ? "Merah"
                                   : "Putih"}
@@ -634,7 +642,7 @@ export function DepositWithdrawForm({
                     {overStock ? (
                       <p className="px-3 pb-2 pl-[3.25rem] text-[10px] text-destructive">
                         Melebihi stok ({formatNumber(item.available_stock)}{" "}
-                        {ITEM_UNIT_LABELS[item.unit]}).
+                        {STOCK_UNIT_LABEL}).
                       </p>
                     ) : null}
                   </li>
@@ -685,12 +693,17 @@ export function DepositWithdrawForm({
                 >
                   <span className="min-w-0 truncate text-foreground">
                     <span className="tnum text-muted-foreground">
-                      {quantity}×
+                      {quantity} {STOCK_UNIT_LABEL}×
                     </span>{" "}
                     {item.name}
                     {item.is_bundle ? (
                       <span className="block truncate text-[9px] text-muted-foreground">
                         Isi: {item.pack_contents ?? "—"}
+                      </span>
+                    ) : item.pack_size > 1 ? (
+                      <span className="block truncate text-[9px] text-muted-foreground">
+                        ≈ {formatNumber(packEquivalent(quantity, item.pack_size))}{" "}
+                        {priceUnitLabel(item.unit)}
                       </span>
                     ) : null}
                     {mode === "withdraw" ? (
@@ -710,7 +723,11 @@ export function DepositWithdrawForm({
                       "—"
                     ) : (
                       <Money
-                        value={price * quantity}
+                        value={proportionalAmount(
+                          price,
+                          quantity,
+                          item.pack_size
+                        )}
                         className="text-[10px] font-medium"
                       />
                     )}

@@ -6,6 +6,7 @@ import {
   type CsvColumn,
 } from "@/lib/csv";
 import { getActivityActionLabel } from "@/constants/audit";
+import { STOCK_UNIT_LABEL, priceUnitLabel } from "@/lib/stock";
 import { listCatalog } from "@/services/inventory";
 import {
   listDepositsForReview,
@@ -23,7 +24,6 @@ import {
 import {
   CURRENCY_LABELS,
   DEPOSIT_STATUS_LABELS,
-  ITEM_UNIT_LABELS,
   ORDER_PAYMENT_LABELS,
   ORDER_STATUS_LABELS,
   STOCK_STATUS_LABELS,
@@ -190,10 +190,7 @@ export async function exportOrders(options: {
       label: "Barang",
       value: (row) =>
         (row.items ?? [])
-          .map(
-            (item) =>
-              `${item.item_name} ${item.quantity} ${ITEM_UNIT_LABELS[item.unit]}`
-          )
+          .map((item) => `${item.item_name} ${item.quantity} ${STOCK_UNIT_LABEL}`)
           .join("; "),
     },
     { label: "Catatan", value: (row) => row.note },
@@ -235,11 +232,9 @@ export async function exportDeposits(options: {
     },
     { label: "Username", value: (row) => row.requester?.username },
     { label: "Barang", value: (row) => row.item_name },
-    {
-      label: "Satuan",
-      value: (row) => (row.unit ? ITEM_UNIT_LABELS[row.unit] : ""),
-    },
+    { label: "Satuan jumlah", value: () => STOCK_UNIT_LABEL },
     { label: "Jumlah", value: (row) => row.quantity },
+    { label: "Harga per", value: (row) => priceUnitLabel(row.unit) },
     { label: "Harga setor", value: (row) => row.unit_price },
     { label: "Nilai", value: (row) => row.value },
     {
@@ -317,17 +312,17 @@ export async function exportStock(filters: {
     { label: "Nama barang", value: (row) => row.name },
     { label: "Kategori", value: (row) => row.category_name },
     { label: "Sub-kategori", value: (row) => row.subcategory },
-    { label: "Satuan", value: (row) => ITEM_UNIT_LABELS[row.unit] },
+    { label: "Satuan harga", value: (row) => priceUnitLabel(row.unit) },
     { label: "Isi paket", value: (row) => row.pack_contents },
-    { label: "Stok fisik", value: (row) => row.physical_stock },
-    { label: "Dicadangkan", value: (row) => row.reserved_stock },
-    { label: "Stok tersedia", value: (row) => row.available_stock },
-    { label: "Setara pcs", value: (row) => row.available_pcs },
+    { label: "Pcs per satuan harga", value: (row) => row.pack_size },
+    { label: "Stok fisik (Pcs)", value: (row) => row.physical_stock },
+    { label: "Dicadangkan (Pcs)", value: (row) => row.reserved_stock },
+    { label: "Stok tersedia (Pcs)", value: (row) => row.available_stock },
     {
       label: "Status",
       value: (row) => label(STOCK_STATUS_LABELS, row.stock_status),
     },
-    { label: "Batas minimum", value: (row) => row.min_stock },
+    { label: "Batas minimum (Pcs)", value: (row) => row.min_stock },
     { label: "Harga jual", value: (row) => row.sell_price },
     { label: "Harga jual kotor", value: (row) => row.sell_price_kotor },
     { label: "Harga setor", value: (row) => row.deposit_price },

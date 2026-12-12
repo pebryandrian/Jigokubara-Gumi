@@ -7,9 +7,11 @@
 | `npm run lint` | Lulus, 0 error |
 | `npm run typecheck` | Lulus |
 | `npm run build` | Lulus, 33 rute + middleware |
-| `npm run test:db` | **348 pemeriksaan lulus**, 0 gagal (offline, PGlite) |
+| `npm run test:db` | **287 pemeriksaan lulus**, 0 gagal (offline, PGlite) |
 | `npm run test:csv` | **9 pemeriksaan lulus**, 0 gagal (pembentuk CSV) |
 | `npm run test:dates` | **7 pemeriksaan lulus**, 0 gagal (helper tanggal) |
+| `npm run test:stock` | **10 pemeriksaan lulus**, 0 gagal (stok & harga proporsional) |
+| `npm run test:pcs` | **7 pemeriksaan lulus**, 0 gagal (konversi data lama) |
 | `npm run check:supabase` | **Semua lulus** terhadap proyek Supabase nyata |
 | `npm run check:security` | **48/48 lulus** terhadap proyek Supabase nyata |
 | Uji browser lokal (desktop + mobile) | Lulus, 0 console error, 0 HTTP ≥ 400 |
@@ -24,10 +26,12 @@ Akun uji yang dipakai tercatat di [`TEST_ACCOUNTS.md`](TEST_ACCOUNTS.md).
 |---|---|
 | `npm run lint` | Lulus, 0 error |
 | `npm run typecheck` (`tsc --noEmit`) | Lulus |
-| `npm run build` | Lulus, 30 rute + middleware |
-| `npm run test:db` | **267 pemeriksaan lulus**, 0 gagal |
+| `npm run build` | Lulus, 33 rute + middleware |
+| `npm run test:db` | **269 pemeriksaan lulus**, 0 gagal |
 | `npm run test:csv` | **9 pemeriksaan lulus**, 0 gagal |
 | `npm run test:dates` | **7 pemeriksaan lulus**, 0 gagal |
+| `npm run test:stock` | **10 pemeriksaan lulus**, 0 gagal |
+| `npm run test:pcs` | **7 pemeriksaan lulus**, 0 gagal |
 
 `npm run test:db` menjalankan PostgreSQL via **PGlite** dengan mock skema `auth`
 Supabase, lalu mengeksekusi seluruh migrasi, seed, bootstrap, dan skenario
@@ -259,6 +263,51 @@ Diverifikasi manual terhadap dev server + Supabase nyata:
   rentang tanpa data 0 baris, dan `pembuat` asing 0 baris.
 - `/audit-log` menampilkan filter aksi, entitas, dan tanggal; ekspor
   `audit?entitas=orders` mempersempit 59 baris menjadi 8.
+
+### Fase 13 — Stok dalam Pcs (migrasi 0032–0033)
+
+Diuji lewat `npm run test:stock` (helper `src/lib/stock-core.ts` dijalankan
+langsung oleh Node):
+
+- Satuan stok selalu `Pcs`.
+- `pack_contents` `"100 Pcs"`, `"100 pcs"`, `"50pcs"`, `" 36 Pcs "` terbaca
+  100/100/50/36; nilai kosong atau komposisi seperti `"21 Emas, 42 Besi"`
+  menjadi 1.
+- `pack_size` tidak valid (0, negatif, NaN, null) jatuh ke 1.
+- Nilai proporsional: Rp15.000/paket isi 100 → 100 pcs = 15.000,
+  250 pcs = 37.500, 1 pcs = 150; Rp2.000 × 1.500 pcs / 100 = 30.000.
+- Satuan pcs: Rp80.000 × 2 = 160.000; Rp1.000 × 3 = 3.000.
+- Harga kosong menghasilkan `null`; pembulatan dua desimal
+  (Rp15.000 / 16 pcs = 937,5).
+- Paket setara boleh pecahan: 250/100 = 2,5; 1/100 = 0,01.
+- Nilai stok 5.500 pcs @ Rp15.000/paket isi 100 = Rp825.000.
+
+Diuji lewat `npm run test:db` (migrasi `0032`–`0033`):
+
+- Ambang minimum ikut dikonversi ke pcs: Bulu Ayam 300 (3 paket × 100).
+- Restock 500 pcs membuat status `tersedia`; koreksi -490 menjadi 5 pcs →
+  `menipis` (ambang 10 pcs).
+- `item_stock.pack_size` = 100 dan `physical_stock` = `available_pcs`
+  (keduanya pcs) untuk Bulu Ayam.
+- Setoran 1.500 pcs × Rp2.000/paket isi 100 = Rp30.000, dan verifikasi
+  menambah stok 1.500 pcs (bukan 15).
+- Setoran hutang 200 pcs = 2 paket = Rp4.000.
+- Setoran tanpa aturan: 3 pcs Pupuk × Rp1.000 = Rp3.000.
+- Migrasi `0032` dijalankan ulang tidak melipatgandakan stok (idempoten).
+
+Diuji lewat `npm run test:pcs` — migrasi dihentikan di `0031`, data bergaya
+lama diisi, lalu `0032`–`0033` dijalankan:
+
+- Riwayat stok 55 paket menjadi 5.500 pcs.
+- Setoran 2 paket menjadi 200 pcs; `unit_price` dan nilai (Rp30.000) tetap.
+- Order 2 paket menjadi 200 pcs; harga snapshot dan subtotal (Rp30.000) tetap.
+- Target setoran 5 paket → 500 pcs; ambang minimum 3 → 300 pcs.
+- View stok: 5.500 pcs, `pack_size` 100, nilai Rp825.000.
+- Order baru 250 pcs = 2,5 paket = Rp37.500.
+- Setoran baru 250 pcs = 2,5 paket = Rp37.500.
+
+Diverifikasi manual: halaman `/crafting`, `/brankas`, `/order`, `/deposits`,
+`/kelola`, `/master`, dan `/persetujuan` merender label **Pcs** tanpa error.
 
 > Catatan: PGlite memvalidasi perilaku PostgreSQL, bukan Auth/PostgREST Supabase
 > sungguhan. Karena itu ada dua skrip tambahan yang berjalan terhadap proyek

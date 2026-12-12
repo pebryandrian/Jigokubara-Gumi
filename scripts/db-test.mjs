@@ -604,7 +604,7 @@ check(
 );
 check(
   "ambang stok minimum terisi sesuai kategori",
-  (await scalar("select min_stock from public.items where name = 'Bulu Ayam'")) === 3 &&
+  (await scalar("select min_stock from public.items where name = 'Bulu Ayam'")) === 300 &&
     (await scalar("select min_stock from public.items where name = 'Pupuk'")) === 10 &&
     (await scalar("select min_stock from public.items where name = 'PYTHON'")) === 2 &&
     (await scalar("select min_stock from public.items where name = 'Lockpick'")) === 2 &&
@@ -712,12 +712,12 @@ check("Waka: tanpa audit.read", (await scalar("select public.has_permission('aud
 
 const buluAyamId = await scalar("select id from public.items where name = 'Bulu Ayam'");
 await db.query(
-  "select public.record_stock_movement($1, 'restock', 50, 'Stok awal gudang', null)",
+  "select public.record_stock_movement($1, 'restock', 500, 'Stok awal gudang', null)",
   [buluAyamId]
 );
 check(
   "restock menambah stok fisik",
-  (await scalar("select physical_stock from public.item_stock where id = $1", [buluAyamId])) === 50
+  (await scalar("select physical_stock from public.item_stock where id = $1", [buluAyamId])) === 500
 );
 check(
   "status stok menjadi tersedia",
@@ -734,7 +734,8 @@ check(
 check(
   "stok brankas dihitung per pcs",
   (await scalar("select pack_size from public.item_stock where id = $1", [buluAyamId])) === 100 &&
-    (await scalar("select available_pcs from public.item_stock where id = $1", [buluAyamId])) === 5000
+    (await scalar("select physical_stock from public.item_stock where id = $1", [buluAyamId])) === 500 &&
+    (await scalar("select available_pcs from public.item_stock where id = $1", [buluAyamId])) === 500
 );
 check(
   "Prepare tetap dapat dijual",
@@ -852,7 +853,7 @@ await db.query(
 );
 check(
   "koreksi mengurangi stok",
-  (await scalar("select physical_stock from public.item_stock where id = $1", [buluAyamId])) === 45
+  (await scalar("select physical_stock from public.item_stock where id = $1", [buluAyamId])) === 495
 );
 
 // Ambang minimum
@@ -861,7 +862,7 @@ await db.query(
   [buluAyamId]
 );
 await db.query(
-  "select public.record_stock_movement($1, 'koreksi', -38, 'Sisa sedikit untuk uji ambang', null)",
+  "select public.record_stock_movement($1, 'koreksi', -490, 'Sisa sedikit untuk uji ambang', null)",
   [buluAyamId]
 );
 check(
@@ -1551,7 +1552,7 @@ const stockBeforeDeposit = await scalar(
 );
 await setUser(aniki);
 const depositId = await scalar(
-  "select public.submit_deposit($1, 15, 'Sudah diserahkan ke brankas')",
+  "select public.submit_deposit($1, 1500, 'Sudah diserahkan ke brankas')",
   [buluId]
 );
 await reset();
@@ -1564,7 +1565,7 @@ check(
   )) === "menunggu"
 );
 check(
-  "nilai setoran = 15 x 2.000",
+  "nilai setoran = 1.500 pcs x 2.000/paket",
   Number(await scalar("select value from public.deposits where id = $1", [depositId])) === 30000
 );
 check(
@@ -1591,7 +1592,7 @@ await reset();
 check(
   "verifikasi menambah stok",
   (await scalar("select physical_stock from public.item_stock where id = $1", [buluId])) ===
-    stockBeforeDeposit + 15
+    stockBeforeDeposit + 1500
 );
 check(
   "verifikasi menambah pendapatan",
@@ -1606,7 +1607,7 @@ check(
 );
 
 // Setoran ditolak tidak menambah stok/pendapatan
-const stockAfterVerify = stockBeforeDeposit + 15;
+const stockAfterVerify = stockBeforeDeposit + 1500;
 await setUser(aniki);
 const rejectId = await scalar(
   "select public.submit_deposit($1, 5, 'Setoran kedua')",
@@ -1840,7 +1841,7 @@ check(
 await setUser(aniki);
 const debtBatchId = await scalar(
   "select public.submit_deposits($1::jsonb, 'Belum dibayar, masuk antrean payroll', null, 'hutang')",
-  [JSON.stringify([{ item_id: buluId, quantity: 2 }])]
+  [JSON.stringify([{ item_id: buluId, quantity: 200 }])]
 );
 const debtDepositId = await scalar(
   "select id from public.deposits where batch_id = $1",
@@ -2647,6 +2648,30 @@ check(
   "hapus auth user tidak menghapus/merusak activity_logs",
   (await scalar("select count(*)::int from public.activity_logs")) === logsBeforeDelete &&
     (await scalar("select count(*)::int from public.profiles where id=$1", [oyabun])) === 0
+);
+
+// ------------------------------------------------------------
+// Migrasi stok pcs harus idempoten
+// ------------------------------------------------------------
+const stockBeforePcsRerun = await scalar(
+  "select physical_stock from public.item_stock where id = $1",
+  [buluId]
+);
+await db.exec(
+  fs.readFileSync(
+    path.join(root, "supabase/migrations/20261210003200_stock_in_pcs.sql"),
+    "utf8"
+  )
+);
+check(
+  "migrasi stok pcs idempoten (stok tidak berlipat)",
+  (await scalar(
+    "select physical_stock from public.item_stock where id = $1",
+    [buluId]
+  )) === stockBeforePcsRerun &&
+    (await scalar(
+      "select value #>> '{}' from public.organization_settings where key = 'stock_unit_pcs_v1'"
+    )) === "true"
 );
 
 // ------------------------------------------------------------

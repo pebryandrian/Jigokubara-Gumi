@@ -414,18 +414,17 @@ if (url) {
     const bulu = rows.find((row) => row.name === "Bulu Ayam");
     const python = rows.find((row) => row.name === "PYTHON");
     check(
-      "View item_stock memuat mode jual/setor dan stok pcs",
+      "View item_stock: stok dalam pcs, harga per paket",
       response.ok &&
         bulu?.is_sellable === false &&
         bulu?.sell_price === null &&
         Number(bulu?.pack_size) === 100 &&
-        Number(bulu?.available_pcs) ===
-          Number(bulu?.pack_size) * Number(bulu?.physical_stock) &&
+        Number(bulu?.available_pcs) === Number(bulu?.physical_stock) &&
         python?.is_sellable === true,
       `HTTP ${response.status}, bulu=${JSON.stringify(bulu ?? null)}`
     );
   } catch (error) {
-    check("View item_stock memuat mode jual/setor dan stok pcs", false, error.message);
+    check("View item_stock: stok dalam pcs, harga per paket", false, error.message);
   }
 
   try {

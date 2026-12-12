@@ -28,9 +28,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { priceUnitLabel, STOCK_UNIT_LABEL } from "@/lib/stock";
 import {
   DEPOSIT_PERIOD_LABELS,
-  ITEM_UNIT_LABELS,
   type DepositPeriod,
   type DepositRule,
   type ItemUnit,
@@ -170,10 +170,11 @@ export function DepositRuleDialog({
             </Select>
             {selected ? (
               <p className="text-[11px] text-muted-foreground">
-                Satuan: {ITEM_UNIT_LABELS[selected.unit]} · Harga setor:{" "}
+                Target dalam {STOCK_UNIT_LABEL} · Harga setor{" "}
                 {selected.deposit_price === null
                   ? "belum ditentukan"
-                  : new Intl.NumberFormat("id-ID").format(selected.deposit_price)}
+                  : new Intl.NumberFormat("id-ID").format(selected.deposit_price)}{" "}
+                per {priceUnitLabel(selected.unit)}
               </p>
             ) : null}
           </div>

@@ -35,6 +35,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatNumber } from "@/lib/utils";
+import { STOCK_UNIT_LABEL } from "@/lib/stock";
 import {
   DEPOSIT_PERIOD_LABELS,
   ITEM_UNIT_LABELS,
@@ -346,7 +347,7 @@ export default async function MasterPage({ searchParams }: MasterPageProps) {
                           <TableCell className="tnum text-right text-xs text-foreground">
                             {formatNumber(rule.target_quantity)}{" "}
                             <span className="text-[10px] text-muted-foreground">
-                              {rule.item_name ? "satuan" : ""}
+                              {STOCK_UNIT_LABEL}
                             </span>
                           </TableCell>
                           <TableCell className="text-xs text-muted-foreground">
@@ -407,7 +408,7 @@ export default async function MasterPage({ searchParams }: MasterPageProps) {
                       <p className="text-[10px] text-muted-foreground">
                         Target{" "}
                         <span className="tnum text-foreground">
-                          {formatNumber(rule.target_quantity)}
+                          {formatNumber(rule.target_quantity)} {STOCK_UNIT_LABEL}
                         </span>{" "}
                         · {DEPOSIT_PERIOD_LABELS[rule.period]}
                       </p>

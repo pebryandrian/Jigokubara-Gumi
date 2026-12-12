@@ -410,6 +410,7 @@ export interface DepositRule {
   item_name?: string | null;
   unit?: ItemUnit | null;
   deposit_price?: number | null;
+  pack_size?: number | null;
 }
 
 export interface Deposit {
@@ -457,6 +458,8 @@ export interface DepositProgress {
   verified_quantity: number;
   pending_quantity: number;
   deposit_price: number | null;
+  /** Jumlah pcs per satuan harga (mis. 100 untuk paket isi 100 pcs). */
+  pack_size: number;
   status: "terpenuhi" | "kurang" | "belum" | "terlambat";
 }
 

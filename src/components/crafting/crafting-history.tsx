@@ -4,9 +4,9 @@ import { ItemThumb } from "@/components/inventory/item-thumb";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDateTime, formatNumber } from "@/lib/utils";
+import { STOCK_UNIT_LABEL } from "@/lib/stock";
 import {
   CRAFTING_STATUS_LABELS,
-  ITEM_UNIT_LABELS,
   type CraftingRequest,
 } from "@/types";
 
@@ -39,7 +39,7 @@ export function CraftingHistory({ requests }: CraftingHistoryProps) {
                   <span className="inline-flex items-center gap-1 text-status-approved">
                     <PackageCheck className="size-3" />
                     {formatNumber(request.output_quantity)}{" "}
-                    {ITEM_UNIT_LABELS[request.output_unit]}{" "}
+                    {STOCK_UNIT_LABEL}{" "}
                     {request.output_item_name}
                   </span>
                 </p>
@@ -62,7 +62,7 @@ export function CraftingHistory({ requests }: CraftingHistoryProps) {
                         />
                         {item.item_name}{" "}
                         <span className="tnum text-foreground">
-                          {formatNumber(item.quantity)}
+                          {formatNumber(item.quantity)} {STOCK_UNIT_LABEL}
                         </span>
                       </span>
                     ))}

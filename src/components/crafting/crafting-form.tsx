@@ -19,7 +19,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
-import { ITEM_UNIT_LABELS, type CraftingRecipe } from "@/types";
+import { type CraftingRecipe } from "@/types";
+import { STOCK_UNIT_LABEL } from "@/lib/stock";
 import { formatNumber } from "@/lib/utils";
 
 interface CraftingFormProps {
@@ -181,7 +182,7 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
                         </p>
                         <p className="mt-0.5 truncate text-[10px] text-muted-foreground">
                           Hasil {formatNumber(recipe.output_quantity)}{" "}
-                          {ITEM_UNIT_LABELS[recipe.output_unit]} ·{" "}
+                          {STOCK_UNIT_LABEL} ·{" "}
                           {recipe.ingredients.length} bahan
                         </p>
                       </div>
@@ -250,7 +251,7 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
                   </p>
                   <p className="text-[11px] text-gold">
                     {validBatches
-                      ? `${formatNumber(outputTotal)} ${ITEM_UNIT_LABELS[selected.output_unit]}`
+                      ? `${formatNumber(outputTotal)} ${STOCK_UNIT_LABEL}`
                       : "—"}
                   </p>
                 </div>
@@ -275,7 +276,7 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
               />
               <p className="text-[9px] text-muted-foreground">
                 Satu craft menghasilkan {formatNumber(selected.output_quantity)}{" "}
-                {ITEM_UNIT_LABELS[selected.output_unit]}.
+                {STOCK_UNIT_LABEL}.
               </p>
             </div>
 
@@ -300,7 +301,7 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
                   >
                     {formatNumber(ingredient.needed)} /{" "}
                     {formatNumber(ingredient.available_stock)}{" "}
-                    {ITEM_UNIT_LABELS[ingredient.unit]}
+                    {STOCK_UNIT_LABEL}
                   </span>
                 </div>
               ))}

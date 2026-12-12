@@ -19,7 +19,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Money } from "@/components/ui/money";
-import { ITEM_UNIT_LABELS, type ItemUnit } from "@/types";
+import { STOCK_UNIT_LABEL, priceUnitLabel, proportionalAmount } from "@/lib/stock";
+import type { ItemUnit } from "@/types";
 
 interface DepositDialogProps {
   item: {
@@ -27,6 +28,7 @@ interface DepositDialogProps {
     name: string;
     unit: ItemUnit;
     deposit_price: number | null;
+    pack_size?: number;
   };
   target?: {
     target_quantity: number;
@@ -78,7 +80,9 @@ export function DepositDialog({
   const parsed = Number(quantity);
   const valid = Number.isInteger(parsed) && parsed > 0;
   const value =
-    valid && item.deposit_price !== null ? item.deposit_price * parsed : null;
+    valid && item.deposit_price !== null
+      ? proportionalAmount(item.deposit_price, parsed, item.pack_size ?? 1)
+      : null;
 
   function handleOpenChange(next: boolean) {
     if (isPending) return;
@@ -130,8 +134,8 @@ export function DepositDialog({
           <DialogDescription>
             <span className="font-medium text-foreground">{item.name}</span>
             {target
-              ? ` — target ${target.target_quantity} ${ITEM_UNIT_LABELS[item.unit]} per periode.`
-              : ` — dicatat per ${ITEM_UNIT_LABELS[item.unit]}.`}
+              ? ` — target ${target.target_quantity} ${STOCK_UNIT_LABEL} per periode.`
+              : ` — dicatat per ${STOCK_UNIT_LABEL}.`}
           </DialogDescription>
         </DialogHeader>
 
@@ -195,7 +199,7 @@ export function DepositDialog({
         <div className="space-y-1.5 rounded-md border border-border/70 bg-background/40 px-3 py-2 text-xs">
           <div className="flex items-center justify-between">
             <span className="text-muted-foreground">
-              {labels.priceLabel} / {ITEM_UNIT_LABELS[item.unit].toLowerCase()}
+              {labels.priceLabel} / {priceUnitLabel(item.unit).toLowerCase()}
             </span>
             <Money
               value={item.deposit_price}

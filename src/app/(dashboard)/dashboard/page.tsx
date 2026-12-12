@@ -17,9 +17,9 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
 import { requireActiveMember } from "@/lib/permissions";
 import { countProfilesByStatus } from "@/services/profiles";
+import { getActivityLogs } from "@/services/audit";
 import { countOrdersByStatus } from "@/services/orders";
 import { getTreasuryTotals, listTransactions } from "@/services/treasury";
 import { getLatestAnnouncements } from "@/services/announcements";
@@ -33,6 +33,7 @@ import {
 } from "@/services/deposits";
 import { getActivityActionLabel } from "@/constants/audit";
 import { formatDate, formatDateTime, getInitials, formatNumber } from "@/lib/utils";
+import { STOCK_UNIT_LABEL } from "@/lib/stock";
 import { PageHeader } from "@/components/layout/page-header";
 import { GoldDivider } from "@/components/layout/gold-divider";
 import { StockBadge } from "@/components/inventory/stock-badge";
@@ -52,15 +53,9 @@ export const metadata: Metadata = { title: "Dashboard" };
 
 export default async function DashboardPage() {
   const current = await requireActiveMember();
-  const canReadAudit = current.isOyabun || current.permissions.includes("audit.read");
 
-  const [activeCount, pendingCount] = await Promise.all([
-    countProfilesByStatus("active"),
-    current.isOyabun
-      ? countProfilesByStatus("pending")
-      : Promise.resolve(null),
-  ]);
-
+  const canReadAudit =
+    current.isOyabun || current.permissions.includes("audit.read");
   const canReviewOrders =
     current.isOyabun || current.permissions.includes("orders.review");
   const canReadTreasury =
@@ -69,17 +64,34 @@ export default async function DashboardPage() {
     current.isOyabun || current.permissions.includes("deposits.review");
   const canReadInventory =
     current.isOyabun || current.permissions.includes("inventory.read");
-  const pendingOrders = canReviewOrders
-    ? await countOrdersByStatus("menunggu")
-    : null;
-  const treasury = canReadTreasury ? await getTreasuryTotals() : null;
-  const pendingDeposits = canReviewDeposits
-    ? await countDepositsByStatus("menunggu")
-    : null;
-  const myEarnings = await getMyEarnings();
-  const announcements = await getLatestAnnouncements(3);
 
-  const [catalogSummary, lowStockItems, recentTransactions] = await Promise.all([
+  /**
+   * Semua widget dimuat dalam satu gelombang. Sebelumnya tiap widget
+   * menunggu widget sebelumnya, sehingga satu halaman menempuh belasan
+   * perjalanan bolak-balik ke database secara berurutan.
+   */
+  const [
+    activeCount,
+    pendingCount,
+    pendingOrders,
+    treasury,
+    pendingDeposits,
+    myEarnings,
+    announcements,
+    catalogSummary,
+    lowStockItems,
+    recentTransactions,
+    recentLogs,
+  ] = await Promise.all([
+    countProfilesByStatus("active"),
+    current.isOyabun ? countProfilesByStatus("pending") : Promise.resolve(null),
+    canReviewOrders ? countOrdersByStatus("menunggu") : Promise.resolve(null),
+    canReadTreasury ? getTreasuryTotals() : Promise.resolve(null),
+    canReviewDeposits
+      ? countDepositsByStatus("menunggu")
+      : Promise.resolve(null),
+    getMyEarnings(),
+    getLatestAnnouncements(3),
     canReadInventory ? getCatalogSummary() : Promise.resolve(null),
     canReadInventory ? listLowStockItems(5) : Promise.resolve([]),
     canReadTreasury
@@ -91,18 +103,10 @@ export default async function DashboardPage() {
           perPage: 4,
           totalPages: 1,
         }),
+    canReadAudit
+      ? getActivityLogs(1, { perPage: 4 }).then((result) => result.items)
+      : Promise.resolve([] as ActivityLog[]),
   ]);
-
-  let recentLogs: ActivityLog[] = [];
-  if (canReadAudit) {
-    const supabase = await createClient();
-    const { data } = await supabase
-      .from("activity_logs")
-      .select("id, actor_id, action, entity, entity_id, before, after, created_at")
-      .order("created_at", { ascending: false })
-      .limit(4);
-    recentLogs = (data ?? []) as ActivityLog[];
-  }
 
   const displayName = current.profile.ic_name || current.profile.username;
   const today = formatDate(new Date(), { dateStyle: "full" });
@@ -414,7 +418,7 @@ export default async function DashboardPage() {
                         <p className="text-[10px] text-muted-foreground">
                           {item.category_name ?? "Tanpa kategori"} · tersedia{" "}
                           <span className="tnum">{formatNumber(item.available_stock)}</span>{" "}
-                          {item.unit}
+                          {STOCK_UNIT_LABEL}
                         </p>
                       </div>
                       <StockBadge status={item.stock_status} />

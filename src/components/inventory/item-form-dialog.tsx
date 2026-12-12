@@ -221,7 +221,7 @@ export function ItemFormDialog({ categories, item, trigger }: ItemFormDialogProp
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="item-unit">Satuan</Label>
+            <Label htmlFor="item-unit">Satuan harga</Label>
             <Select
               value={unit}
               onValueChange={(value) => setUnit(value as ItemUnit)}
@@ -237,6 +237,10 @@ export function ItemFormDialog({ categories, item, trigger }: ItemFormDialogProp
                 ))}
               </SelectContent>
             </Select>
+            <p className="text-[10px] leading-relaxed text-muted-foreground">
+              Stok selalu dihitung dalam <strong>Pcs</strong>. Satuan ini hanya
+              menentukan harga, mis. Paket dengan isi 100 pcs.
+            </p>
           </div>
 
           <div className="space-y-2">
@@ -313,7 +317,7 @@ export function ItemFormDialog({ categories, item, trigger }: ItemFormDialogProp
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="item-min-stock">Ambang stok menipis</Label>
+            <Label htmlFor="item-min-stock">Ambang stok menipis (Pcs)</Label>
             <Input
               id="item-min-stock"
               inputMode="numeric"

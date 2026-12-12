@@ -38,7 +38,11 @@ import {
 } from "@/components/ui/table";
 import { formatDateTime, formatNumber } from "@/lib/utils";
 import {
-  ITEM_UNIT_LABELS,
+  packEquivalent,
+  priceUnitLabel,
+  STOCK_UNIT_LABEL,
+} from "@/lib/stock";
+import {
   STOCK_MOVEMENT_LABELS,
   type StockMovementType,
 } from "@/types";
@@ -254,7 +258,7 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                                   ) : null}
                                 </div>
                                 <p className="text-[10px] text-muted-foreground">
-                                  {item.subcategory ?? ITEM_UNIT_LABELS[item.unit]}
+                                  {item.subcategory ?? priceUnitLabel(item.unit)}
                                   {item.pack_contents
                                     ? ` · ${item.pack_contents}`
                                     : ""}
@@ -305,11 +309,12 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                           <TableCell className="tnum text-right text-xs font-semibold text-foreground">
                             {formatNumber(item.physical_stock)}{" "}
                             <span className="text-[10px] font-normal text-muted-foreground">
-                              {ITEM_UNIT_LABELS[item.unit]}
+                              {STOCK_UNIT_LABEL}
                             </span>
                             {item.pack_size > 1 ? (
                               <p className="text-[9px] font-normal text-muted-foreground">
-                                = {formatNumber(item.physical_pcs)} pcs
+                                ≈ {formatNumber(packEquivalent(item.physical_stock, item.pack_size))}{" "}
+                                {priceUnitLabel(item.unit).toLowerCase()}
                               </p>
                             ) : null}
                           </TableCell>
@@ -399,12 +404,12 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                         <span className="text-muted-foreground">
                           Stok{" "}
                           <span className="tnum font-medium text-foreground">
-                            {formatNumber(item.physical_stock)} {ITEM_UNIT_LABELS[item.unit]}
+                            {formatNumber(item.physical_stock)} {STOCK_UNIT_LABEL}
                           </span>
                           {item.pack_size > 1
-                            ? ` (${formatNumber(item.physical_pcs)} pcs)`
+                            ? ` (≈ ${formatNumber(packEquivalent(item.physical_stock, item.pack_size))} ${priceUnitLabel(item.unit).toLowerCase()})`
                             : ""}{" "}
-                          · min {formatNumber(item.min_stock)}
+                          · min {formatNumber(item.min_stock)} {STOCK_UNIT_LABEL}
                         </span>
                         <Money
                           value={
@@ -600,7 +605,7 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                                 <ArrowDownRight className="size-3" />
                               )}
                               {movement.quantity > 0 ? "+" : ""}
-                              {movement.quantity}
+                              {movement.quantity} {STOCK_UNIT_LABEL}
                             </span>
                           </TableCell>
                           <TableCell className="text-xs text-muted-foreground">
@@ -638,7 +643,7 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                           }`}
                         >
                           {movement.quantity > 0 ? "+" : ""}
-                          {movement.quantity}
+                          {movement.quantity} {STOCK_UNIT_LABEL}
                         </span>
                       </div>
                       <div className="mt-2 flex items-center gap-2">

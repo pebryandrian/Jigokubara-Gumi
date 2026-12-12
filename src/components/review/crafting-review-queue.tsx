@@ -19,9 +19,9 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDateTime, formatNumber, getInitials } from "@/lib/utils";
+import { STOCK_UNIT_LABEL } from "@/lib/stock";
 import {
   CRAFTING_STATUS_LABELS,
-  ITEM_UNIT_LABELS,
   type CraftingStatus,
 } from "@/types";
 
@@ -186,7 +186,7 @@ export async function CraftingReviewQueue({
                       <span className="flex shrink-0 items-center gap-1.5 text-[11px] text-status-approved">
                         <PackageCheck className="size-3.5" />
                         {formatNumber(request.output_quantity)}{" "}
-                        {ITEM_UNIT_LABELS[request.output_unit]}{" "}
+                        {STOCK_UNIT_LABEL}{" "}
                         {request.output_item_name}
                       </span>
                     </div>
@@ -213,7 +213,7 @@ export async function CraftingReviewQueue({
                         </span>
                         <span className="tnum shrink-0 text-muted-foreground">
                           {formatNumber(item.quantity)}{" "}
-                          {ITEM_UNIT_LABELS[item.unit]}
+                          {STOCK_UNIT_LABEL}
                         </span>
                       </div>
                     ))}
