@@ -2820,6 +2820,45 @@ check(
   ) === 325000
 );
 
+// Migrasi 0039: harga paket mengikuti komponen secara otomatis.
+await db.exec("update public.items set sell_price = 800 where name = 'Peluru 9mm'");
+check(
+  "harga paket ikut berubah saat harga komponen diubah",
+  Number(
+    await scalar("select sell_price from public.items where id = $1", [paketSmgId])
+  ) === 370000
+);
+
+await db.exec("update public.items set sell_price = null where name = 'Peluru 9mm'");
+check(
+  "harga paket dikosongkan bila ada komponen tanpa harga",
+  (await scalar("select sell_price from public.items where id = $1", [paketSmgId])) ===
+    null
+);
+
+await db.exec("update public.items set sell_price = 500 where name = 'Peluru 9mm'");
+check(
+  "harga paket pulih setelah harga komponen diisi lagi",
+  Number(
+    await scalar("select sell_price from public.items where id = $1", [paketSmgId])
+  ) === 325000
+);
+
+await db.query(
+  "update public.item_bundle_contents set quantity = 100 where bundle_item_id = $1 and component_item_id = $2",
+  [paketSmgId, sembilanMmId]
+);
+check(
+  "harga paket ikut berubah saat isi paket diubah",
+  Number(
+    await scalar("select sell_price from public.items where id = $1", [paketSmgId])
+  ) === 300000
+);
+await db.query(
+  "update public.item_bundle_contents set quantity = 150 where bundle_item_id = $1 and component_item_id = $2",
+  [paketSmgId, sembilanMmId]
+);
+
 // Stok komponen.
 await setUser(waka);
 for (const [itemId, qty] of [

@@ -44,6 +44,9 @@ const UNIT_OPTIONS: ItemUnit[] = ["pcs", "paket", "clip"];
 const CURRENCY_OPTIONS: CurrencyKind[] = ["bersih", "kotor"];
 
 export function ItemFormDialog({ categories, item, trigger }: ItemFormDialogProps) {
+  /** Harga paket withdraw selalu turunan harga komponen (migrasi 0039). */
+  const isWithdrawBundle = item?.bundle_kind === "withdraw";
+
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -266,9 +269,12 @@ export function ItemFormDialog({ categories, item, trigger }: ItemFormDialogProp
               value={sellPrice}
               onChange={(event) => setSellPrice(event.target.value)}
               placeholder="Kosongkan bila belum ditentukan"
+              disabled={isWithdrawBundle}
             />
             <p className="text-xs text-muted-foreground">
-              Dipakai saat withdraw dibayar dengan Uang Putih.
+              {isWithdrawBundle
+                ? "Harga paket withdraw dihitung otomatis dari harga komponennya. Ubah harga komponen, bukan paketnya."
+                : "Dipakai saat withdraw dibayar dengan Uang Putih."}
             </p>
           </div>
 
@@ -280,9 +286,12 @@ export function ItemFormDialog({ categories, item, trigger }: ItemFormDialogProp
               value={sellPriceKotor}
               onChange={(event) => setSellPriceKotor(event.target.value)}
               placeholder="Kosongkan bila tidak dijual dengan Uang Merah"
+              disabled={isWithdrawBundle}
             />
             <p className="text-xs text-muted-foreground">
-              Isi bila barang ini juga bisa dibeli dengan Uang Merah.
+              {isWithdrawBundle
+                ? "Ikut dihitung ulang otomatis dari harga Uang Merah komponen."
+                : "Isi bila barang ini juga bisa dibeli dengan Uang Merah."}
             </p>
           </div>
 

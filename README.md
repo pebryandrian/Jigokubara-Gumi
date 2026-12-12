@@ -652,8 +652,12 @@ muncul di tab Withdraw pada `/order`:
 - **Tanpa stok sendiri.** `items.bundle_kind = 'withdraw'`. Tersedia =
   `min(floor(stok komponen / kebutuhan per paket))`, ditampilkan sebagai
   "X paket" di form withdraw dan Kelola Barang.
-- **Harga = jumlah harga komponen**, dihitung sekali saat migrasi dan bisa
-  diubah Waka lewat Kelola Barang.
+- **Harga = jumlah harga komponen, dihitung otomatis** (migrasi `0039`).
+  Trigger pada `items` dan `item_bundle_contents` menghitung ulang harga paket
+  setiap kali harga komponen atau isi paket berubah. Bila ada komponen tanpa
+  harga, harga paket dikosongkan sehingga withdraw ditolak dengan pesan jelas.
+  Kolom harga paket withdraw di Kelola Barang kini hanya-baca — ubah harga
+  komponennya.
 - **Cadangan stok ikut komponen.** Satu baris `order_items` mewakili satu
   paket (`bundle_item_id`), tetapi `reserved_stock_of` dan view stok
   menghitungnya sebagai kebutuhan komponen.

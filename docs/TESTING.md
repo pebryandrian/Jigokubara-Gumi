@@ -7,7 +7,7 @@
 | `npm run lint` | Lulus, 0 error |
 | `npm run typecheck` | Lulus |
 | `npm run build` | Lulus, 35 rute + proxy |
-| `npm run test:db` | **305 pemeriksaan lulus**, 0 gagal (offline, PGlite) |
+| `npm run test:db` | **315 pemeriksaan lulus**, 0 gagal (offline, PGlite) |
 | `npm run test:csv` | **9 pemeriksaan lulus**, 0 gagal (pembentuk CSV) |
 | `npm run test:dates` | **7 pemeriksaan lulus**, 0 gagal (helper tanggal) |
 | `npm run test:stock` | **13 pemeriksaan lulus**, 0 gagal (stok, harga & paket) |

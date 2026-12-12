@@ -748,10 +748,16 @@ paling aman untuk keamanan dan operasional organisasi.
      `item_stock`, dan ACC (`decide_order`) memperluasnya menjadi kebutuhan
      komponen. Dengan begitu riwayat order tetap menampilkan "PAKET PYTHON",
      bukan tiga baris komponen, dan peninjau melihat isinya.
-155. **Harga paket = jumlah harga komponen.** Dihitung sekali saat migrasi
-     dengan rumus proporsional (`harga × jumlah / pack_size`), lalu disimpan
-     di `items.sell_price` sehingga bisa diubah Waka. Harga paket hanya dipakai
-     untuk total order; stok tetap dihitung per komponen.
+155. **Harga paket = jumlah harga komponen.** Dihitung dengan rumus
+     proporsional (`harga × jumlah / pack_size`) lalu disimpan di
+     `items.sell_price`. Sejak migrasi `0039` nilainya **selalu diturunkan**
+     dari komponen: trigger `items_sync_bundle_price` dan
+     `bundle_contents_sync_price` memanggil `recompute_bundle_prices()` setiap
+     kali harga komponen atau isi paket berubah. Konsekuensinya harga paket
+     withdraw tidak bisa diubah manual (kolomnya hanya-baca di Kelola Barang);
+     bila ada komponen tanpa harga, harga paket dikosongkan agar withdraw
+     ditolak dengan pesan jelas. Harga paket hanya dipakai untuk total order;
+     stok tetap dihitung per komponen.
 156. **Paket tidak bisa dipakai sebagai bahan crafting.** Pemilih bahan
      menyaring `is_bundle`, jadi resep tidak bisa menunjuk paket yang tidak
      punya stok fisik.
@@ -875,6 +881,22 @@ paling aman untuk keamanan dan operasional organisasi.
 175. **Judul keadaan kosong memakai sans, bukan Cinzel.** Huruf dekoratif pada
      kalimat panjang ("Tidak ada permintaan withdraw menunggu") sulit dibaca;
      judul menu tetap Cinzel, isi keadaan kosong memakai font isi.
+
+## Fase 19 - Sinkronisasi Harga Paket (keputusan)
+
+168. **Harga paket withdraw dihitung ulang otomatis.** Migrasi `0034`
+     menghitungnya sekali, sehingga paket yang komponennya baru punya harga
+     belakangan (mis. Peluru 9mm) tetap tanpa harga. Migrasi `0039` menambah
+     `recompute_bundle_prices()` plus dua trigger:
+     `items_sync_bundle_price` (harga komponen berubah) dan
+     `bundle_contents_sync_price` (isi paket berubah). Paket withdraw dilewati
+     di trigger agar tidak terjadi perulangan, dan harga hanya ditulis bila
+     benar-benar berbeda.
+169. **Harga komponen adalah satu-satunya sumber kebenaran.** Harga paket
+     withdraw tidak lagi bisa diubah manual; kolomnya dinonaktifkan di dialog
+     Kelola Barang dengan keterangan. Bila ada komponen tanpa harga, harga
+     paket dikosongkan — bukan memakai angka lama — sehingga withdraw ditolak
+     dengan pesan yang jelas.
 
 ## Fase berikutnya (belum dikerjakan)
 
