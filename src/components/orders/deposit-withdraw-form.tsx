@@ -512,7 +512,7 @@ export function DepositWithdrawForm({
                             : soldOut
                               ? "Stok habis"
                               : noDepositPrice
-                                ? "Harga belum diatur"
+                                ? "Tanpa harga"
                                 : item.category_name ?? "Tanpa kategori"}
                           {!soldOut && !noDepositPrice && !item.is_bundle ? (
                             <span className="sm:hidden">

@@ -136,7 +136,7 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
         title="Brankas"
         description="Stok barang yang tercatat di brankas."
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge
               variant="outline"
               className="gap-1.5 border-gold/30 bg-gold/8 px-2.5 py-1 text-xs text-gold"

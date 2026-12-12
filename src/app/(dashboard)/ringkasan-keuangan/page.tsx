@@ -270,10 +270,9 @@ export default async function RingkasanKeuanganPage() {
           <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-gold/20 bg-gold/5">
             <Scale className="size-4 text-gold" />
           </span>
-          <p className="text-[11px] leading-relaxed text-muted-foreground">
-            Posisi bersih hanya informasi. Pembayaran pendapatan dan pelunasan
-            hutang withdraw tetap dicatat terpisah — memotong hutang dari
-            pendapatan dilakukan di luar sistem.
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Posisi bersih hanya informasi. Pendapatan dan pelunasan hutang
+            tetap dicatat terpisah.
           </p>
         </CardContent>
       </Card>

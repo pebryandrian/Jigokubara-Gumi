@@ -195,13 +195,15 @@ export default async function DashboardPage() {
               </AvatarFallback>
             </Avatar>
             <div className="space-y-1.5">
-              <p className="font-heading text-[11px] tracking-[0.32em] text-gold uppercase">
+              {/* Nama sudah tampil di judul halaman; di sini cukup identitas
+                  pendukung agar tidak ada dua baris besar yang sama. */}
+              <p className="font-heading text-[11px] tracking-[0.28em] text-gold uppercase">
                 {current.profile.rank?.name ?? "Anggota"} · Jigokubara-Gumi
               </p>
-              <h2 className="text-xl font-semibold sm:text-2xl">{displayName}</h2>
-              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <span>@{current.profile.username}</span>
-                <span className="text-muted-foreground">·</span>
+              <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                <span className="font-medium text-foreground">
+                  @{current.profile.username}
+                </span>
                 <StatusBadge status={current.profile.status} />
               </div>
             </div>

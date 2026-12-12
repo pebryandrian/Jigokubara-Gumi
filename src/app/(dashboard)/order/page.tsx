@@ -177,7 +177,7 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
         title="Deposit/Withdraw"
         description="Kirim deposit atau withdraw barang brankas."
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {pendingCount > 0 ? (
               <Badge
                 variant="outline"
