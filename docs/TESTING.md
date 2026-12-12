@@ -14,6 +14,7 @@
 | `npm run test:pcs` | **7 pemeriksaan lulus**, 0 gagal (konversi data lama) |
 | `npm run test:ammo` | **4 pemeriksaan lulus**, 0 gagal (ikon amunisi) |
 | `npm run test:redirect` | **8 pemeriksaan lulus**, 0 gagal (validasi tujuan `next`) |
+| `npm run test:preorder` | **19 pemeriksaan lulus**, 0 gagal (preorder senjata) |
 | `npm run check:supabase` | **Semua lulus** terhadap proyek Supabase nyata |
 | `npm run check:security` | **48/48 lulus** terhadap proyek Supabase nyata |
 | Uji browser lokal (desktop + mobile) | Lulus, 0 console error, 0 HTTP ≥ 400 |
@@ -36,6 +37,7 @@ Akun uji yang dipakai tercatat di [`TEST_ACCOUNTS.md`](TEST_ACCOUNTS.md).
 | `npm run test:pcs` | **7 pemeriksaan lulus**, 0 gagal |
 | `npm run test:ammo` | **4 pemeriksaan lulus**, 0 gagal |
 | `npm run test:redirect` | **8 pemeriksaan lulus**, 0 gagal |
+| `npm run test:preorder` | **19 pemeriksaan lulus**, 0 gagal |
 
 `npm run test:db` menjalankan PostgreSQL via **PGlite** dengan mock skema `auth`
 Supabase, lalu mengeksekusi seluruh migrasi, seed, bootstrap, dan skenario
@@ -146,6 +148,9 @@ keamanan. Cakupannya:
   Lunas/Hutang). Urutan kartu: senjata, vest/armor, peluru, paket, attachment,
   lalu alat heist paling bawah.
 - `?tab=withdraw` dan `?tab=ambil` pada `/order` dialihkan ke `/po`.
+- Tab **Preorder Senjata** di `/po` memuat semua senjata termasuk yang stoknya
+  kosong; baris preorder tidak mencadangkan stok dan ACC ditolak bila stok belum
+  cukup. `/po/daftar` menampilkan siapa memesan apa.
 - Deposit/withdraw banyak barang: satu batch, catatan wajib, bukti screenshot.
 - `/brankas` tidak memiliki tombol aksi (hanya melihat stok).
 - Ikon barang terisi di `items.image_path` untuk 53 barang; 12 barang memakai

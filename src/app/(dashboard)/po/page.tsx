@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PackageOpen, ShoppingBag } from "lucide-react";
+import { ClipboardList, PackageOpen, ShoppingBag } from "lucide-react";
 import { requireActiveMember } from "@/lib/permissions";
 import { listCatalog } from "@/services/inventory";
 import { PageHeader } from "@/components/layout/page-header";
@@ -54,6 +54,17 @@ export default async function PreparePage() {
               <Link href="/order">
                 <ShoppingBag className="size-3.5 text-gold" />
                 Deposit & Barang Disnaker
+              </Link>
+            </Button>
+            <Button
+              asChild
+              size="sm"
+              variant="outline"
+              className="h-8 gap-1.5 border-gold/35 text-gold hover:border-gold/55"
+            >
+              <Link href="/po/daftar">
+                <ClipboardList className="size-3.5" />
+                Daftar PO
               </Link>
             </Button>
             <Button asChild size="sm" variant="outline" className="h-8 gap-1.5">

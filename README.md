@@ -234,7 +234,7 @@ Script bersifat idempoten dan menulis satu baris audit log
 |---|---|
 | `/` | Publik — landing page (anggota aktif dialihkan ke `/dashboard`) |
 | `/login`, `/register` | Publik |
-| `/dashboard`, `/ringkasan`, `/brankas`, `/order`, `/po`, `/deposits`, `/payroll`, `/announcements` | Anggota aktif |
+| `/dashboard`, `/ringkasan`, `/brankas`, `/order`, `/po`, `/po/daftar`, `/deposits`, `/payroll`, `/announcements` | Anggota aktif |
 | `/ringkasan-keuangan` | `orders.review` atau `deposits.review` |
 | `/kelola` | `catalog.manage` atau `inventory.manage` |
 | `/treasury`, `/transactions` | `treasury.read` |
@@ -765,9 +765,10 @@ muncul di tab Withdraw pada `/order`:
 Menu tersendiri untuk mengambil perlengkapan prepare, tampil sebagai etalase
 kartu:
 
-- **Item Satuan / Paket & Bundle** — memisahkan barang lepas dari paket siap
-  ambil (PAKET PYTHON, PAKET SMG MK2, FULL SET).
-- **Filter ketersediaan** — Semua Barang, Siap Ambil, Stok Habis.
+- **Item Satuan / Paket & Bundle / Preorder Senjata** — memisahkan barang lepas,
+  paket siap ambil (PAKET PYTHON, PAKET SMG MK2, FULL SET), dan preorder senjata.
+- **Filter ketersediaan** — Semua Barang, Siap Ambil, Stok Habis (disembunyikan
+  pada tab preorder karena semua senjata memang ditampilkan).
 - **Pencarian** dan **pill kategori** dari sub-kategori barang. Urutannya
   **Senjata → Vest/Armor → Peluru → Paket → Attachment → Alat Rampok/Heist**,
   sehingga alat heist selalu di belakang.
@@ -779,7 +780,27 @@ kartu:
   screenshot opsional, dan status pembayaran Lunas/Hutang.
 - Barang **Disnaker** dan **Barang Haram** tidak masuk katalog ini; keduanya
   punya tab sendiri di `/order`.
-- Stok tetap diperiksa: jumlah melebihi stok ditolak sebelum dikirim.
+- Stok tetap diperiksa untuk withdraw biasa: jumlah melebihi stok ditolak
+  sebelum dikirim.
+
+### Preorder Senjata (migrasi `0043`)
+
+Tab **Preorder Senjata** memuat semua senjata, termasuk yang stoknya kosong.
+Bedanya dengan withdraw biasa:
+
+- **Stok tidak dicadangkan.** Baris preorder tidak dihitung di
+  `reserved_stock_of` maupun view `item_stock`, jadi barang yang sama tetap bisa
+  diambil orang lain lewat withdraw biasa.
+- **Stok dipotong saat ACC.** Bila stok belum cukup pada saat Waka menyetujui,
+  ACC ditolak dengan pesan "Stok … belum cukup untuk preorder" sehingga stok
+  tidak pernah menjadi negatif. Tambah stok lewat Restock lalu setujui lagi.
+- **Penanda di database.** `orders.is_preorder` menandai order memuat
+  preorder, `order_items.is_preorder` menandai barisnya.
+- **Daftar PO** di `/po/daftar` menampilkan siapa memesan apa, status, catatan,
+  dan nilai pesanan. Datanya dibaca dari view `preorder_overview` yang hanya
+  memuat kolom aman, sehingga semua anggota aktif bisa melihat tanpa membuka
+  order biasa milik orang lain.
+- Paket belum bisa dipesan lewat preorder karena isinya bergantung komponen.
 
 ## 8. Database
 
@@ -884,6 +905,7 @@ npm run test:stock # uji stok pcs & nilai uang proporsional
 npm run test:pcs   # uji konversi data lama (paket) ke pcs
 npm run test:ammo  # uji ikon amunisi (0036)
 npm run test:redirect # uji validasi tujuan setelah masuk
+npm run test:preorder # uji preorder senjata (0043)
 npm run test       # test:csv, test:dates, test:stock, test:pcs, test:ammo, lalu test:db
 npm run check:supabase  # cek koneksi, tabel, seed, RPC ke proyek Supabase nyata
 npm run check:security  # uji RLS/RPC memakai akun uji (butuh akun di docs/TEST_ACCOUNTS.md)

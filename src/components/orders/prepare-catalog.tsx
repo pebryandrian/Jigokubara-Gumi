@@ -6,6 +6,7 @@ import Image from "next/image";
 import {
   Boxes,
   Check,
+  Clock3,
   ImagePlus,
   Loader2,
   Package,
@@ -39,12 +40,14 @@ import { formatNumber } from "@/lib/utils";
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const ACCEPTED = ["image/png", "image/jpeg", "image/webp"];
 
-type Kind = "satuan" | "paket";
+type Kind = "satuan" | "paket" | "preorder";
 type Availability = "semua" | "siap" | "kosong";
 
 interface CartLine {
   quantity: string;
   currency: CurrencyKind;
+  /** Baris preorder: boleh melebihi stok dan tidak mencadangkan stok. */
+  preorder: boolean;
 }
 
 interface PrepareCatalogProps {
@@ -135,14 +138,26 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
+    const isPreorder = kind === "preorder";
 
     const matches = items.filter((item) => {
-      if (kind === "paket" ? !item.is_bundle : item.is_bundle) return false;
+      if (isPreorder) {
+        // Preorder hanya untuk senjata satuan (bukan paket).
+        if (item.is_bundle) return false;
+        if (groupLabel(item) !== "Senjata") return false;
+      } else if (kind === "paket" ? !item.is_bundle : item.is_bundle) {
+        return false;
+      }
+
       if (category !== "Semua" && groupLabel(item) !== category) return false;
 
       const stock = stockOf(item);
-      if (availability === "siap" && stock <= 0) return false;
-      if (availability === "kosong" && stock > 0) return false;
+      // Preorder sengaja menampilkan barang kosong; filter ketersediaan
+      // tidak berlaku agar semua senjata tetap terlihat.
+      if (!isPreorder) {
+        if (availability === "siap" && stock <= 0) return false;
+        if (availability === "kosong" && stock > 0) return false;
+      }
 
       if (!term) return true;
       return (
@@ -164,6 +179,9 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
   const satuanCount = items.filter((item) => !item.is_bundle).length;
   const paketCount = items.filter((item) => item.is_bundle).length;
   const siapCount = items.filter((item) => stockOf(item) > 0).length;
+  const senjataCount = items.filter(
+    (item) => !item.is_bundle && groupLabel(item) === "Senjata"
+  ).length;
 
   const lines = useMemo(
     () =>
@@ -172,11 +190,22 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
           const item = items.find((row) => row.id === id);
           const quantity = Number(value.quantity);
           if (!item || !Number.isInteger(quantity) || quantity <= 0) return null;
-          return { item, quantity, currency: value.currency };
+          return {
+            item,
+            quantity,
+            currency: value.currency,
+            preorder: value.preorder,
+          };
         })
         .filter(
-          (row): row is { item: ItemStock; quantity: number; currency: CurrencyKind } =>
-            row !== null
+          (
+            row
+          ): row is {
+            item: ItemStock;
+            quantity: number;
+            currency: CurrencyKind;
+            preorder: boolean;
+          } => row !== null
         ),
     [cart, items]
   );
@@ -205,6 +234,8 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
       [item.id]: {
         quantity: prev[item.id]?.quantity ?? "1",
         currency: prev[item.id]?.currency ?? defaultCurrency(item),
+        // Barang yang ditambahkan dari tab preorder ditandai preorder.
+        preorder: prev[item.id]?.preorder ?? kind === "preorder",
       },
     }));
   }
@@ -223,6 +254,7 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
       [item.id]: {
         quantity: raw,
         currency: prev[item.id]?.currency ?? defaultCurrency(item),
+        preorder: prev[item.id]?.preorder ?? kind === "preorder",
       },
     }));
   }
@@ -233,6 +265,7 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
       [item.id]: {
         quantity: prev[item.id]?.quantity ?? "1",
         currency,
+        preorder: prev[item.id]?.preorder ?? kind === "preorder",
       },
     }));
   }
@@ -328,7 +361,8 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
     }
 
     const overStock = lines.find(
-      ({ item, quantity }) => quantity > stockOf(item)
+      ({ item, quantity, preorder }) =>
+        !preorder && quantity > stockOf(item)
     );
     if (overStock) {
       setError(
@@ -354,10 +388,11 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
       }
 
       const result = await createOrderAction({
-        items: lines.map(({ item, quantity, currency }) => ({
+        items: lines.map(({ item, quantity, currency, preorder }) => ({
           item_id: item.id,
           quantity,
           currency,
+          preorder,
         })),
         note: note.trim(),
         proof_path: proofPath,
@@ -381,12 +416,17 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
   return (
     <>
       <div className="space-y-5 pb-28">
-        {/* ---------- Pemisah satuan / paket ---------- */}
-        <div className="inline-flex rounded-full border border-border bg-secondary/60 p-1">
+        {/* ---------- Pemisah satuan / paket / preorder ---------- */}
+        <div className="inline-flex flex-wrap gap-1 rounded-full border border-border bg-secondary/60 p-1">
           {(
             [
               { value: "satuan" as const, label: "Item Satuan", count: satuanCount },
               { value: "paket" as const, label: "Paket & Bundle", count: paketCount },
+              {
+                value: "preorder" as const,
+                label: "Preorder Senjata",
+                count: senjataCount,
+              },
             ]
           ).map((option) => (
             <button
@@ -396,7 +436,9 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
               aria-pressed={kind === option.value}
               className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
                 kind === option.value
-                  ? "bg-background text-foreground shadow-sm"
+                  ? option.value === "preorder"
+                    ? "bg-gold/15 text-gold shadow-sm"
+                    : "bg-background text-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -408,23 +450,36 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
           ))}
         </div>
 
-        {/* ---------- Ketersediaan ---------- */}
-        <div className="flex flex-wrap items-center gap-2">
-          {(
-            [
-              { value: "semua" as const, label: "Semua Barang", count: items.length },
-              { value: "siap" as const, label: "Siap Ambil", count: siapCount },
-              {
-                value: "kosong" as const,
-                label: "Stok Habis",
-                count: items.length - siapCount,
-              },
-            ]
-          ).map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => setAvailability(option.value)}
+        {kind === "preorder" ? (
+          <div className="flex items-start gap-2.5 rounded-lg border border-gold/30 bg-gold/8 px-3 py-2.5">
+            <Clock3 className="mt-0.5 size-4 shrink-0 text-gold" />
+            <p className="text-[11px] leading-relaxed text-muted-foreground">
+              <span className="font-medium text-gold">Preorder</span> — semua
+              senjata bisa dipesan walau stok kosong. Stok tidak dicadangkan;
+              barang baru dipotong saat Waka menyetujui. Bila stok belum cukup,
+              permintaan ditolak sampai stok ditambah.
+            </p>
+          </div>
+        ) : null}
+
+        {/* ---------- Ketersediaan (tidak relevan untuk preorder) ---------- */}
+        {kind === "preorder" ? null : (
+          <div className="flex flex-wrap items-center gap-2">
+            {(
+              [
+                { value: "semua" as const, label: "Semua Barang", count: items.length },
+                { value: "siap" as const, label: "Siap Ambil", count: siapCount },
+                {
+                  value: "kosong" as const,
+                  label: "Stok Habis",
+                  count: items.length - siapCount,
+                },
+              ]
+            ).map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => setAvailability(option.value)}
               aria-pressed={availability === option.value}
               className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors ${
                 availability === option.value
@@ -438,7 +493,8 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
               </span>
             </button>
           ))}
-        </div>
+          </div>
+        )}
 
         {/* ---------- Pencarian ---------- */}
         <div className="flex items-center gap-2">
@@ -501,7 +557,9 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
               const stock = stockOf(item);
               const soldOut = stock <= 0;
               const noPrice = price === null;
-              const disabled = soldOut || noPrice;
+              // Preorder boleh walau stok kosong; harga tetap wajib ada.
+              const isPreorderLine = line?.preorder ?? kind === "preorder";
+              const disabled = noPrice || (soldOut && !isPreorderLine);
               const quantity = line?.quantity ?? "1";
               const parsed = Number(quantity);
               const subtotal =
@@ -509,7 +567,7 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
                   ? proportionalAmount(price, parsed, item.pack_size)
                   : null;
               const overStock =
-                Number.isInteger(parsed) && parsed > stock;
+                !isPreorderLine && Number.isInteger(parsed) && parsed > stock;
               const dualPrice =
                 item.sell_price !== null && item.sell_price_kotor !== null;
 
@@ -525,13 +583,17 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
                       : "border-border bg-card hover:border-gold/30"
                   } ${disabled ? "opacity-70" : ""}`}
                 >
-                  {soldOut ? (
+                  {active ? (
+                    <span className="absolute top-3 right-3 flex size-5 items-center justify-center rounded-full bg-gold text-[#0B0614]">
+                      <Check className="size-3.5" strokeWidth={3} />
+                    </span>
+                  ) : soldOut && !isPreorderLine ? (
                     <span className="absolute top-3 right-3 rounded-md bg-destructive/15 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-destructive uppercase">
                       Stok habis
                     </span>
-                  ) : active ? (
-                    <span className="absolute top-3 right-3 flex size-5 items-center justify-center rounded-full bg-gold text-[#0B0614]">
-                      <Check className="size-3.5" strokeWidth={3} />
+                  ) : isPreorderLine ? (
+                    <span className="absolute top-3 right-3 rounded-md border border-gold/40 bg-gold/12 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-gold uppercase">
+                      PO
                     </span>
                   ) : null}
 
@@ -550,9 +612,16 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
                         {item.name}
                       </h3>
                       <p className="text-[11px] text-muted-foreground">
-                        Stok {formatNumber(stock)}{" "}
-                        {stockUnit(item)}
-                        {item.is_bundle ? " · Paket" : ""}
+                        {soldOut && isPreorderLine ? (
+                          <span className="text-status-pending">
+                            Stok kosong · bisa dipesan lewat preorder
+                          </span>
+                        ) : (
+                          <>
+                            Stok {formatNumber(stock)} {stockUnit(item)}
+                            {item.is_bundle ? " · Paket" : ""}
+                          </>
+                        )}
                       </p>
                     </div>
                   </div>
@@ -663,7 +732,14 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
                           </Button>
                         </div>
                         <p className="flex items-center justify-between text-[11px]">
-                          <span className="text-muted-foreground">Subtotal</span>
+                          <span className="flex items-center gap-1.5 text-muted-foreground">
+                            Subtotal
+                            {line?.preorder ? (
+                              <span className="rounded border border-gold/40 bg-gold/12 px-1 py-px text-[9px] font-semibold tracking-wide text-gold uppercase">
+                                PO
+                              </span>
+                            ) : null}
+                          </span>
                           {subtotal === null ? (
                             <span className="text-muted-foreground">—</span>
                           ) : (
@@ -674,6 +750,11 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
                             />
                           )}
                         </p>
+                        {line?.preorder && soldOut ? (
+                          <p className="text-[11px] text-status-pending">
+                            Stok kosong — dipesan sebagai preorder.
+                          </p>
+                        ) : null}
                         {overStock ? (
                           <p className="text-[11px] text-destructive">
                             Melebihi stok ({formatNumber(stock)}{" "}
@@ -779,13 +860,15 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
           <DialogHeader>
             <DialogTitle>Checkout permintaan</DialogTitle>
             <DialogDescription>
-              {lineCount} barang akan diminta. Stok dicadangkan begitu
-              permintaan dikirim.
+              {lineCount} barang akan diminta.
+              {lines.some((row) => row.preorder)
+                ? " Baris bertanda PO tidak mencadangkan stok dan baru dipotong saat disetujui."
+                : " Stok dicadangkan begitu permintaan dikirim."}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-1.5 border-y border-border py-2.5">
-            {lines.map(({ item, quantity, currency }) => {
+            {lines.map(({ item, quantity, currency, preorder }) => {
               const price = priceOf(item, currency);
               return (
                 <div
@@ -797,6 +880,11 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
                       {formatNumber(quantity)} {stockUnit(item)}×
                     </span>{" "}
                     {item.name}
+                    {preorder ? (
+                      <span className="ml-1 rounded border border-gold/40 bg-gold/12 px-1 py-px text-[9px] font-semibold tracking-wide text-gold uppercase">
+                        PO
+                      </span>
+                    ) : null}
                     {item.sell_price !== null && item.sell_price_kotor !== null ? (
                       <span
                         className={

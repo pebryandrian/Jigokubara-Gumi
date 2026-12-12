@@ -1041,6 +1041,27 @@ paling aman untuk keamanan dan operasional organisasi.
      fallback `var(--card)`), dan kolom jumlah menjadi sumur `bg-background`
      bergaris emas dengan angka lebih besar.
 
+## Fase 23 - Preorder Senjata (keputusan)
+
+188. **Preorder = pesan tanpa stok, tanpa mencadangkan stok.** Baris preorder
+     dilewati pada pemeriksaan stok `create_order` dan tidak dihitung
+     `reserved_stock_of` maupun view `item_stock`. Barang yang sama tetap bisa
+     diambil orang lain lewat withdraw biasa; preorder bukan klaim stok.
+189. **Stok dipotong saat ACC, bukan saat dipesan.** `decide_order` memeriksa
+     ketersediaan baris preorder sebelum menyetujui. Bila belum cukup, ACC
+     dibatalkan dengan pesan "Stok … belum cukup untuk preorder" sehingga stok
+     tidak pernah negatif. Setelah Restock, Waka menyetujui lagi.
+190. **Penanda per baris.** `order_items.is_preorder` dipakai agar satu order
+     boleh memuat campuran baris biasa dan preorder; `orders.is_preorder`
+     menandai order untuk tampilan dan daftar PO.
+191. **Daftar PO dibuka untuk semua anggota lewat view terbatas.**
+     `preorder_overview` (`security_invoker = false`) hanya memuat pemesan,
+     status, catatan, dan isi pesanan, dengan syarat `is_active_member()`.
+     Order biasa tidak ikut terbuka, jadi RLS `orders_select_own` tetap utuh.
+192. **Paket tidak bisa dipreorder.** Isi paket bergantung komponen, sehingga
+     "pesan walau kosong" tidak punya arti yang jelas; `create_order` menolak
+     preorder untuk `bundle_kind = 'withdraw'`.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,

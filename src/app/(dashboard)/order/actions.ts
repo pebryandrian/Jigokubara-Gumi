@@ -80,6 +80,8 @@ function revalidateOrders() {
   revalidatePath("/order");
   revalidatePath("/persetujuan");
   revalidatePath("/ringkasan-keuangan");
+  revalidatePath("/po");
+  revalidatePath("/po/daftar");
   revalidatePath("/brankas");
   revalidatePath("/kelola");
   revalidatePath("/dashboard");
@@ -88,7 +90,12 @@ function revalidateOrders() {
 }
 
 export async function createOrderAction(input: {
-  items: { item_id: string; quantity: number; currency?: "bersih" | "kotor" }[];
+  items: {
+    item_id: string;
+    quantity: number;
+    currency?: "bersih" | "kotor";
+    preorder?: boolean;
+  }[];
   note?: string;
   proof_path?: string;
   payment_status?: "lunas" | "hutang";
@@ -128,11 +135,15 @@ export async function createOrderAction(input: {
 
   if (error) return { error: mapRpcError(error.message) };
 
+  const hasPreorder = parsed.data.items.some((item) => item.preorder);
+
   revalidateOrders();
   return {
     ok: true,
     id: typeof data === "string" ? data : undefined,
-    message: "Permintaan withdraw dikirim. Stok sudah dicadangkan untukmu.",
+    message: hasPreorder
+      ? "Permintaan preorder dikirim. Stok akan dipotong saat disetujui."
+      : "Permintaan withdraw dikirim. Stok sudah dicadangkan untukmu.",
   };
 }
 

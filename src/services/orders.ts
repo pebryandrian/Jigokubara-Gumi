@@ -432,6 +432,135 @@ export async function listOrdersForReview(options: {
   };
 }
 
+export interface PreorderLine {
+  item_name: string;
+  quantity: number;
+  unit: string;
+}
+
+export interface PreorderRow {
+  order_id: string;
+  user_id: string;
+  ic_name: string;
+  username: string;
+  status: OrderStatus;
+  payment_status: OrderPaymentStatus;
+  total_bersih: number;
+  total_kotor: number;
+  note: string | null;
+  created_at: string;
+  decided_at: string | null;
+  rejection_reason: string | null;
+  items: PreorderLine[];
+  total_quantity: number;
+}
+
+export interface PreorderQueueResult {
+  items: PreorderRow[];
+  total: number;
+  page: number;
+  perPage: number;
+  totalPages: number;
+  /** Ringkasan seluruh PO, tidak terpengaruh paginasi. */
+  summary: {
+    pending: number;
+    approved: number;
+    rejected: number;
+    quantity: number;
+  };
+  error?: string;
+}
+
+/**
+ * Daftar PO (preorder senjata) untuk semua anggota aktif.
+ *
+ * Membaca view `preorder_overview` yang hanya memuat kolom aman: pemesan,
+ * status, catatan, dan isi pesanan. Order biasa tidak ikut terbuka.
+ */
+export async function listPreorderQueue(options?: {
+  status?: OrderStatus | "all";
+  page?: number;
+  perPage?: number;
+}): Promise<PreorderQueueResult> {
+  const supabase = await createClient();
+  const page = Math.max(1, options?.page ?? 1);
+  const perPage = options?.perPage ?? 20;
+  const from = (page - 1) * perPage;
+
+  const empty = {
+    items: [] as PreorderRow[],
+    total: 0,
+    page,
+    perPage,
+    totalPages: 1,
+    summary: { pending: 0, approved: 0, rejected: 0, quantity: 0 },
+  };
+
+  let query = supabase
+    .from("preorder_overview")
+    .select(
+      "order_id, user_id, ic_name, username, status, payment_status, total_bersih, total_kotor, note, created_at, decided_at, rejection_reason, items, total_quantity",
+      { count: "exact" }
+    )
+    .order("created_at", { ascending: false })
+    .range(from, from + perPage - 1);
+
+  if (options?.status && options.status !== "all") {
+    query = query.eq("status", options.status);
+  }
+
+  const { data, count, error } = await query;
+
+  // View belum ada sebelum migrasi 0043.
+  if (error) {
+    return {
+      ...empty,
+      error:
+        error.code === "42P01" || error.code === "42703"
+          ? "Daftar PO belum tersedia di database. Jalankan supabase/apply_all.sql."
+          : "Daftar PO tidak dapat dimuat.",
+    };
+  }
+
+  const rows = ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+    ...(row as unknown as PreorderRow),
+    total_bersih: toNumber(row.total_bersih),
+    total_kotor: toNumber(row.total_kotor),
+    total_quantity: Number(row.total_quantity ?? 0),
+    items: Array.isArray(row.items) ? (row.items as PreorderLine[]) : [],
+  }));
+
+  // Ringkasan dihitung dari seluruh PO (bukan hanya halaman ini).
+  const { data: allRows } = await supabase
+    .from("preorder_overview")
+    .select("status, total_quantity");
+
+  const summary = { pending: 0, approved: 0, rejected: 0, quantity: 0 };
+  for (const row of (allRows ?? []) as {
+    status: OrderStatus;
+    total_quantity: number;
+  }[]) {
+    if (row.status === "menunggu") summary.pending += 1;
+    else if (row.status === "disetujui" || row.status === "selesai") {
+      summary.approved += 1;
+    } else if (row.status === "ditolak" || row.status === "dibatalkan") {
+      summary.rejected += 1;
+    }
+    if (row.status !== "ditolak" && row.status !== "dibatalkan") {
+      summary.quantity += Number(row.total_quantity ?? 0);
+    }
+  }
+
+  return {
+    items: rows,
+    total: count ?? 0,
+    page,
+    perPage,
+    totalPages: Math.max(1, Math.ceil((count ?? 0) / perPage)),
+    summary,
+  };
+}
+
 export async function countOrdersByStatus(
   status: OrderStatus
 ): Promise<number> {

@@ -183,6 +183,8 @@ export const orderLineSchema = z.object({
     .min(1, "Jumlah minimal 1.")
     .max(9999, "Jumlah terlalu besar."),
   currency: z.enum(["bersih", "kotor"]).optional(),
+  /** Baris preorder: boleh melebihi stok, tidak mencadangkan stok. */
+  preorder: z.boolean().optional(),
 });
 
 export const createOrderSchema = z.object({
