@@ -388,6 +388,12 @@ export interface BusinessDeal {
   rejection_reason: string | null;
   created_at: string;
   updated_at: string;
+  /** keluar = organisasi membayar, masuk = organisasi menerima uang. */
+  money_direction?: BusinessDirection | null;
+  /** Akun brankas uang yang dipakai. */
+  money_currency?: TreasuryAccountCode | null;
+  /** Nominal uang; null berarti transaksi murni barter barang. */
+  money_amount?: number | null;
   items?: BusinessDealItem[];
   requester?: {
     ic_name: string;

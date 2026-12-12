@@ -924,6 +924,28 @@ paling aman untuk keamanan dan operasional organisasi.
      `business_deals` belum ada (`PGRST205`), halaman menampilkan satu banner
      "Jalankan apply_all.sql" alih-alih galat mentah, mengikuti pola fallback
      kolom yang sudah dipakai fitur lain.
+183. **Bisnis juga mencatat uang, bukan hanya barter (migrasi `0042`).**
+     Sebagian transaksi antar kelompok adalah jual-beli. Karena itu
+     `business_deals` menyimpan `money_direction`, `money_currency`, dan
+     `money_amount` — satu bagian uang per transaksi, bukan daftar baris uang
+     terpisah. Satu bagian sudah cukup untuk pembelian, penjualan, maupun
+     penyeimbang barter, dan membuat pemeriksaan saldo tetap sederhana.
+184. **Uang memakai akun brankas uang, bukan tabel baru.** Saat ACC, RPC
+     menulis `treasury_transactions` berstatus `disetujui` dengan
+     `reference = id transaksi bisnis`. Dengan begitu saldo Uang Putih/Merah,
+     halaman `/transactions`, dan laporan keuangan otomatis ikut tanpa
+     perubahan apa pun di modul treasury.
+185. **Uang tidak dicadangkan.** Tidak ada reservasi saldo selama menunggu,
+     berbeda dari stok barang. Alasannya: uang tidak "hilang" saat dipakai
+     transaksi lain, dan saldo diperiksa dua kali — saat pengajuan dan saat
+     ACC — sehingga transaksi tidak akan membuat saldo negatif.
+186. **Nominal uang diperiksa sebelum dan sesudah.** Saldo kurang ditolak
+     sejak pengajuan agar anggota tidak menunggu verifikasi untuk transaksi
+     yang pasti gagal, lalu diperiksa ulang di ACC untuk menangkap perubahan
+     saldo selama menunggu.
+187. **Transaksi uang saja diperbolehkan.** Aturan "minimal satu barang atau
+     uang" menggantikan "minimal satu barang" agar pembayaran tunai ke mitra
+     tetap bisa dicatat.
 
 ## Fase 22 - Keterbacaan (keputusan)
 

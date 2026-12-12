@@ -4,6 +4,7 @@ import {
   Handshake,
   History,
   MessageSquare,
+  Wallet,
 } from "lucide-react";
 import { CancelBusinessButton } from "@/components/business/cancel-business-button";
 import { ItemThumb } from "@/components/inventory/item-thumb";
@@ -97,8 +98,8 @@ export function BusinessHistory({ deals }: BusinessHistoryProps) {
       {deals.map((deal) => {
         const out = groupItems(deal.items, "keluar");
         const masuk = groupItems(deal.items, "masuk");
-        const outValue = dealValue(deal.items, "keluar");
-        const inValue = dealValue(deal.items, "masuk");
+        const outValue = dealValue(deal, "keluar");
+        const inValue = dealValue(deal, "masuk");
 
         return (
           <li key={deal.id} className="py-4 first:pt-0 last:pb-0">
@@ -127,6 +128,29 @@ export function BusinessHistory({ deals }: BusinessHistoryProps) {
               <DirectionList direction="keluar" items={out} />
               <DirectionList direction="masuk" items={masuk} />
             </div>
+
+            {deal.money_amount ? (
+              <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+                <Wallet className="size-3.5 text-gold" />
+                <span className="text-muted-foreground">
+                  {deal.money_direction === "keluar"
+                    ? "Kita bayar"
+                    : "Kita terima"}
+                </span>
+                <Money
+                  value={deal.money_amount}
+                  className={`font-semibold ${
+                    deal.money_direction === "keluar"
+                      ? "text-rose-300"
+                      : "text-status-approved"
+                  }`}
+                  mutedClassName="text-muted-foreground"
+                />
+                <span className="text-muted-foreground">
+                  {deal.money_currency === "putih" ? "Uang Putih" : "Uang Merah"}
+                </span>
+              </p>
+            ) : null}
 
             {outValue > 0 || inValue > 0 ? (
               <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">

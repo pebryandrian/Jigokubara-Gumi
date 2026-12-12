@@ -2885,6 +2885,159 @@ await expectError(
 await db.query("select public.cancel_business_deal($1)", [ownDealId]);
 await reset();
 
+// ------------------------------------------------------------
+// Bisnis dengan uang: pembelian (uang keluar, barang masuk)
+// ------------------------------------------------------------
+await setUser(waka);
+await db.query(
+  "select public.record_treasury_transaction($1, 'masuk'::public.treasury_transaction_type, 500000, 'Modal bisnis uji', null)",
+  [
+    await scalar(
+      "select id from public.treasury_accounts where code = 'putih'"
+    ),
+  ]
+);
+await reset();
+
+const putihAccountId = await scalar(
+  "select id from public.treasury_accounts where code = 'putih'"
+);
+const balanceBefore = await scalar("select public.treasury_balance($1)", [
+  putihAccountId,
+]);
+check("saldo uji Uang Putih tersedia", balanceBefore >= 500000);
+
+// Pembelian: bayar Uang Putih, terima Paketan Borax.
+await setUser(aniki);
+const buyDealId = await scalar(
+  "select public.submit_business_deal($1, $2::jsonb, $3::jsonb, $4, $5, $6, $7)",
+  [
+    "Mitra Beli",
+    "[]",
+    JSON.stringify([{ item_id: boraxId, quantity: 100 }]),
+    "Beli paketan dengan uang",
+    "keluar",
+    "putih",
+    250000,
+  ]
+);
+await reset();
+const buyDealMoney = await scalar(
+  "select money_amount from public.business_deals where id = $1",
+  [buyDealId]
+);
+const buyDealCurrency = await scalar(
+  "select money_currency::text from public.business_deals where id = $1",
+  [buyDealId]
+);
+const buyDealDirection = await scalar(
+  "select money_direction::text from public.business_deals where id = $1",
+  [buyDealId]
+);
+check(
+  "transaksi bisnis menyimpan bagian uang",
+  Number(buyDealMoney) === 250000 &&
+    buyDealCurrency === "putih" &&
+    buyDealDirection === "keluar",
+  `amount=${buyDealMoney} currency=${buyDealCurrency} direction=${buyDealDirection}`
+);
+
+await setUser(waka);
+await db.query("select public.decide_business_deal($1, true, null)", [buyDealId]);
+await reset();
+check(
+  "ACC pembelian memotong saldo Uang Putih",
+  Number(await scalar("select public.treasury_balance($1)", [putihAccountId])) ===
+    Number(balanceBefore) - 250000
+);
+check(
+  "ACC pembelian menambah stok barang masuk",
+  (await scalar(
+    "select count(*)::int from public.stock_movements where movement_type = 'business_in' and reference_id = $1",
+    [buyDealId]
+  )) === 1
+);
+check(
+  "ACC pembelian mencatat transaksi brankas uang",
+  (await scalar(
+    "select count(*)::int from public.treasury_transactions where reference = $1 and type = 'keluar'",
+    [buyDealId]
+  )) === 1
+);
+
+// Penjualan: serahkan barang, terima Uang Putih.
+await setUser(aniki);
+const sellDealId = await scalar(
+  "select public.submit_business_deal($1, $2::jsonb, $3::jsonb, null, $4, $5, $6)",
+  [
+    "Mitra Jual",
+    JSON.stringify([{ item_id: jamurId, quantity: 10 }]),
+    "[]",
+    "masuk",
+    "putih",
+    75000,
+  ]
+);
+await reset();
+await setUser(waka);
+await db.query("select public.decide_business_deal($1, true, null)", [sellDealId]);
+await reset();
+check(
+  "ACC penjualan menambah saldo Uang Putih",
+  Number(await scalar("select public.treasury_balance($1)", [putihAccountId])) ===
+    Number(balanceBefore) - 250000 + 75000
+);
+
+// Uang keluar melebihi saldo ditolak sejak pengajuan.
+await setUser(aniki);
+await expectError(
+  "uang keluar melebihi saldo ditolak",
+  () =>
+    db.query(
+      "select public.submit_business_deal($1, $2::jsonb, $3::jsonb, null, $4, $5, $6)",
+      ["Mitra Miskin", "[]", "[]", "keluar", "merah", 999999]
+    ),
+  "tidak mencukupi"
+);
+
+// Bagian uang harus lengkap.
+await expectError(
+  "uang tanpa jenis ditolak",
+  () =>
+    db.query(
+      "select public.submit_business_deal($1, $2::jsonb, $3::jsonb, null, $4, $5, $6)",
+      ["Mitra Setengah", "[]", "[]", "keluar", null, 1000]
+    ),
+  "lengkap"
+);
+
+// Nominal nol ditolak.
+await expectError(
+  "nominal uang nol ditolak",
+  () =>
+    db.query(
+      "select public.submit_business_deal($1, $2::jsonb, $3::jsonb, null, $4, $5, $6)",
+      ["Mitra Nol", "[]", "[]", "masuk", "putih", 0]
+    ),
+  "lebih dari nol"
+);
+await reset();
+
+// Transaksi uang saja (tanpa barang) diperbolehkan.
+await setUser(aniki);
+const moneyOnlyId = await scalar(
+  "select public.submit_business_deal($1, $2::jsonb, $3::jsonb, null, $4, $5, $6)",
+  ["Mitra Tunai", "[]", "[]", "masuk", "merah", 50000]
+);
+await reset();
+check(
+  "transaksi uang saja dapat diajukan",
+  typeof moneyOnlyId === "string"
+);
+await setUser(aniki);
+await db.query("select public.cancel_business_deal($1)", [moneyOnlyId]);
+await reset();
+
 // ============================================================
 // FASE 10b — Paketan Tambang dipecah saat setoran
 // ============================================================

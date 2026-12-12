@@ -29,6 +29,12 @@ function mapRpcError(message: string) {
   if (normalized.includes("mitra")) {
     return "Nama kelompok mitra harus 2–80 karakter.";
   }
+  if (normalized.includes("saldo")) {
+    return "Saldo brankas uang tidak mencukupi untuk transaksi ini.";
+  }
+  if (normalized.includes("uang")) {
+    return "Bagian uang tidak lengkap: isi arah, jenis, dan nominal.";
+  }
   if (normalized.includes("tidak mencukupi")) {
     return "Stok barang keluar tidak mencukupi. Kurangi jumlahnya atau tunggu stok masuk.";
   }
@@ -78,6 +84,9 @@ export async function submitBusinessDealAction(input: {
   out: { item_id: string; quantity: number }[];
   in: { item_id: string; quantity: number }[];
   note?: string;
+  money_direction?: "keluar" | "masuk" | null;
+  money_currency?: "putih" | "merah" | null;
+  money_amount?: number | null;
 }): Promise<BusinessActionResult> {
   const current = await getCurrentUserWithPermissions();
 
@@ -118,7 +127,37 @@ export async function submitBusinessDealAction(input: {
     p_out: parsed.data.out,
     p_in: parsed.data.in,
     p_note: parsed.data.note ?? null,
+    p_money_direction: parsed.data.money_direction ?? null,
+    p_money_currency: parsed.data.money_currency ?? null,
+    p_money_amount: parsed.data.money_amount ?? null,
   });
+
+  // Sebelum migrasi 0042 dijalankan, RPC masih memakai empat argumen.
+  if (error && /could not find the function/i.test(error.message)) {
+    if (parsed.data.money_amount) {
+      return {
+        error:
+          "Uang pada transaksi bisnis belum aktif di database. Jalankan supabase/apply_all.sql, atau kirim tanpa uang.",
+      };
+    }
+
+    const legacy = await supabase.rpc("submit_business_deal", {
+      p_partner_name: parsed.data.partner_name,
+      p_out: parsed.data.out,
+      p_in: parsed.data.in,
+      p_note: parsed.data.note ?? null,
+    });
+
+    if (legacy.error) return { error: mapRpcError(legacy.error.message) };
+
+    revalidateBusiness();
+    return {
+      ok: true,
+      id: typeof legacy.data === "string" ? legacy.data : undefined,
+      message:
+        "Transaksi bisnis dikirim tanpa uang karena kolom uang belum aktif di database.",
+    };
+  }
 
   if (error) return { error: mapRpcError(error.message) };
 

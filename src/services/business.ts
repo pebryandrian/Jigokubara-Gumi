@@ -10,7 +10,13 @@ import type {
 import { ITEM_COLUMNS } from "@/services/inventory";
 
 const DEAL_COLUMNS =
-  "id, partner_name, note, status, user_id, processed_by, decided_at, rejection_reason, created_at, updated_at";
+  "id, partner_name, note, status, user_id, processed_by, decided_at, rejection_reason, created_at, updated_at, money_direction, money_currency, money_amount";
+
+/** Dipakai bila migrasi 0042 (uang pada Bisnis) belum dijalankan. */
+const DEAL_COLUMNS_LEGACY = DEAL_COLUMNS.replace(
+  ", money_direction, money_currency, money_amount",
+  ""
+);
 
 const ITEM_COLUMNS_FOR_DEAL =
   "id, deal_id, item_id, item_name, unit, direction, quantity, unit_price, created_at";
@@ -31,6 +37,11 @@ function normalizeDeal(row: Record<string, unknown>): BusinessDeal {
     ...(row as unknown as BusinessDeal),
     partner_name: String(row.partner_name ?? ""),
     status: (row.status as BusinessStatus) ?? "menunggu",
+    money_amount: toNullableNumber(row.money_amount),
+    money_direction:
+      (row.money_direction as BusinessDeal["money_direction"]) ?? null,
+    money_currency:
+      (row.money_currency as BusinessDeal["money_currency"]) ?? null,
   };
 }
 
@@ -142,18 +153,27 @@ export async function listMyBusinessDeals(options?: {
 
   if (!user) return { items: [], error: "Sesi tidak valid." };
 
-  let query = supabase
-    .from("business_deals")
-    .select(DEAL_COLUMNS)
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: false })
-    .limit(options?.limit ?? 50);
+  const build = (columns: string) => {
+    let query = supabase
+      .from("business_deals")
+      .select(columns)
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(options?.limit ?? 50);
 
-  if (options?.status && options.status !== "all") {
-    query = query.eq("status", options.status);
+    if (options?.status && options.status !== "all") {
+      query = query.eq("status", options.status);
+    }
+
+    return query;
+  };
+
+  let { data, error } = await build(DEAL_COLUMNS);
+
+  // Kolom uang baru ada sejak migrasi 0042.
+  if (error?.code === "42703") {
+    ({ data, error } = await build(DEAL_COLUMNS_LEGACY));
   }
-
-  const { data, error } = await query;
 
   if (error) {
     return {
@@ -191,17 +211,28 @@ export async function listBusinessDealsForReview(options: {
   const perPage = options.perPage ?? 15;
   const from = (page - 1) * perPage;
 
-  let query = supabase
-    .from("business_deals")
-    .select(DEAL_COLUMNS, { count: "exact" });
+  const build = (columns: string) => {
+    let query = supabase.from("business_deals").select(columns, {
+      count: "exact" as const,
+    });
 
-  if (options.status && options.status !== "all") {
-    query = query.eq("status", options.status);
-  }
+    if (options.status && options.status !== "all") {
+      query = query.eq("status", options.status);
+    }
 
-  const { data, count, error } = await query
+    return query;
+  };
+
+  let { data, count, error } = await build(DEAL_COLUMNS)
     .order("created_at", { ascending: options.status === "menunggu" })
     .range(from, from + perPage - 1);
+
+  // Kolom uang baru ada sejak migrasi 0042.
+  if (error?.code === "42703") {
+    ({ data, count, error } = await build(DEAL_COLUMNS_LEGACY)
+      .order("created_at", { ascending: options.status === "menunggu" })
+      .range(from, from + perPage - 1));
+  }
 
   if (error) {
     return {
@@ -367,15 +398,28 @@ export async function listBusinessItems(): Promise<{
   return { items };
 }
 
-/** Ringkasan nilai satu arah transaksi, dihitung dari snapshot harga. */
+/**
+ * Ringkasan nilai satu arah transaksi, dihitung dari snapshot harga barang
+ * ditambah uang pada arah yang sama (bila ada).
+ */
 export function dealValue(
-  items: BusinessDealItem[] | undefined,
+  deal: Pick<
+    BusinessDeal,
+    "items" | "money_direction" | "money_amount"
+  > | null,
   direction: "keluar" | "masuk"
 ): number {
-  return (items ?? [])
+  if (!deal) return 0;
+
+  const goods = (deal.items ?? [])
     .filter((item) => item.direction === direction)
     .reduce(
       (total, item) => total + (item.unit_price ?? 0) * item.quantity,
       0
     );
+
+  const money =
+    deal.money_direction === direction ? Number(deal.money_amount ?? 0) : 0;
+
+  return goods + money;
 }

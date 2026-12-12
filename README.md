@@ -577,13 +577,30 @@ tampil saat setoran.
 
 ## 7i-b. Fitur Bisnis antar kelompok (migrasi 0038, cakupan 0041)
 
-Menu `/bisnis` mencatat **barter barang dengan kelompok lain**. Satu transaksi
-punya dua arah sekaligus:
+Menu `/bisnis` mencatat **barter dan jual-beli barang dengan kelompok lain**.
+Satu transaksi punya dua arah sekaligus:
 
 ```
 Keluar : 1.000 Pcs Paketan Singkong + 1.000 Pcs Paketan Borax
 Masuk  : 2.000 Pcs Paketan Jamur
 ```
+
+**Uang (migrasi 0042).** Bisnis tidak harus barter barang. Bagian **Uang**
+punya tiga pilihan:
+
+| Pilihan | Arti |
+|---|---|
+| Tanpa uang | Barter murni barang |
+| Kita bayar | Uang keluar dari brankas uang, barang masuk ke stok |
+| Kita terima | Barang keluar dari stok, uang masuk ke brankas uang |
+
+- Jenis uang: **Uang Putih** atau **Uang Merah**, dengan nominal bebas.
+- Saldo akun yang dipilih ditampilkan; bila "Kita bayar" melebihi saldo,
+  pengajuan ditolak sejak awal (dan diperiksa ulang saat ACC).
+- Saat ACC, uang dicatat sebagai transaksi brankas uang berstatus **disetujui**,
+  sehingga saldo dan halaman `/transactions` ikut bergerak.
+- Uang dapat digabung dengan barang, mis. menyerahkan barang plus uang untuk
+  menyeimbangkan nilai.
 
 - Tab **Ajukan** memilih kelompok mitra, lalu baris **Barang keluar** (kita
   serahkan) dan **Barang masuk** (kita terima). Keduanya bisa berisi beberapa

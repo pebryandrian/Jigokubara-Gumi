@@ -12,6 +12,7 @@ import {
   listBusinessItems,
   listMyBusinessDeals,
 } from "@/services/business";
+import { getTreasuryOverview } from "@/services/treasury";
 import { PageHeader } from "@/components/layout/page-header";
 import { BusinessForm } from "@/components/business/business-form";
 import { BusinessHistory } from "@/components/business/business-history";
@@ -44,10 +45,18 @@ export default async function BisnisPage({ searchParams }: BisnisPageProps) {
     ? (requested as Tab)
     : "ajukan";
 
-  const [catalog, myDeals] = await Promise.all([
+  const [catalog, myDeals, treasury] = await Promise.all([
     listBusinessItems(),
     listMyBusinessDeals({ limit: 50 }),
+    getTreasuryOverview(),
   ]);
+
+  const balances = {
+    putih:
+      treasury.accounts.find((account) => account.code === "putih")?.balance ?? 0,
+    merah:
+      treasury.accounts.find((account) => account.code === "merah")?.balance ?? 0,
+  };
 
   const pendingCount = myDeals.items.filter(
     (deal) => deal.status === "menunggu"
@@ -141,7 +150,7 @@ export default async function BisnisPage({ searchParams }: BisnisPageProps) {
         ) : (
           <Card className="surface-panel border-gold/15">
             <CardContent>
-              <BusinessForm items={catalog.items} />
+              <BusinessForm items={catalog.items} balances={balances} />
             </CardContent>
           </Card>
         )

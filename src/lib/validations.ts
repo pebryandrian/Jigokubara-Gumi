@@ -503,11 +503,34 @@ export const submitBusinessDealSchema = z
       .max(20, "Maksimal 20 jenis barang keluar."),
     in: z.array(businessLineSchema).max(20, "Maksimal 20 jenis barang masuk."),
     note: z.string().trim().max(300, "Catatan maksimal 300 karakter.").optional(),
+    /** Bagian uang; kosong berarti transaksi murni barter barang. */
+    money_direction: z.enum(["keluar", "masuk"]).nullable().optional(),
+    money_currency: z.enum(["putih", "merah"]).nullable().optional(),
+    money_amount: z.coerce
+      .number()
+      .positive("Nominal uang harus lebih dari nol.")
+      .max(9_999_999_999, "Nominal uang terlalu besar.")
+      .nullable()
+      .optional(),
   })
-  .refine((value) => value.out.length + value.in.length > 0, {
-    message: "Isi minimal satu barang keluar atau masuk.",
+  .refine((value) => value.out.length + value.in.length > 0 || Boolean(value.money_amount), {
+    message: "Isi minimal satu barang atau uang.",
     path: ["out"],
-  });
+  })
+  .refine(
+    (value) => {
+      const filled = [
+        value.money_direction,
+        value.money_currency,
+        value.money_amount,
+      ].filter((part) => part !== null && part !== undefined);
+      return filled.length === 0 || filled.length === 3;
+    },
+    {
+      message: "Uang harus lengkap: arah, jenis, dan nominal.",
+      path: ["money_amount"],
+    }
+  );
 
 export const decideBusinessDealSchema = z.object({
   deal_id: z.string().uuid("Transaksi bisnis tidak valid."),

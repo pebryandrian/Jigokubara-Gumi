@@ -9,6 +9,7 @@ import {
   Loader2,
   Plus,
   Trash2,
+  Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
 import { submitBusinessDealAction } from "@/app/(dashboard)/bisnis/actions";
@@ -25,6 +26,8 @@ import type { BusinessDirection, ItemStock } from "@/types";
 
 interface BusinessFormProps {
   items: ItemStock[];
+  /** Saldo Uang Putih & Uang Merah, untuk menampilkan batas pembayaran. */
+  balances?: { putih: number; merah: number };
 }
 
 interface Line {
@@ -48,7 +51,9 @@ function pricePerPcs(item: ItemStock | null): number | null {
   return price / packSize;
 }
 
-export function BusinessForm({ items }: BusinessFormProps) {
+type MoneyMode = "tanpa" | "keluar" | "masuk";
+
+export function BusinessForm({ items, balances }: BusinessFormProps) {
   const router = useRouter();
 
   const [partner, setPartner] = useState("");
@@ -57,6 +62,11 @@ export function BusinessForm({ items }: BusinessFormProps) {
     { key: nextKey(), direction: "keluar", itemId: "", quantity: "" },
     { key: nextKey(), direction: "masuk", itemId: "", quantity: "" },
   ]);
+  const [moneyMode, setMoneyMode] = useState<MoneyMode>("tanpa");
+  const [moneyCurrency, setMoneyCurrency] = useState<"putih" | "merah">(
+    "putih"
+  );
+  const [moneyAmount, setMoneyAmount] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -68,8 +78,17 @@ export function BusinessForm({ items }: BusinessFormProps) {
   const outLines = lines.filter((line) => line.direction === "keluar");
   const inLines = lines.filter((line) => line.direction === "masuk");
 
+  const parsedMoney = Number(moneyAmount);
+  const validMoney =
+    moneyAmount.trim() !== "" &&
+    Number.isFinite(parsedMoney) &&
+    parsedMoney > 0 &&
+    parsedMoney <= 9_999_999_999;
+  const moneyIncluded = moneyMode !== "tanpa" && validMoney;
+  const moneyValue = moneyIncluded ? parsedMoney : 0;
+
   function valueOf(direction: BusinessDirection) {
-    return lines
+    const goods = lines
       .filter((line) => line.direction === direction)
       .reduce((total, line) => {
         const item = itemMap.get(line.itemId) ?? null;
@@ -80,6 +99,9 @@ export function BusinessForm({ items }: BusinessFormProps) {
         }
         return total + price * quantity;
       }, 0);
+
+    const money = moneyMode === direction ? moneyValue : 0;
+    return goods + money;
   }
 
   const outValue = valueOf("keluar");
@@ -110,6 +132,9 @@ export function BusinessForm({ items }: BusinessFormProps) {
       { key: nextKey(), direction: "keluar", itemId: "", quantity: "" },
       { key: nextKey(), direction: "masuk", itemId: "", quantity: "" },
     ]);
+    setMoneyMode("tanpa");
+    setMoneyCurrency("putih");
+    setMoneyAmount("");
     setError(null);
   }
 
@@ -128,8 +153,23 @@ export function BusinessForm({ items }: BusinessFormProps) {
       (line) => line.itemId !== "" || line.quantity.trim() !== ""
     );
 
-    if (filled.length === 0) {
-      return "Isi minimal satu barang keluar atau masuk.";
+    if (filled.length === 0 && moneyMode === "tanpa") {
+      return "Isi minimal satu barang atau uang pada transaksi.";
+    }
+
+    if (moneyMode !== "tanpa") {
+      if (!validMoney) {
+        return "Nominal uang harus lebih dari nol.";
+      }
+
+      if (moneyMode === "keluar" && balances) {
+        const available = balances[moneyCurrency];
+        if (parsedMoney > available) {
+          return `Saldo Uang ${
+            moneyCurrency === "putih" ? "Putih" : "Merah"
+          } tidak cukup: tersedia $${formatNumber(available)}.`;
+        }
+      }
     }
 
     for (const line of filled) {
@@ -187,6 +227,9 @@ export function BusinessForm({ items }: BusinessFormProps) {
         out: toPayload("keluar"),
         in: toPayload("masuk"),
         note: note.trim() || undefined,
+        money_direction: moneyIncluded ? moneyMode : null,
+        money_currency: moneyIncluded ? moneyCurrency : null,
+        money_amount: moneyIncluded ? parsedMoney : null,
       });
 
       if (result.error) {
@@ -410,6 +453,121 @@ export function BusinessForm({ items }: BusinessFormProps) {
         {renderSection("masuk")}
       </div>
 
+      {/* Bagian uang: barter murni, pembelian, atau penjualan. */}
+      <div className="space-y-3 rounded-xl border border-border bg-card/60 p-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="flex size-8 items-center justify-center rounded-md border border-gold/30 bg-gold/10 text-gold">
+              <Wallet className="size-4" />
+            </span>
+            <div>
+              <p className="text-sm font-semibold text-foreground">Uang</p>
+              <p className="text-xs text-muted-foreground">
+                Kosongkan bila murni barter barang.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              { value: "tanpa", label: "Tanpa uang" },
+              { value: "keluar", label: "Kita bayar" },
+              { value: "masuk", label: "Kita terima" },
+            ] as { value: MoneyMode; label: string }[]
+          ).map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              onClick={() => setMoneyMode(option.value)}
+              aria-pressed={moneyMode === option.value}
+              className={`h-8 rounded-md border px-3 text-xs font-medium transition-colors ${
+                moneyMode === option.value
+                  ? "border-gold bg-gold/15 text-gold"
+                  : "border-border text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+              }`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+
+        {moneyMode !== "tanpa" ? (
+          <div className="flex flex-wrap items-end gap-2">
+            <div>
+              <Label className="text-[11px] tracking-wide text-muted-foreground uppercase">
+                Jenis
+              </Label>
+              <div className="mt-1 flex rounded-md border border-border bg-secondary/60 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setMoneyCurrency("putih")}
+                  aria-pressed={moneyCurrency === "putih"}
+                  className={`h-8 rounded px-3 text-xs font-medium transition-colors ${
+                    moneyCurrency === "putih"
+                      ? "bg-gold/20 text-gold"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Uang Putih
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMoneyCurrency("merah")}
+                  aria-pressed={moneyCurrency === "merah"}
+                  className={`h-8 rounded px-3 text-xs font-medium transition-colors ${
+                    moneyCurrency === "merah"
+                      ? "bg-rose-400/20 text-rose-300"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Uang Merah
+                </button>
+              </div>
+            </div>
+
+            <div className="w-40">
+              <Label
+                htmlFor="business-money"
+                className="text-[11px] tracking-wide text-muted-foreground uppercase"
+              >
+                Nominal
+              </Label>
+              <Input
+                id="business-money"
+                inputMode="numeric"
+                value={moneyAmount}
+                onChange={(event) => setMoneyAmount(event.target.value)}
+                placeholder="0"
+                className="mt-1 h-9 border-border bg-secondary text-sm"
+              />
+            </div>
+
+            <div className="min-w-0 flex-1 text-xs text-muted-foreground">
+              {balances ? (
+                <p>
+                  Saldo{" "}
+                  <span className="font-medium text-foreground">
+                    ${formatNumber(balances[moneyCurrency])}
+                  </span>
+                  {moneyMode === "keluar" &&
+                  validMoney &&
+                  parsedMoney > balances[moneyCurrency] ? (
+                    <span className="text-destructive">
+                      {" "}
+                      · tidak cukup
+                    </span>
+                  ) : null}
+                </p>
+              ) : (
+                <p>Saldo tidak dapat dibaca.</p>
+              )}
+            </div>
+          </div>
+        ) : null}
+      </div>
+
       <div className="rounded-xl border border-gold/25 bg-gold/[0.06] p-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-4">
@@ -462,7 +620,9 @@ export function BusinessForm({ items }: BusinessFormProps) {
           <Button
             type="button"
             onClick={handleSubmit}
-            disabled={isPending}
+            disabled={
+              isPending || (moneyMode !== "tanpa" && !validMoney)
+            }
             className="h-10 w-full gap-1.5 bg-gold text-[#0B0614] hover:bg-[#c5a133] disabled:border disabled:border-border disabled:bg-secondary disabled:text-muted-foreground sm:w-auto sm:px-5"
           >
             {isPending ? (
@@ -476,8 +636,8 @@ export function BusinessForm({ items }: BusinessFormProps) {
 
         {hasValue ? (
           <p className="mt-2 text-xs text-muted-foreground">
-            Nilai memakai harga deposit/harga jual saat ini sebagai pembanding,
-            bukan angka tagihan.
+            Nilai barang memakai harga deposit/harga jual saat ini; uang dihitung
+            pada arahnya. Angka ini pembanding, bukan tagihan.
           </p>
         ) : null}
       </div>

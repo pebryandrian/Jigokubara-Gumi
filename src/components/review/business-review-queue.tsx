@@ -6,6 +6,7 @@ import {
   ClipboardList,
   Clock3,
   Handshake,
+  Wallet,
 } from "lucide-react";
 import {
   countBusinessByStatus,
@@ -192,8 +193,8 @@ export async function BusinessReviewQueue({
             const inItems = (deal.items ?? []).filter(
               (item) => item.direction === "masuk"
             );
-            const outValue = dealValue(deal.items, "keluar");
-            const inValue = dealValue(deal.items, "masuk");
+            const outValue = dealValue(deal, "keluar");
+            const inValue = dealValue(deal, "masuk");
 
             return (
               <Card key={deal.id} className="surface-panel border-gold/12">
@@ -258,6 +259,31 @@ export async function BusinessReviewQueue({
                     <LineGroup direction="keluar" items={outItems} />
                     <LineGroup direction="masuk" items={inItems} />
                   </div>
+
+                  {deal.money_amount ? (
+                    <p className="flex flex-wrap items-center gap-1.5 text-xs">
+                      <Wallet className="size-3.5 text-gold" />
+                      <span className="text-muted-foreground">
+                        {deal.money_direction === "keluar"
+                          ? "Kita bayar"
+                          : "Kita terima"}
+                      </span>
+                      <Money
+                        value={deal.money_amount}
+                        className={`font-semibold ${
+                          deal.money_direction === "keluar"
+                            ? "text-rose-300"
+                            : "text-status-approved"
+                        }`}
+                        mutedClassName="text-muted-foreground"
+                      />
+                      <span className="text-muted-foreground">
+                        {deal.money_currency === "putih"
+                          ? "Uang Putih"
+                          : "Uang Merah"}
+                      </span>
+                    </p>
+                  ) : null}
 
                   {outValue > 0 || inValue > 0 ? (
                     <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
