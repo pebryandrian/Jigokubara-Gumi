@@ -695,10 +695,42 @@ npm run check:security  # uji RLS/RPC memakai akun uji (butuh akun di docs/TEST_
 node scripts/build-apply-all.mjs  # gabungkan ulang supabase/apply_all.sql
 ```
 
-Hasil verifikasi terakhir: **lint, typecheck, build lulus**, **267 pemeriksaan
-database offline + 9 CSV + 7 tanggal lulus**, serta **`check:supabase` (43
-pemeriksaan) dan `check:security` (48 pemeriksaan) lulus terhadap proyek
-Supabase nyata** (lihat `docs/TESTING.md`).
+Hasil verifikasi terakhir: **lint, typecheck, build lulus**, **348 pemeriksaan
+database offline + 9 CSV + 7 tanggal lulus**, serta **`check:supabase` dan
+`check:security` (48 pemeriksaan) lulus terhadap proyek Supabase nyata**
+(lihat `docs/TESTING.md`).
+
+### Kinerja
+
+Fungsi Vercel dijalankan di region **`sin1` (Singapore)** lewat `vercel.json`.
+Region ini dipilih karena lebih dekat ke pengguna dan ke database. Hasil
+pengukuran:
+
+| Kondisi | Waktu server per halaman |
+|---|---|
+| Sebelum optimasi (region `iad1`) | 3.400–6.300 ms |
+| Setelah region `sin1` | 1.000–1.400 ms |
+| Setelah query diparalelkan & izin digabung | **580–860 ms** |
+
+Yang diubah:
+
+- **Region fungsi dipindah ke `sin1`.** Sebelumnya `iad1` (US East); setiap
+  kueri menyeberang Pasifik.
+- **Widget dashboard dimuat serentak.** Sebelumnya delapan kelompok query
+  berjalan berurutan.
+- **Profil, jabatan, dan izin dibaca dalam satu kueri** bertingkat
+  (`profiles → ranks → rank_permissions → permissions`). Sebelumnya dua
+  kueri, tiga untuk Oyabun.
+- **Middleware tidak lagi membaca tabel `profiles` pada halaman internal.**
+  Status anggota sudah diperiksa `requireActiveMember()` di layout; middleware
+  hanya memeriksanya di halaman masuk/daftar/beranda.
+
+Biaya yang tersisa berasal dari latensi jaringan ke database: satu perjalanan
+pulang-pergi ke Supabase memakan waktu tetap ±110 ms (terukur dari endpoint
+tanpa database), dan satu halaman menempuh 3–5 perjalanan. **Bila region
+proyek Supabase berbeda jauh dari `sin1`, memindahkan fungsi Vercel ke region
+yang sama akan menurunkan angka ini secara drastis** — cek di
+Supabase → Project Settings → General → Region.
 
 ---
 

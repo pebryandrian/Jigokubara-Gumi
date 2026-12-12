@@ -89,6 +89,19 @@ export async function updateSession(request: NextRequest) {
       return NextResponse.redirect(url);
     }
 
+    /**
+     * Status profil hanya dibutuhkan untuk memutuskan pengalihan di halaman
+     * masuk/daftar/beranda. Halaman internal sudah memeriksanya sendiri lewat
+     * `requireActiveMember()` di layout. Melewati query ini pada halaman
+     * internal memangkas satu perjalanan database pada setiap navigasi.
+     */
+    const needsStatus =
+      AUTH_ROUTES.includes(pathname) || pathname === "/";
+
+    if (!needsStatus) {
+      return response;
+    }
+
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select("status")

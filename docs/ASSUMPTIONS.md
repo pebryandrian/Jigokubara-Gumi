@@ -675,6 +675,26 @@ paling aman untuk keamanan dan operasional organisasi.
      lalu memuat ulang. Bila tidak ada token sama sekali, pengguna langsung
      diarahkan ke `/lupa-sandi`. Tanpa gerbang ini halaman sempat kosong dan
      pengguna dialihkan keluar sebelum sesi tersimpan.
+143. **Fungsi Vercel dipatok ke `sin1` (Singapore).** Sebelumnya `iad1`
+     (US East), yang membuat setiap kueri menempuh ±240 ms. Setelah dipindah,
+     halaman turun dari 3,4–6,3 detik menjadi 1,0–1,4 detik.
+144. **Biaya per kueri Supabase bersifat tetap ±110 ms.** Terukur dari endpoint
+     `auth/v1/health` yang tidak menyentuh database, dan lima kueri paralel
+     memakan waktu sama dengan satu kueri. Artinya kelambatan berasal dari
+     jarak jaringan ke proyek Supabase, bukan beban database. Konsekuensinya
+     jumlah perjalanan pulang-pergi harus ditekan, bukan ukuran query.
+     Bila region Supabase ternyata jauh dari `sin1`, memindahkan Vercel ke
+     region yang sama adalah perbaikan terbesar berikutnya.
+145. **Izin dibaca lewat satu kueri bertingkat.** Oyabun memegang seluruh izin
+     di tabel `rank_permissions` (lihat seed), sehingga cabang khusus "Oyabun
+     ambil semua izin" tidak lagi diperlukan. Jaring pengaman tetap ada: bila
+     daftar izin Oyabun kosong, satu kueri tambahan mengambil seluruh izin.
+     Hak akses ketiga peran diverifikasi ulang di produksi setelah perubahan.
+146. **Middleware hanya membaca status profil di rute masuk/daftar/beranda.**
+     Pada halaman internal, status sudah diperiksa `requireActiveMember()` di
+     layout, jadi kueri tambahan di middleware hanya membuang satu perjalanan
+     database per navigasi. Akibat samping: pengguna nonaktif yang membuka rute
+     tak dikenal kini melihat 404, bukan dialihkan ke `/pending`.
 
 ## Fase berikutnya (belum dikerjakan)
 

@@ -495,6 +495,23 @@ Dijalankan terhadap `https://jigokubara-gumi.vercel.app` memakai akun uji nyata.
 | Respons HTTP ≥ 400 selama alur | Tidak ada |
 | Console error selama alur | Tidak ada |
 
+### 3.9 Kinerja & hak akses per peran
+
+Diukur dari dalam fungsi Vercel (region `sin1`) dan dari peramban.
+
+| Skenario | Hasil |
+|---|---|
+| Region fungsi | `sin1` (Singapore), terverifikasi lewat `vercel inspect` |
+| Biaya satu kueri Supabase | ±110 ms tetap; 5 kueri paralel = 1 kueri |
+| Endpoint tanpa database (`auth/v1/health`) | ±110 ms — membuktikan hambatan jaringan, bukan database |
+| Waktu server `/dashboard` sebelum optimasi | 3.400–6.300 ms |
+| Waktu server setelah optimasi | **580–860 ms** |
+| Oyabun membuka `/organization`, `/settings`, `/master`, `/audit-log`, `/treasury`, `/kelola` | Lulus |
+| Waka membuka `/order`, `/brankas`, `/deposits`, `/payroll`, `/persetujuan`, `/crafting` | Lulus |
+| Waka ditolak di `/organization`, `/settings`, `/master`, `/audit-log` | Lulus, ke `/no-access` |
+| Aniki ditolak di `/organization`, `/settings`, `/master`, `/audit-log`, `/persetujuan` | Lulus, ke `/no-access` |
+| Console error selama uji peran | Tidak ada |
+
 ---
 
 ## 4. Checklist Manual di Supabase

@@ -5,10 +5,6 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { CurrentUser, PermissionCode, Profile, Rank } from "@/types";
 
-type PermissionJoin = {
-  permissions: { code: string } | { code: string }[] | null;
-};
-
 type AuthPresence = "none" | "session" | "error";
 
 const getAuthPresence = cache(async (): Promise<AuthPresence> => {
@@ -41,10 +37,18 @@ export const getCurrentUserWithPermissions = cache(
 
       if (userError || !user) return null;
 
+      /**
+       * Profil, jabatan, dan izin diambil dalam SATU permintaan.
+       *
+       * Sebelumnya izin diambil lewat query kedua (dan query ketiga untuk
+       * Oyabun). Tiap permintaan ke database menempuh perjalanan jaringan
+       * penuh, jadi menggabungkannya memangkas satu perjalanan pada setiap
+       * halaman yang dibuka.
+       */
       const { data: profileData, error: profileError } = await supabase
         .from("profiles")
         .select(
-          "id, ic_name, username, discord_id, status, rank_id, rejection_reason, approved_by, approved_at, created_at, updated_at, rank:ranks(id, name)"
+          "id, ic_name, username, discord_id, status, rank_id, rejection_reason, approved_by, approved_at, created_at, updated_at, rank:ranks(id, name, rank_permissions(permissions(code)))"
         )
         .eq("id", user.id)
         .maybeSingle();
@@ -54,51 +58,58 @@ export const getCurrentUserWithPermissions = cache(
         return null;
       }
 
+      type RankPermissionJoin = {
+        permissions: { code: string } | { code: string }[] | null;
+      };
+
       const rawProfile = profileData as unknown as Omit<Profile, "rank"> & {
         rank:
-          | { id: string; name: string }
-          | { id: string; name: string }[]
+          | {
+              id: string;
+              name: string;
+              rank_permissions?: RankPermissionJoin[] | null;
+            }
+          | {
+              id: string;
+              name: string;
+              rank_permissions?: RankPermissionJoin[] | null;
+            }[]
           | null;
       };
+
+      const rawRank = Array.isArray(rawProfile.rank)
+        ? rawProfile.rank[0] ?? null
+        : rawProfile.rank;
+
       const profile: Profile = {
         ...rawProfile,
-        rank: Array.isArray(rawProfile.rank)
-          ? rawProfile.rank[0] ?? null
-          : rawProfile.rank,
+        rank: rawRank ? { id: rawRank.id, name: rawRank.name } : null,
       };
+
       const isOyabun =
         profile.rank?.name === "Oyabun" && profile.status === "active";
 
       let permissions: PermissionCode[] = [];
 
       if (profile.status === "active") {
-        const { data: permissionRows, error: permissionError } = isOyabun
-          ? await supabase.from("permissions").select("code")
-          : profile.rank_id
-            ? await supabase
-                .from("rank_permissions")
-                .select("permissions(code)")
-                .eq("rank_id", profile.rank_id)
-            : { data: [], error: null };
+        const rankPermissionRows = rawRank?.rank_permissions ?? [];
+        permissions = rankPermissionRows.flatMap((row) => {
+          if (!row.permissions) return [];
+          const entries = Array.isArray(row.permissions)
+            ? row.permissions
+            : [row.permissions];
+          return entries.map((entry) => entry.code as PermissionCode);
+        });
 
-        if (permissionError) {
-          console.error(
-            "Gagal membaca permission pengguna:",
-            permissionError.message
-          );
-        } else if (isOyabun) {
-          permissions = ((permissionRows ?? []) as { code: string }[]).map(
+        // Jaring pengaman: Oyabun semestinya memegang seluruh izin lewat
+        // `rank_permissions`. Bila barisnya kosong karena sebab lain,
+        // ambil daftar izin penuh sekali agar akses tidak hilang.
+        if (isOyabun && permissions.length === 0) {
+          const { data: allPermissions } = await supabase
+            .from("permissions")
+            .select("code");
+          permissions = ((allPermissions ?? []) as { code: string }[]).map(
             (row) => row.code as PermissionCode
-          );
-        } else {
-          permissions = ((permissionRows ?? []) as PermissionJoin[]).flatMap(
-            (row) => {
-              if (!row.permissions) return [];
-              const entries = Array.isArray(row.permissions)
-                ? row.permissions
-                : [row.permissions];
-              return entries.map((entry) => entry.code as PermissionCode);
-            }
           );
         }
       }
