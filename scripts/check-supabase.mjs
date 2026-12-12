@@ -327,7 +327,8 @@ if (url) {
     const expected = {
       "Peluru .50 BMG": "ammo-50bmg.webp",
       "Peluru 7.62x39": "ammo-762x39.webp",
-      "Peluru .44 Magnum": "ammo-da.webp",
+      "Peluru .44 Magnum": "44magnum-ammo.webp",
+      "Peluru .22 Long Rifle": "ammo-22longrifle.webp",
       "Alat Peretas": "microchip.webp",
       "Bibit Singkong": "bibit-singkong.webp",
       "Singkong Mentah": "singkong-mentah.webp",
@@ -340,13 +341,15 @@ if (url) {
       ([name, file]) => byName.get(name) !== `/images/item-inventory/${file}`
     );
     check(
-      "Ikon baru (migrasi 0029) terpasang",
-      response.ok && rows.length === 52 && wrong.length === 0,
+      "Ikon barang terpasang sesuai pemetaan",
+      // Jumlah bisa bertambah bila ikon diisi manual lewat Kelola Barang,
+      // jadi yang dijaga adalah pemetaan wajibnya, bukan angka pasti.
+      response.ok && rows.length >= 53 && wrong.length === 0,
       `HTTP ${response.status}, berikon=${rows.length}` +
         (wrong.length ? `, salah=${wrong.map(([name]) => name).join(", ")}` : "")
     );
   } catch (error) {
-    check("Ikon baru (migrasi 0029) terpasang", false, error.message);
+    check("Ikon barang terpasang sesuai pemetaan", false, error.message);
   }
 
   try {

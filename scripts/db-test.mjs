@@ -801,7 +801,8 @@ check(
       values
         ('Peluru .50 BMG', 'ammo-50bmg.webp'),
         ('Peluru 7.62x39', 'ammo-762x39.webp'),
-        ('Peluru .44 Magnum', 'ammo-da.webp'),
+        ('Peluru .44 Magnum', '44magnum-ammo.webp'),
+        ('Peluru .22 Long Rifle', 'ammo-22longrifle.webp'),
         ('Alat Peretas', 'microchip.webp'),
         ('Kulit Babi', 'kulit-babi.webp'),
         ('Bibit jamur', 'bibit-jamur.webp'),
@@ -816,7 +817,7 @@ check(
     from expected e
     join public.items i on lower(btrim(i.name)) = lower(btrim(e.item_name))
     where i.image_path = '/images/item-inventory/' || e.file_name
-  `)) === 12
+  `)) === 13
 );
 await reset();
 check(

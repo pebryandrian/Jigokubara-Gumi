@@ -755,6 +755,16 @@ paling aman untuk keamanan dan operasional organisasi.
 156. **Paket tidak bisa dipakai sebagai bahan crafting.** Pemilih bahan
      menyaring `is_bundle`, jadi resep tidak bisa menunjuk paket yang tidak
      punya stok fisik.
+157. **Ikon amunisi diperbaiki pada migrasi `0036`.** `0029` memasang
+     `ammo-da.webp` pada Peluru .44 Magnum, padahal berkas itu berisi kotak
+     amunisi senapan (`.30 Carbine`) — identik byte-per-byte dengan
+     `ammo-22longrifle.webp`. Akibatnya .44 Magnum tampil sebagai amunisi
+     senapan dan .22 Long Rifle tidak punya ikon. `0036` mengembalikan
+     .44 Magnum ke `44magnum-ammo.webp` (ikon lama, resolusi 44×41) dan
+     memberi .22 Long Rifle ikon `ammo-22longrifle.webp`. Berkas `ammo-da.webp`
+     dipertahankan sebagai salinan ikon .44 Magnum yang benar, sehingga
+     database yang belum menjalankan `0036` tidak menampilkan gambar rusak;
+     berkas itu bisa dihapus setelah semua lingkungan memakai pemetaan baru.
 
 ## Fase berikutnya (belum dikerjakan)
 
@@ -762,10 +772,10 @@ paling aman untuk keamanan dan operasional organisasi.
      sehingga fitur ini ditunda tanpa rencana.
 120. Ekspor CSV dan ringkasan statistik dashboard sudah dikerjakan pada Fase 11;
      yang belum ada adalah ekspor PDF/Excel asli dan grafik tren waktu.
-121. Sepuluh barang belum punya berkas gambar: Bulu Babi, Bulu Rubah, Kotoran
+121. Sembilan barang belum punya berkas gambar: Bulu Babi, Bulu Rubah, Kotoran
      Hewan, Pupuk, Serbuk Kayu, empat Attachment (EXTENDED PISTOL, EXTENDED
-     SMG, SUPRESOR SMG, COMPENSATOR PYTHON), dan Peluru .22 Long Rifle.
-     Semuanya tampil dengan ikon kategori.
+     SMG, SUPRESOR SMG, COMPENSATOR PYTHON). Semuanya tampil dengan ikon
+     kategori. Peluru .22 Long Rifle sudah punya ikon sejak migrasi `0036`.
 122. Pengaturan organisasi sengaja dibatasi empat kunci. Menambah preferensi baru
      berarti menambah migrasi dan memperbarui whitelist di RPC.
 123. Logo pada halaman login/daftar tetap memakai berkas bawaan karena rute

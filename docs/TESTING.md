@@ -12,6 +12,7 @@
 | `npm run test:dates` | **7 pemeriksaan lulus**, 0 gagal (helper tanggal) |
 | `npm run test:stock` | **13 pemeriksaan lulus**, 0 gagal (stok, harga & paket) |
 | `npm run test:pcs` | **7 pemeriksaan lulus**, 0 gagal (konversi data lama) |
+| `npm run test:ammo` | **4 pemeriksaan lulus**, 0 gagal (ikon amunisi) |
 | `npm run check:supabase` | **Semua lulus** terhadap proyek Supabase nyata |
 | `npm run check:security` | **48/48 lulus** terhadap proyek Supabase nyata |
 | Uji browser lokal (desktop + mobile) | Lulus, 0 console error, 0 HTTP ≥ 400 |
@@ -32,6 +33,7 @@ Akun uji yang dipakai tercatat di [`TEST_ACCOUNTS.md`](TEST_ACCOUNTS.md).
 | `npm run test:dates` | **7 pemeriksaan lulus**, 0 gagal |
 | `npm run test:stock` | **13 pemeriksaan lulus**, 0 gagal |
 | `npm run test:pcs` | **7 pemeriksaan lulus**, 0 gagal |
+| `npm run test:ammo` | **4 pemeriksaan lulus**, 0 gagal |
 
 `npm run test:db` menjalankan PostgreSQL via **PGlite** dengan mock skema `auth`
 Supabase, lalu mengeksekusi seluruh migrasi, seed, bootstrap, dan skenario
@@ -137,11 +139,14 @@ keamanan. Cakupannya:
 - Halaman `/order` menampilkan tab Deposit, Withdraw, dan Riwayat.
 - Deposit/withdraw banyak barang: satu batch, catatan wajib, bukti screenshot.
 - `/brankas` tidak memiliki tombol aksi (hanya melihat stok).
-- Ikon barang terisi di `items.image_path` untuk 52 barang; 10 barang memakai
+- Ikon barang terisi di `items.image_path` untuk 53 barang; 12 barang memakai
   ikon kategori.
 - Ikon baru 128×128 terpasang untuk 12 barang: tiga peluru (`.50 BMG`,
   `7.62x39`, `.44 Magnum`), Alat Peretas, Kulit Babi, tiga bibit, Singkong
   Mentah, dan tiga Paketan (Jamur/Singkong/Borax).
+- Migrasi `0036` memperbaiki gambar amunisi yang tertukar: `.44 Magnum`
+  memakai `44magnum-ammo.webp`, `.22 Long Rifle` memakai
+  `ammo-22longrifle.webp`.
 - WM Pistol, DA Revolver, dan Mini SMG ada di Prepare dengan sub-kategori
   Senjata dan ikon masing-masing.
 - `orders.payment_status` menyimpan `lunas`/`hutang`; `create_order` menerima
@@ -362,8 +367,9 @@ Diuji lewat `npm run test:db` (migrasi `0034`–`0035`):
 - Auth Admin API dapat diakses dengan secret key.
 - **Paket setoran:** `Paketan Tambang` bertanda `is_bundle`, isinya 21 Emas /
   42 Besi / 56 Tembaga; Paketan Jamur/Singkong/Borax memakai satuan `pcs`.
-- **Ikon:** 52 dari 65 barang punya berkas gambar, termasuk 9 ikon baru
-  migrasi `0029` (peluru, Alat Peretas, Singkong Mentah, Paketan).
+- **Ikon:** 53 dari 65 barang punya berkas gambar, termasuk 9 ikon baru
+  migrasi `0029` (peluru, Alat Peretas, Singkong Mentah, Paketan) dan ikon
+  `Peluru .22 Long Rifle` dari migrasi `0036`.
 - **Crafting:** tabel `crafting_recipes`, `crafting_recipe_ingredients`,
   `crafting_requests`, `crafting_request_items`, `item_bundle_contents` ada;
   RPC `save_crafting_recipe`, `submit_crafting`, `decide_crafting`,

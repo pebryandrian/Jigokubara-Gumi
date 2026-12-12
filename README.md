@@ -751,14 +751,16 @@ npm run test:csv   # uji pembentuk CSV (escaping, BOM, anti-formula)
 npm run test:dates # uji helper tanggal (validasi & batas hari WIB)
 npm run test:stock # uji stok pcs & nilai uang proporsional
 npm run test:pcs   # uji konversi data lama (paket) ke pcs
-npm run test       # test:csv, test:dates, test:stock, test:pcs, lalu test:db
+npm run test:ammo  # uji ikon amunisi (0036)
+npm run test       # test:csv, test:dates, test:stock, test:pcs, test:ammo, lalu test:db
 npm run check:supabase  # cek koneksi, tabel, seed, RPC ke proyek Supabase nyata
 npm run check:security  # uji RLS/RPC memakai akun uji (butuh akun di docs/TEST_ACCOUNTS.md)
 node scripts/build-apply-all.mjs  # gabungkan ulang supabase/apply_all.sql
 ```
 
 Hasil verifikasi terakhir: **lint, typecheck, build lulus**, **305 pemeriksaan
-database offline + 9 CSV + 7 tanggal + 13 stok + 7 konversi pcs lulus**, serta
+database offline + 9 CSV + 7 tanggal + 13 stok + 7 konversi pcs + 4 ikon amunisi
+lulus**, serta
 **`check:supabase` dan `check:security` (48 pemeriksaan) lulus terhadap proyek
 Supabase nyata** (lihat `docs/TESTING.md`).
 
