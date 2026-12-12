@@ -377,9 +377,16 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
   penanda **Khusus deposit** dan menampilkan harga deposit; sisanya menampilkan
   harga jual.
 - `/order` — **Deposit/Withdraw** (satu form untuk banyak barang):
-  - Tab **Deposit** dan **Withdraw** memakai daftar barang ringkas yang dapat
-    dicentang di panel kiri; ringkasan, catatan, bukti, dan tombol kirim berada
-    di panel kanan yang tetap terlihat (sticky).
+  - Empat tab: **Deposit**, **Withdraw/PO Prepare**, **Barang Disnaker &
+    Barham**, dan **Riwayat**. Withdraw dipecah dua agar barang Prepare
+    (senjata, amunisi, armor, paket) terpisah dari barang Disnaker/Barang Haram.
+  - Tab **Withdraw/PO Prepare** hanya memuat kategori Prepare yang bisa dijual.
+  - Tab **Barang Disnaker & Barham** memuat barang kedua kategori tersebut yang
+    sudah ditandai bisa dijual; selama belum ada, tab menampilkan keterangan
+    bahwa barangnya masih khusus deposit.
+  - Daftar barang ringkas yang dapat dicentang di panel kiri; ringkasan,
+    catatan, bukti, dan tombol kirim berada di panel kanan yang tetap terlihat
+    (sticky).
   - Barang Prepare dapat punya **dua harga**: Uang Putih dan Uang Merah. Saat
     withdraw, pilih mata uang per barang dan totalnya dipisah otomatis.
   - **Catatan wajib** (minimal 5 karakter), mis. "Wd prepare perang lawan
@@ -397,7 +404,8 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
   - Tab **Riwayat**: gabungan deposit dan withdraw, status, nilai, catatan,
     pratinjau bukti, alasan penolakan, serta tombol **Batalkan** untuk withdraw
     yang masih menunggu.
-  - Tautan lama `?tab=setor` dan `?tab=ambil` tetap diarahkan ke tab yang benar.
+  - Tautan lama `?tab=setor`, `?tab=ambil`, dan `?tab=withdraw` tetap diarahkan
+    ke tab yang benar (`?tab=withdraw` ke **Withdraw/PO Prepare**).
 - `/permintaan` — **dialihkan** ke `/persetujuan?tab=withdraw`.
 - `/persetujuan` — antrean peninjauan gabungan untuk Waka/Oyabun, dua tab:
   - **Permintaan Withdraw**: tab Menunggu, Disetujui, Selesai, dan Semua.

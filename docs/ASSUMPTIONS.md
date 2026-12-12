@@ -959,6 +959,26 @@ paling aman untuk keamanan dan operasional organisasi.
      kalimat panjang ("Tidak ada permintaan withdraw menunggu") sulit dibaca;
      judul menu tetap Cinzel, isi keadaan kosong memakai font isi.
 
+## Fase 21 - Withdraw Dipecah per Kategori (keputusan)
+
+175. **Tab withdraw dipisah dua.** `/order` kini punya empat tab: Deposit,
+     Withdraw/PO Prepare, Barang Disnaker & Barham, dan Riwayat. Tab
+     Withdraw/PO Prepare hanya memuat kategori **Prepare** (senjata, amunisi,
+     armor, paket). Tab Barang Disnaker & Barham memuat kategori **Disnaker**
+     dan **Barang Haram**.
+176. **Tab Disnaker/Barham hanya berisi barang yang bisa dijual.** Kategori
+     tersebut saat ini `is_sellable = false` (khusus deposit), dan RPC
+     `create_order` menolak barang non-sellable dengan pesan "hanya untuk
+     deposit". Karena itu tab menyaring `is_sellable` dan menampilkan
+     keterangan bila belum ada barang — bukan menampilkan barang yang pasti
+     gagal dikirim. Untuk mengaktifkannya: tandai bisa dijual + isi harga jual.
+177. **Attachment dan Alat Rampok/Heist belum punya tab.** Sesuai keputusan,
+     tab PO Prepare hanya kategori Prepare, sehingga 8 barang jual dari kedua
+     kategori itu belum muncul di withdraw mana pun. Penempatannya menunggu
+     arahan lanjutan (contoh tampilan yang dijanjikan pengguna).
+178. **Tautan lama tetap hidup.** `?tab=withdraw` diarahkan ke tab
+     Withdraw/PO Prepare, `?tab=ambil` juga, dan `?tab=setor` ke Deposit.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,

@@ -3,7 +3,9 @@ import Link from "next/link";
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
+  Boxes,
   Clock3,
+  Crosshair,
   History,
   Package,
 } from "lucide-react";
@@ -33,19 +35,35 @@ import {
 
 export const metadata: Metadata = { title: "Deposit/Withdraw" };
 
-type Tab = "deposit" | "withdraw" | "riwayat";
+type Tab = "deposit" | "prepare" | "disnaker" | "riwayat";
 
 const TABS: { value: Tab; label: string; icon: typeof History }[] = [
   { value: "deposit", label: "Deposit", icon: ArrowDownToLine },
-  { value: "withdraw", label: "Withdraw", icon: ArrowUpFromLine },
+  {
+    value: "prepare",
+    label: "Withdraw/PO Prepare",
+    icon: ArrowUpFromLine,
+  },
+  {
+    value: "disnaker",
+    label: "Barang Disnaker & Barham",
+    icon: Boxes,
+  },
   { value: "riwayat", label: "Riwayat", icon: History },
 ];
 
 /** Nilai tab lama (`setor`/`ambil`) tetap diterima agar tautan lama hidup. */
 const LEGACY_TABS: Record<string, Tab> = {
   setor: "deposit",
-  ambil: "withdraw",
+  ambil: "prepare",
+  withdraw: "prepare",
 };
+
+/** Barang pada tab Withdraw/PO Prepare. */
+const PREPARE_CATEGORY = "Prepare";
+
+/** Kategori barang pada tab Barang Disnaker & Barham. */
+const DISNAKER_CATEGORIES = ["Disnaker", "Barang Haram"];
 
 interface OrderPageProps {
   searchParams: Promise<{ tab?: string }>;
@@ -161,7 +179,16 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
   ]);
 
   const depositItems = catalog.items.filter((item) => !item.is_sellable);
-  const withdrawItems = catalog.items.filter((item) => item.is_sellable);
+  const prepareItems = catalog.items.filter(
+    (item) => item.is_sellable && item.category_name === PREPARE_CATEGORY
+  );
+  const disnakerItems = catalog.items.filter(
+    (item) =>
+      DISNAKER_CATEGORIES.includes(item.category_name ?? "") &&
+      // Withdraw hanya untuk barang yang memang bisa dijual; sisanya
+      // barang setoran (is_sellable = false).
+      item.is_sellable
+  );
   const history = buildHistory(deposits.items, orders.items);
 
   const pendingCount =
@@ -256,13 +283,45 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
         )
       ) : null}
 
-      {tab === "withdraw" ? (
+      {tab === "prepare" ? (
         catalog.error ? (
           <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs text-destructive">
             {catalog.error}
           </div>
         ) : (
-          <DepositWithdrawForm mode="withdraw" items={withdrawItems} />
+          <DepositWithdrawForm mode="withdraw" items={prepareItems} />
+        )
+      ) : null}
+
+      {tab === "disnaker" ? (
+        catalog.error ? (
+          <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs text-destructive">
+            {catalog.error}
+          </div>
+        ) : disnakerItems.length === 0 ? (
+          <Card className="surface-panel border-gold/15">
+            <CardContent>
+              <EmptyState
+                icon={Boxes}
+                title="Belum ada barang Disnaker atau Barang Haram yang bisa di-withdraw"
+                description="Tandai barang bisa dijual dan isi harga jualnya di Kelola Barang. Selama belum, barang tersebut hanya tersedia di tab Deposit."
+              />
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="space-y-3">
+            <div className="flex items-start gap-2.5 rounded-md border border-gold/25 bg-gold/5 px-3 py-2.5">
+              <Crosshair className="mt-0.5 size-4 shrink-0 text-gold" />
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Barang Disnaker dan Barang Haram diambil langsung dari brankas.
+                Barang yang belum punya harga jual berlabel{" "}
+                <span className="font-medium text-foreground">Tanpa harga</span>{" "}
+                dan belum bisa di-withdraw sampai harganya diatur di Kelola
+                Barang.
+              </p>
+            </div>
+            <DepositWithdrawForm mode="withdraw" items={disnakerItems} />
+          </div>
         )
       ) : null}
 
