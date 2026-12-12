@@ -643,11 +643,15 @@ Rp37.500. Stok 5.500 pcs → nilai stok Rp825.000.
 Selain paket setoran (`Paketan Tambang`), kini ada **paket siap ambil** yang
 muncul di tab Withdraw pada `/order`:
 
-| Paket | Isi |
-|---|---|
-| **PAKET PYTHON** | PYTHON 1, Peluru .44 Magnum 50, Medium Armor 2 |
-| **PAKET SMG MK2** | SMG MK2 1, Peluru 9mm 150, Medium Armor 2 |
-| **FULL SET** | PYTHON 1, Peluru .44 Magnum 50, Medium Armor 2, SMG MK2 1, Peluru 9mm 150 |
+| Paket | Isi | Harga Uang Putih |
+|---|---|---|
+| **PAKET PYTHON** | PYTHON 1, Peluru .44 Magnum 50, Medium Armor 2 | Rp580.000 |
+| **PAKET SMG MK2** | SMG MK2 1, Peluru 9mm 150, Medium Armor 2 | Rp780.000 |
+| **FULL SET** | PYTHON 1, Peluru .44 Magnum 50, Medium Armor 2, SMG MK2 1, Peluru 9mm 150 | Rp1.100.000 |
+
+> Angka di atas mengikuti harga komponen saat dokumen ini ditulis (PYTHON
+> 250.000, SMG MK2 370.000, Medium Armor 130.000, .44 Magnum 70.000/clip 50 pcs,
+> 9mm 1.000/pcs). Harga paket dihitung ulang otomatis bila komponen berubah.
 
 - **Tanpa stok sendiri.** `items.bundle_kind = 'withdraw'`. Tersedia =
   `min(floor(stok komponen / kebutuhan per paket))`, ditampilkan sebagai

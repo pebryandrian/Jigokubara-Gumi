@@ -897,6 +897,13 @@ paling aman untuk keamanan dan operasional organisasi.
      Kelola Barang dengan keterangan. Bila ada komponen tanpa harga, harga
      paket dikosongkan — bukan memakai angka lama — sehingga withdraw ditolak
      dengan pesan yang jelas.
+170. **Harga Peluru 9mm ditetapkan Rp1.000 per pcs (migrasi `0040`).** Sebelumnya
+     kosong sehingga PAKET SMG MK2 dan FULL SET tidak bisa di-withdraw. Migrasi
+     hanya mengisi harga yang masih kosong (`sell_price is null`), jadi bila
+     pengelola mengubahnya kemudian, menjalankan ulang `apply_all.sql` tidak
+     menimpa harga baru. Harga setor ikut diisi mengikuti aturan seed migrasi
+     `0008` (`deposit_price = sell_price`), dengan paket withdraw dikecualikan.
+     Dengan harga ini PAKET SMG MK2 menjadi Rp780.000 dan FULL SET Rp1.100.000.
 
 ## Fase berikutnya (belum dikerjakan)
 
