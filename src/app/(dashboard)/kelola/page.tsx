@@ -66,6 +66,9 @@ const MOVEMENT_STYLES: Record<StockMovementType, string> = {
     "border-rose-400/30 bg-rose-400/10 text-rose-300",
   crafting_deposit:
     "border-status-approved/35 bg-status-approved/12 text-status-approved",
+  business_out: "border-rose-400/30 bg-rose-400/10 text-rose-300",
+  business_in:
+    "border-status-approved/35 bg-status-approved/12 text-status-approved",
 };
 
 interface KelolaPageProps {

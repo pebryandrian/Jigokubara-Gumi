@@ -48,7 +48,7 @@ function normalizeItem(row: Record<string, unknown>): ItemStock {
   };
 }
 
-const ITEM_COLUMNS =
+export const ITEM_COLUMNS =
   "id, category_id, name, subcategory, unit, pack_contents, sell_price, sell_price_kotor, deposit_price, currency, min_stock, image_path, description, requires_deposit, is_sellable, is_active, sort_order, created_at, updated_at, physical_stock, reserved_stock, available_stock, pack_size, physical_pcs, reserved_pcs, available_pcs, stock_status, stock_value, is_bundle, bundle_kind";
 
 /** Dipakai bila migrasi 0034 (paket withdraw) belum dijalankan. */

@@ -18,7 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { ItemPicker } from "@/components/crafting/item-picker";
+import { ItemPicker } from "@/components/inventory/item-picker";
 import { STOCK_UNIT_LABEL } from "@/lib/stock";
 import type { CraftingRecipe, ItemStock } from "@/types";
 

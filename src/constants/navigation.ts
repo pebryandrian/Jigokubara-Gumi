@@ -27,6 +27,7 @@ export interface NavItem {
     | "kelola"
     | "orders"
     | "crafting"
+    | "business"
     | "orderRequests"
     | "approval"
     | "deposits"
@@ -69,6 +70,7 @@ export const NAVIGATION: NavGroup[] = [
       },
       { href: "/order", label: "Deposit/Withdraw", icon: "orders" },
       { href: "/crafting", label: "Crafting", icon: "crafting" },
+      { href: "/bisnis", label: "Bisnis", icon: "business" },
       {
         href: "/persetujuan",
         label: "Persetujuan",

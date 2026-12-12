@@ -479,6 +479,51 @@ export const craftingRequestIdSchema = z.object({
   request_id: z.string().uuid("Permintaan crafting tidak valid."),
 });
 
+// ------------------------------------------------------------
+// Bisnis antar kelompok (Barang Haram)
+// ------------------------------------------------------------
+export const businessLineSchema = z.object({
+  item_id: z.string().uuid("Barang tidak valid."),
+  quantity: z.coerce
+    .number()
+    .int("Jumlah harus bilangan bulat.")
+    .min(1, "Jumlah minimal 1.")
+    .max(999999, "Jumlah terlalu besar."),
+});
+
+export const submitBusinessDealSchema = z
+  .object({
+    partner_name: z
+      .string()
+      .trim()
+      .min(2, "Nama kelompok mitra minimal 2 karakter.")
+      .max(80, "Nama kelompok mitra maksimal 80 karakter."),
+    out: z
+      .array(businessLineSchema)
+      .max(20, "Maksimal 20 jenis barang keluar."),
+    in: z.array(businessLineSchema).max(20, "Maksimal 20 jenis barang masuk."),
+    note: z.string().trim().max(300, "Catatan maksimal 300 karakter.").optional(),
+  })
+  .refine((value) => value.out.length + value.in.length > 0, {
+    message: "Isi minimal satu barang keluar atau masuk.",
+    path: ["out"],
+  });
+
+export const decideBusinessDealSchema = z.object({
+  deal_id: z.string().uuid("Transaksi bisnis tidak valid."),
+  approve: z.boolean(),
+  reason: z.string().trim().max(500).optional(),
+});
+
+export const businessDealIdSchema = z.object({
+  deal_id: z.string().uuid("Transaksi bisnis tidak valid."),
+});
+
+export type BusinessLineInput = z.infer<typeof businessLineSchema>;
+export type SubmitBusinessDealInput = z.infer<
+  typeof submitBusinessDealSchema
+>;
+
 export type CraftingIngredientInput = z.infer<typeof craftingIngredientSchema>;
 export type SaveCraftingRecipeInput = z.infer<typeof saveCraftingRecipeSchema>;
 export type SubmitCraftingInput = z.infer<typeof submitCraftingSchema>;

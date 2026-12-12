@@ -1,0 +1,340 @@
+import "server-only";
+
+import { createClient } from "@/lib/supabase/server";
+import type {
+  BusinessDeal,
+  BusinessDealItem,
+  BusinessStatus,
+  ItemStock,
+} from "@/types";
+import { ITEM_COLUMNS } from "@/services/inventory";
+
+const DEAL_COLUMNS =
+  "id, partner_name, note, status, user_id, processed_by, decided_at, rejection_reason, created_at, updated_at";
+
+const ITEM_COLUMNS_FOR_DEAL =
+  "id, deal_id, item_id, item_name, unit, direction, quantity, unit_price, created_at";
+
+function toNumber(value: unknown): number {
+  const parsed = Number(value ?? 0);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function toNullableNumber(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function normalizeDeal(row: Record<string, unknown>): BusinessDeal {
+  return {
+    ...(row as unknown as BusinessDeal),
+    partner_name: String(row.partner_name ?? ""),
+    status: (row.status as BusinessStatus) ?? "menunggu",
+  };
+}
+
+function normalizeItem(row: Record<string, unknown>): BusinessDealItem {
+  return {
+    ...(row as unknown as BusinessDealItem),
+    quantity: toNumber(row.quantity),
+    unit_price: toNullableNumber(row.unit_price),
+  };
+}
+
+async function attachRequesters(
+  rows: BusinessDeal[],
+  supabase: Awaited<ReturnType<typeof createClient>>
+): Promise<BusinessDeal[]> {
+  if (rows.length === 0) return rows;
+
+  const ids = [...new Set(rows.map((row) => row.user_id))];
+  const { data } = await supabase
+    .from("active_member_directory")
+    .select("id, ic_name, username, rank_name")
+    .in("id", ids);
+
+  const directory = new Map(
+    (
+      (data ?? []) as {
+        id: string;
+        ic_name: string;
+        username: string;
+        rank_name: string | null;
+      }[]
+    ).map((row) => [row.id, row])
+  );
+
+  return rows.map((row) => {
+    const profile = directory.get(row.user_id);
+    return {
+      ...row,
+      requester: profile
+        ? {
+            ic_name: profile.ic_name,
+            username: profile.username,
+            rank_name: profile.rank_name,
+          }
+        : null,
+    };
+  });
+}
+
+async function attachItems(
+  rows: BusinessDeal[],
+  supabase: Awaited<ReturnType<typeof createClient>>
+): Promise<BusinessDeal[]> {
+  if (rows.length === 0) return rows;
+
+  const { data } = await supabase
+    .from("business_deal_items")
+    .select(ITEM_COLUMNS_FOR_DEAL)
+    .in(
+      "deal_id",
+      rows.map((row) => row.id)
+    )
+    .order("direction", { ascending: false })
+    .order("item_name", { ascending: true });
+
+  const itemRows = ((data ?? []) as unknown as Record<string, unknown>[]).map(
+    normalizeItem
+  );
+
+  const itemIds = [...new Set(itemRows.map((row) => row.item_id))];
+  const { data: images } = itemIds.length
+    ? await supabase.from("items").select("id, image_path").in("id", itemIds)
+    : { data: [] as { id: string; image_path: string | null }[] };
+
+  const imageMap = new Map(
+    ((images ?? []) as { id: string; image_path: string | null }[]).map(
+      (row) => [row.id, row.image_path]
+    )
+  );
+
+  const grouped = new Map<string, BusinessDealItem[]>();
+  for (const row of itemRows) {
+    const list = grouped.get(row.deal_id) ?? [];
+    list.push({ ...row, item_image: imageMap.get(row.item_id) ?? null });
+    grouped.set(row.deal_id, list);
+  }
+
+  return rows.map((row) => ({
+    ...row,
+    items: grouped.get(row.id) ?? [],
+  }));
+}
+
+function isMissingTable(message: string | undefined, code?: string) {
+  if (code === "42P01" || code === "PGRST205") return true;
+  return Boolean(
+    message && /does not exist|schema cache|tidak ada/i.test(message)
+  );
+}
+
+export async function listMyBusinessDeals(options?: {
+  status?: BusinessStatus | "all";
+  limit?: number;
+}): Promise<{ items: BusinessDeal[]; error?: string }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { items: [], error: "Sesi tidak valid." };
+
+  let query = supabase
+    .from("business_deals")
+    .select(DEAL_COLUMNS)
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(options?.limit ?? 50);
+
+  if (options?.status && options.status !== "all") {
+    query = query.eq("status", options.status);
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
+    return {
+      items: [],
+      error: isMissingTable(error.message, error.code)
+        ? "Fitur Bisnis belum aktif di database. Jalankan supabase/apply_all.sql di SQL Editor."
+        : "Riwayat bisnis tidak dapat dimuat.",
+    };
+  }
+
+  const rows = ((data ?? []) as unknown as Record<string, unknown>[]).map(
+    normalizeDeal
+  );
+
+  return { items: await attachItems(rows, supabase) };
+}
+
+export interface BusinessDealListResult {
+  items: BusinessDeal[];
+  total: number;
+  page: number;
+  perPage: number;
+  totalPages: number;
+  error?: string;
+}
+
+export async function listBusinessDealsForReview(options: {
+  status?: BusinessStatus | "all";
+  search?: string;
+  page?: number;
+  perPage?: number;
+}): Promise<BusinessDealListResult> {
+  const supabase = await createClient();
+  const page = Math.max(1, options.page ?? 1);
+  const perPage = options.perPage ?? 15;
+  const from = (page - 1) * perPage;
+
+  let query = supabase
+    .from("business_deals")
+    .select(DEAL_COLUMNS, { count: "exact" });
+
+  if (options.status && options.status !== "all") {
+    query = query.eq("status", options.status);
+  }
+
+  const { data, count, error } = await query
+    .order("created_at", { ascending: options.status === "menunggu" })
+    .range(from, from + perPage - 1);
+
+  if (error) {
+    return {
+      items: [],
+      total: 0,
+      page,
+      perPage,
+      totalPages: 1,
+      error: isMissingTable(error.message, error.code)
+        ? "Fitur Bisnis belum aktif di database. Jalankan supabase/apply_all.sql di SQL Editor."
+        : "Transaksi bisnis tidak dapat dimuat.",
+    };
+  }
+
+  let rows = ((data ?? []) as unknown as Record<string, unknown>[]).map(
+    normalizeDeal
+  );
+
+  rows = await attachRequesters(rows, supabase);
+  rows = await attachItems(rows, supabase);
+
+  const search = (options.search ?? "").trim().toLowerCase();
+  const filtered = search
+    ? rows.filter((row) => {
+        const name = row.requester?.ic_name.toLowerCase() ?? "";
+        const username = row.requester?.username.toLowerCase() ?? "";
+        const items = (row.items ?? [])
+          .map((item) => item.item_name.toLowerCase())
+          .join(" ");
+        return (
+          name.includes(search) ||
+          username.includes(search) ||
+          row.partner_name.toLowerCase().includes(search) ||
+          items.includes(search)
+        );
+      })
+    : rows;
+
+  return {
+    items: filtered,
+    total: count ?? 0,
+    page,
+    perPage,
+    totalPages: Math.max(1, Math.ceil((count ?? 0) / perPage)),
+  };
+}
+
+export async function countBusinessByStatus(
+  status: BusinessStatus
+): Promise<number> {
+  const supabase = await createClient();
+  const { count } = await supabase
+    .from("business_deals")
+    .select("id", { count: "exact", head: true })
+    .eq("status", status);
+
+  return count ?? 0;
+}
+
+/**
+ * Barang kategori Barang Haram yang boleh dipakai di menu Bisnis.
+ * Kategori dicocokkan tanpa memandang huruf besar/kecil, sama seperti
+ * pemeriksaan di RPC submit_business_deal.
+ */
+export async function listBusinessItems(): Promise<{
+  items: ItemStock[];
+  error?: string;
+}> {
+  const supabase = await createClient();
+
+  const { data: categories, error: categoryError } = await supabase
+    .from("categories")
+    .select("id, name");
+
+  if (categoryError) {
+    return { items: [], error: "Kategori barang tidak dapat dimuat." };
+  }
+
+  const haram = (
+    (categories ?? []) as { id: string; name: string }[]
+  ).find((category) => category.name.trim().toLowerCase() === "barang haram");
+
+  if (!haram) {
+    return { items: [], error: "Kategori Barang Haram belum tersedia." };
+  }
+
+  const build = (columns: string) =>
+    supabase
+      .from("item_stock")
+      .select(columns)
+      .eq("category_id", haram.id)
+      .eq("is_active", true)
+      .order("name", { ascending: true });
+
+  let { data, error } = await build(ITEM_COLUMNS);
+
+  // Kolom paket baru ada sejak migrasi 0034.
+  if (error?.code === "42703") {
+    ({ data, error } = await build(ITEM_COLUMNS.replace(", bundle_kind", "")));
+  }
+
+  if (error) {
+    return { items: [], error: "Daftar barang tidak dapat dimuat." };
+  }
+
+  const items = (
+    (data ?? []) as unknown as Record<string, unknown>[]
+  ).map((row) => ({
+    ...(row as unknown as ItemStock),
+    sell_price: toNullableNumber(row.sell_price),
+    sell_price_kotor: toNullableNumber(row.sell_price_kotor),
+    deposit_price: toNullableNumber(row.deposit_price),
+    physical_stock: toNumber(row.physical_stock),
+    reserved_stock: toNumber(row.reserved_stock),
+    available_stock: toNumber(row.available_stock),
+    available_pcs: toNumber(row.available_pcs),
+    pack_size: Math.max(1, toNumber(row.pack_size ?? 1)),
+    is_bundle: Boolean(row.is_bundle),
+    category_name: haram.name,
+  }));
+
+  return { items };
+}
+
+/** Ringkasan nilai satu arah transaksi, dihitung dari snapshot harga. */
+export function dealValue(
+  items: BusinessDealItem[] | undefined,
+  direction: "keluar" | "masuk"
+): number {
+  return (items ?? [])
+    .filter((item) => item.direction === direction)
+    .reduce(
+      (total, item) => total + (item.unit_price ?? 0) * item.quantity,
+      0
+    );
+}

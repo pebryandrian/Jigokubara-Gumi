@@ -568,6 +568,32 @@ Saat setoran diverifikasi, stok yang masuk adalah komponennya: 21 Emas, 42 Besi,
 56 Tembaga. Paket disembunyikan dari daftar stok dan pemilih resep, tetapi tetap
 tampil saat setoran.
 
+## 7i-b. Fitur Bisnis antar kelompok (migrasi 0038)
+
+Menu `/bisnis` mencatat **barter barang Barang Haram** dengan kelompok lain.
+Satu transaksi punya dua arah sekaligus:
+
+```
+Keluar : 1.000 Pcs Paketan Singkong + 1.000 Pcs Paketan Borax
+Masuk  : 2.000 Pcs Paketan Jamur
+```
+
+- Tab **Ajukan** memilih kelompok mitra, lalu baris **Barang keluar** (kita
+  serahkan) dan **Barang masuk** (kita terima). Keduanya bisa berisi beberapa
+  jenis barang; maksimal 20 jenis per arah.
+- Pemilih barang hanya memuat kategori **Barang Haram** — aturan ini juga
+  ditegakkan di RPC, bukan hanya di antarmuka.
+- **Nilai keluar/masuk** memakai harga deposit atau harga jual saat ini dibagi
+  `pack_size` sebagai pembanding, bukan angka tagihan.
+- Barang keluar langsung **dicadangkan** selama menunggu. Cadangan ikut
+  mengurangi `available_stock`, sehingga order dan crafting tidak bisa memakai
+  stok yang sudah dijanjikan ke mitra.
+- Waka/Oyabun memverifikasi di `/persetujuan?tab=bisnis`. Saat disetujui, stok
+  keluar dipotong (`business_out`) dan stok masuk ditambahkan (`business_in`)
+  dalam satu transaksi. Penolakan atau pembatalan melepas cadangan.
+- Tab **Riwayat** menampilkan transaksi milik sendiri beserta alasannya bila
+  ditolak.
+
 ## 7j. Fitur Fase 11 - Ekspor CSV & Dashboard Statistik
 
 - **Ekspor CSV** tersedia di `/transactions`, `/persetujuan` (withdraw & setoran),

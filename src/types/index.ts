@@ -81,7 +81,9 @@ export type StockMovementType =
   | "setoran"
   | "koreksi"
   | "crafting_withdraw"
-  | "crafting_deposit";
+  | "crafting_deposit"
+  | "business_out"
+  | "business_in";
 
 export const ITEM_UNIT_LABELS: Record<ItemUnit, string> = {
   pcs: "Pcs",
@@ -107,6 +109,8 @@ export const STOCK_MOVEMENT_LABELS: Record<StockMovementType, string> = {
   koreksi: "Koreksi",
   crafting_withdraw: "Bahan Crafting",
   crafting_deposit: "Hasil Crafting",
+  business_out: "Bisnis Keluar",
+  business_in: "Bisnis Masuk",
 };
 
 export interface Category {
@@ -330,6 +334,61 @@ export interface CraftingRequest {
   updated_at: string;
   output_image?: string | null;
   items?: CraftingRequestItem[];
+  requester?: {
+    ic_name: string;
+    username: string;
+    rank_name: string | null;
+  } | null;
+}
+
+// ------------------------------------------------------------
+// Bisnis antar kelompok (Barang Haram)
+// ------------------------------------------------------------
+export type BusinessStatus =
+  | "menunggu"
+  | "disetujui"
+  | "ditolak"
+  | "dibatalkan";
+
+export const BUSINESS_STATUS_LABELS: Record<BusinessStatus, string> = {
+  menunggu: "Menunggu",
+  disetujui: "Disetujui",
+  ditolak: "Ditolak",
+  dibatalkan: "Dibatalkan",
+};
+
+export type BusinessDirection = "keluar" | "masuk";
+
+export const BUSINESS_DIRECTION_LABELS: Record<BusinessDirection, string> = {
+  keluar: "Keluar",
+  masuk: "Masuk",
+};
+
+export interface BusinessDealItem {
+  id: string;
+  deal_id: string;
+  item_id: string;
+  item_name: string;
+  unit: ItemUnit;
+  direction: BusinessDirection;
+  quantity: number;
+  /** Harga per pcs saat transaksi dibuat (boleh kosong). */
+  unit_price: number | null;
+  item_image?: string | null;
+}
+
+export interface BusinessDeal {
+  id: string;
+  partner_name: string;
+  note: string | null;
+  status: BusinessStatus;
+  user_id: string;
+  processed_by: string | null;
+  decided_at: string | null;
+  rejection_reason: string | null;
+  created_at: string;
+  updated_at: string;
+  items?: BusinessDealItem[];
   requester?: {
     ic_name: string;
     username: string;

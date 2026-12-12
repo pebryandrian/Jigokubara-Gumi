@@ -848,40 +848,6 @@ paling aman untuk keamanan dan operasional organisasi.
      memakai `settle_order_payment`. Keduanya idempoten dan menolak pelunasan
      bila status belum memenuhi syarat.
 
-## Fase 19 - Keterbacaan (keputusan)
-
-168. **Tidak ada teks di bawah 11 px.** Sebelumnya ada 46 pemakaian `9px` dan
-     200 pemakaian `10px` — pada layar 1080p teks itu praktis tidak terbaca dan
-     memaksa anggota menzoom. Aturannya sekarang:
-     - label huruf besar ber-tracking (eyebrow, kepala tabel) minimal **11 px**;
-     - teks isi minimal **12 px** (`text-xs`), teks penting **14 px**.
-     177 pemakaian `11px` yang bukan label huruf besar dinaikkan ke 12 px.
-169. **Teks sekunder dinaikkan ke ±13:1.** `--muted-foreground` bergerak
-     `#a99cc4` → `#c2b7d8` (10:1) → **`#ddd6ea`** (13:1) terhadap `--card`.
-     Opasitas teks (`text-muted-foreground/50` dan sejenisnya) juga dihapus
-     karena membuat huruf menyatu dengan latar. Latar kartu dinaikkan dari
-     `#150b26` ke `#180e2b` dan border ke `#3d2b63` agar batas kolom terlihat.
-170. **Ikon minimum 14 px.** Ikon 12 px (47 tempat) naik ke 14 px, ikon 14 px
-     (107 tempat) naik ke 16 px, dan ikon menu sidebar ke 18 px. Tombol kecil
-     `h-7` dinaikkan ke `h-8`; `Button` bawaan naik `h-8` → `h-9`.
-171. **Tabel diberi baris belang.** `TableRow` memakai `even:bg-white/[0.025]`
-     supaya mata tidak kehilangan baris saat membaca daftar panjang. Kepala
-     tabel memakai 11 px huruf besar ber-tracking, sel memakai `px-3 py-3`.
-172. **Kartu brankas memakai dua kotak harga, bukan tiga baris label.**
-     "Harga jual / Uang Putih / Uang Merah" diganti dua kotak berdampingan
-     berlabel **PUTIH** dan **MERAH**; barang deposit cukup satu baris
-     "Deposit — /Pcs". Ini memotong satu baris teks per kartu dan membuat
-     harga lebih cepat dibandingkan.
-173. **Harga kosong ditampilkan sebagai "—", bukan "Belum ditentukan".**
-     Frasa panjang berulang di setiap baris membuat tabel penuh kata yang
-     sama; tanda pisah dengan `title` lebih ringkas dan tetap jelas.
-174. **Aksi kepala halaman membungkus di ponsel.** `PageHeader` memberi wadah
-     aksi `w-full` + `flex-wrap` di bawah `sm`, karena tombol yang meluber ke
-     kanan sebelumnya terpotong di layar 390 px.
-175. **Judul keadaan kosong memakai sans, bukan Cinzel.** Huruf dekoratif pada
-     kalimat panjang ("Tidak ada permintaan withdraw menunggu") sulit dibaca;
-     judul menu tetap Cinzel, isi keadaan kosong memakai font isi.
-
 ## Fase 19 - Sinkronisasi Harga Paket (keputusan)
 
 168. **Harga paket withdraw dihitung ulang otomatis.** Migrasi `0034`
@@ -923,6 +889,72 @@ paling aman untuk keamanan dan operasional organisasi.
      ditolak jatuh ke tujuan bawaan (`/dashboard` atau `/pending`).
 174. **Akun belum aktif tetap ke `/pending`.** Pemeriksaan status dijalankan
      lebih dulu, jadi `next` tidak bisa dipakai melewati gerbang persetujuan.
+
+## Fase 21 - Bisnis antar kelompok (keputusan)
+
+175. **Bisnis adalah barter dua arah, bukan dua transaksi terpisah.** Satu
+     transaksi menyimpan barang **keluar** dan **masuk** sekaligus
+     (`business_deal_items.direction`). Memisahkannya menjadi deposit + withdraw
+     akan membuat cadangan stok lepas di antara dua langkah, sehingga barang
+     yang sudah dijanjikan ke mitra bisa diambil order lain.
+176. **Hanya kategori Barang Haram.** Menu Bisnis khusus perdagangan antar
+     kelompok. Kategori dicocokkan lewat nama tanpa memandang huruf besar/kecil
+     (`lower(btrim(name)) = 'barang haram'`) agar tetap jalan bila nama diubah,
+     dan aturan ini ditegakkan di RPC `submit_business_deal`, bukan hanya di
+     antarmuka.
+177. **Cadangan bisnis masuk ke `reserved_stock_of`.** Fungsi itu sudah dipakai
+     seluruh pemeriksaan ketersediaan (`create_order`, `submit_crafting`,
+     `guard_stock_not_negative`), jadi menambahkan cadangan bisnis di sana
+     membuat semua jalur ikut menghormatinya tanpa mengubah pemanggilnya.
+     `item_stock` diperbarui dengan alasan yang sama.
+178. **Nilai transaksi hanya pembanding.** `unit_price` disimpan sebagai
+     snapshot **harga per pcs** (harga deposit/jual ÷ `pack_size`) saat
+     transaksi dibuat. Angka ini tidak menagih apa pun dan tidak masuk treasury;
+     tujuannya hanya menunjukkan apakah barter seimbang.
+179. **Dua jenis pergerakan stok baru.** `business_out` dan `business_in`
+     dipisahkan dari `order`/`setoran` agar riwayat stok dan audit log bisa
+     membedakan penjualan internal dari barter antar kelompok.
+180. **Penyetujuan memakai `orders.review`.** Tidak ada permission baru; Waka
+     dan Oyabun sudah memegang izin itu, dan menambah permission berarti
+     menambah migrasi rank untuk keuntungan yang kecil.
+181. **Halaman tetap terbuka sebelum migrasi dijalankan.** Bila tabel
+     `business_deals` belum ada (`PGRST205`), halaman menampilkan satu banner
+     "Jalankan apply_all.sql" alih-alih galat mentah, mengikuti pola fallback
+     kolom yang sudah dipakai fitur lain.
+
+## Fase 22 - Keterbacaan (keputusan)
+
+182. **Tidak ada teks di bawah 11 px.** Sebelumnya ada 46 pemakaian `9px` dan
+     200 pemakaian `10px` — pada layar 1080p teks itu praktis tidak terbaca dan
+     memaksa anggota menzoom. Aturannya sekarang:
+     - label huruf besar ber-tracking (eyebrow, kepala tabel) minimal **11 px**;
+     - teks isi minimal **12 px** (`text-xs`), teks penting **14 px**.
+     177 pemakaian `11px` yang bukan label huruf besar dinaikkan ke 12 px.
+183. **Teks sekunder dinaikkan ke ±13:1.** `--muted-foreground` bergerak
+     `#a99cc4` → `#c2b7d8` (10:1) → **`#ddd6ea`** (13:1) terhadap `--card`.
+     Opasitas teks (`text-muted-foreground/50` dan sejenisnya) juga dihapus
+     karena membuat huruf menyatu dengan latar. Latar kartu dinaikkan dari
+     `#150b26` ke `#180e2b` dan border ke `#3d2b63` agar batas kolom terlihat.
+184. **Ikon minimum 14 px.** Ikon 12 px (47 tempat) naik ke 14 px, ikon 14 px
+     (107 tempat) naik ke 16 px, dan ikon menu sidebar ke 18 px. Tombol kecil
+     `h-7` dinaikkan ke `h-8`; `Button` bawaan naik `h-8` → `h-9`.
+185. **Tabel diberi baris belang.** `TableRow` memakai `even:bg-white/[0.025]`
+     supaya mata tidak kehilangan baris saat membaca daftar panjang. Kepala
+     tabel memakai 11 px huruf besar ber-tracking, sel memakai `px-3 py-3`.
+186. **Kartu brankas memakai dua kotak harga, bukan tiga baris label.**
+     "Harga jual / Uang Putih / Uang Merah" diganti dua kotak berdampingan
+     berlabel **PUTIH** dan **MERAH**; barang deposit cukup satu baris
+     "Deposit — /Pcs". Ini memotong satu baris teks per kartu dan membuat
+     harga lebih cepat dibandingkan.
+187. **Harga kosong ditampilkan sebagai "—", bukan "Belum ditentukan".**
+     Frasa panjang berulang di setiap baris membuat tabel penuh kata yang
+     sama; tanda pisah dengan `title` lebih ringkas dan tetap jelas.
+188. **Aksi kepala halaman membungkus di ponsel.** `PageHeader` memberi wadah
+     aksi `w-full` + `flex-wrap` di bawah `sm`, karena tombol yang meluber ke
+     kanan sebelumnya terpotong di layar 390 px.
+189. **Judul keadaan kosong memakai sans, bukan Cinzel.** Huruf dekoratif pada
+     kalimat panjang ("Tidak ada permintaan withdraw menunggu") sulit dibaca;
+     judul menu tetap Cinzel, isi keadaan kosong memakai font isi.
 
 ## Fase berikutnya (belum dikerjakan)
 

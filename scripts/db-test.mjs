@@ -2594,6 +2594,224 @@ await db.query("select public.cancel_crafting($1)", [wakaCraftId]);
 await reset();
 
 // ============================================================
+// FASE 10d — Bisnis antar kelompok (Barang Haram)
+// ============================================================
+await reset();
+const singkongId = await scalar(
+  "select id from public.items where name = 'Paketan Singkong'"
+);
+const boraxId = await scalar(
+  "select id from public.items where name = 'Paketan Borax'"
+);
+const jamurId = await scalar(
+  "select id from public.items where name = 'Paketan Jamur'"
+);
+check(
+  "barang bisnis tersedia",
+  typeof singkongId === "string" &&
+    typeof boraxId === "string" &&
+    typeof jamurId === "string"
+);
+
+await setUser(waka);
+await db.query(
+  "select public.record_stock_movement($1, 'restock', 1000, 'stok uji bisnis', null)",
+  [singkongId]
+);
+await db.query(
+  "select public.record_stock_movement($1, 'restock', 1000, 'stok uji bisnis', null)",
+  [boraxId]
+);
+await reset();
+
+// Anggota mengajukan: 1.000 Singkong + 1.000 Borax -> 2.000 Jamur.
+await setUser(aniki);
+const dealId = await scalar(
+  "select public.submit_business_deal($1, $2::jsonb, $3::jsonb, $4)",
+  [
+    "Kelompok Utara",
+    JSON.stringify([
+      { item_id: singkongId, quantity: 1000 },
+      { item_id: boraxId, quantity: 1000 },
+    ]),
+    JSON.stringify([{ item_id: jamurId, quantity: 2000 }]),
+    "Tukar paketan",
+  ]
+);
+await reset();
+check("anggota dapat mengajukan transaksi bisnis", typeof dealId === "string");
+check(
+  "transaksi bisnis berstatus menunggu",
+  (await scalar(
+    "select status::text from public.business_deals where id = $1",
+    [dealId]
+  )) === "menunggu"
+);
+check(
+  "barang keluar dicadangkan selama menunggu",
+  (await scalar("select public.business_reserved_stock_of($1)", [singkongId])) ===
+    1000 &&
+    (await scalar(
+      "select available_stock from public.item_stock where id = $1",
+      [singkongId]
+    )) === 0
+);
+
+// Aniki tidak punya orders.review.
+await setUser(aniki);
+await expectError(
+  "anggota tanpa izin tidak bisa menyetujui transaksi bisnis",
+  () => db.query("select public.decide_business_deal($1, true, null)", [dealId]),
+  "izin"
+);
+await reset();
+
+// Waka menyetujui: stok keluar dipotong, stok masuk ditambah.
+await setUser(waka);
+await db.query("select public.decide_business_deal($1, true, null)", [dealId]);
+await reset();
+check(
+  "ACC memotong stok keluar",
+  (await scalar(
+    "select physical_stock from public.item_stock where id = $1",
+    [singkongId]
+  )) === 0 &&
+    (await scalar(
+      "select physical_stock from public.item_stock where id = $1",
+      [boraxId]
+    )) === 0
+);
+check(
+  "ACC menambah stok masuk",
+  (await scalar(
+    "select physical_stock from public.item_stock where id = $1",
+    [jamurId]
+  )) === 2000
+);
+check(
+  "pergerakan stok bisnis tercatat",
+  (await scalar(
+    "select count(*)::int from public.stock_movements where movement_type = 'business_out' and reference_id = $1",
+    [dealId]
+  )) === 2 &&
+    (await scalar(
+      "select count(*)::int from public.stock_movements where movement_type = 'business_in' and reference_id = $1",
+      [dealId]
+    )) === 1
+);
+check(
+  "cadangan bisnis lepas setelah ACC",
+  (await scalar("select public.business_reserved_stock_of($1)", [singkongId])) === 0
+);
+
+// Kategori selain Barang Haram ditolak.
+await setUser(aniki);
+await expectError(
+  "bisnis hanya untuk kategori Barang Haram",
+  () =>
+    db.query(
+      "select public.submit_business_deal($1, $2::jsonb, $3::jsonb, null)",
+      [
+        "Mitra Salah",
+        JSON.stringify([{ item_id: buluId, quantity: 1 }]),
+        "[]",
+      ]
+    ),
+  "Barang Haram"
+);
+
+// Stok keluar yang sudah habis tidak bisa diajukan.
+await expectError(
+  "barang keluar melebihi stok ditolak",
+  () =>
+    db.query(
+      "select public.submit_business_deal($1, $2::jsonb, $3::jsonb, null)",
+      [
+        "Mitra Stok",
+        JSON.stringify([{ item_id: singkongId, quantity: 1 }]),
+        "[]",
+      ]
+    ),
+  "tidak mencukupi"
+);
+await reset();
+
+// Penolakan melepas cadangan.
+await setUser(waka);
+await db.query(
+  "select public.record_stock_movement($1, 'restock', 100, 'stok uji tolak', null)",
+  [singkongId]
+);
+await reset();
+await setUser(aniki);
+const rejectDealId = await scalar(
+  "select public.submit_business_deal($1, $2::jsonb, $3::jsonb, null)",
+  [
+    "Mitra Tolak",
+    JSON.stringify([{ item_id: singkongId, quantity: 100 }]),
+    JSON.stringify([{ item_id: jamurId, quantity: 50 }]),
+  ]
+);
+await reset();
+await setUser(waka);
+await expectError(
+  "penolakan wajib beralasan",
+  () => db.query("select public.decide_business_deal($1, false, 'no')", [rejectDealId]),
+  "alasan"
+);
+await db.query("select public.decide_business_deal($1, false, 'Jumlah tidak sesuai')", [
+  rejectDealId,
+]);
+await reset();
+check(
+  "penolakan melepas cadangan bisnis",
+  (await scalar(
+    "select status::text from public.business_deals where id = $1",
+    [rejectDealId]
+  )) === "ditolak" &&
+    (await scalar("select public.business_reserved_stock_of($1)", [singkongId])) === 0
+);
+
+// Pemilik membatalkan transaksi yang masih menunggu.
+await setUser(aniki);
+const cancelDealId = await scalar(
+  "select public.submit_business_deal($1, $2::jsonb, $3::jsonb, null)",
+  [
+    "Mitra Batal",
+    JSON.stringify([{ item_id: singkongId, quantity: 50 }]),
+    "[]",
+  ]
+);
+await db.query("select public.cancel_business_deal($1)", [cancelDealId]);
+await reset();
+check(
+  "pemilik dapat membatalkan transaksi bisnis",
+  (await scalar(
+    "select status::text from public.business_deals where id = $1",
+    [cancelDealId]
+  )) === "dibatalkan" &&
+    (await scalar("select public.business_reserved_stock_of($1)", [singkongId])) === 0
+);
+
+// Waka tidak boleh memproses transaksinya sendiri.
+await setUser(waka);
+const ownDealId = await scalar(
+  "select public.submit_business_deal($1, $2::jsonb, $3::jsonb, null)",
+  [
+    "Mitra Sendiri",
+    JSON.stringify([{ item_id: singkongId, quantity: 10 }]),
+    "[]",
+  ]
+);
+await expectError(
+  "Waka tidak bisa ACC transaksi bisnis sendiri",
+  () => db.query("select public.decide_business_deal($1, true, null)", [ownDealId]),
+  "sendiri"
+);
+await db.query("select public.cancel_business_deal($1)", [ownDealId]);
+await reset();
+
+// ============================================================
 // FASE 10b — Paketan Tambang dipecah saat setoran
 // ============================================================
 await reset();

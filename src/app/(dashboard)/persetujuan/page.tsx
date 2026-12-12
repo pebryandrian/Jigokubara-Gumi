@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpFromLine, Hammer, HandCoins } from "lucide-react";
+import { ArrowUpFromLine, Handshake, Hammer, HandCoins } from "lucide-react";
 import { requireAnyPermission } from "@/lib/permissions";
 import { PageHeader } from "@/components/layout/page-header";
 import { ExportButton } from "@/components/ui/export-button";
@@ -16,7 +16,12 @@ import {
   CraftingReviewQueue,
   isCraftingSubTab,
 } from "@/components/review/crafting-review-queue";
+import {
+  BusinessReviewQueue,
+  isBusinessSubTab,
+} from "@/components/review/business-review-queue";
 import type {
+  BusinessStatus,
   CraftingStatus,
   DepositStatus,
   OrderStatus,
@@ -24,12 +29,13 @@ import type {
 
 export const metadata: Metadata = { title: "Persetujuan" };
 
-type Tab = "withdraw" | "setoran" | "crafting";
+type Tab = "withdraw" | "setoran" | "crafting" | "bisnis";
 
 const TABS: { value: Tab; label: string; icon: typeof HandCoins }[] = [
   { value: "withdraw", label: "Permintaan Withdraw", icon: ArrowUpFromLine },
   { value: "setoran", label: "Verifikasi Setoran", icon: HandCoins },
   { value: "crafting", label: "Laporan Crafting", icon: Hammer },
+  { value: "bisnis", label: "Transaksi Bisnis", icon: Handshake },
 ];
 
 interface PersetujuanPageProps {
@@ -85,16 +91,20 @@ export default async function PersetujuanPage({
         ? isDepositSubTab(params.sub)
           ? (params.sub as DepositStatus | "all" | "hutang")
           : "menunggu"
-        : isCraftingSubTab(params.sub)
-          ? (params.sub as CraftingStatus | "all")
-          : "menunggu";
+        : tab === "bisnis"
+          ? isBusinessSubTab(params.sub)
+            ? (params.sub as BusinessStatus | "all")
+            : "menunggu"
+          : isCraftingSubTab(params.sub)
+            ? (params.sub as CraftingStatus | "all")
+            : "menunggu";
 
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Antrean Persetujuan"
         title="Persetujuan"
-        description="Tinjau withdraw, setoran, dan crafting."
+        description="Tinjau withdraw, setoran, crafting, dan bisnis."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {TABS.map((item) => {
@@ -159,6 +169,12 @@ export default async function PersetujuanPage({
         <DepositReviewQueue
           currentUserId={current.user.id}
           sub={sub as DepositStatus | "all" | "hutang"}
+          page={page}
+        />
+      ) : tab === "bisnis" ? (
+        <BusinessReviewQueue
+          currentUserId={current.user.id}
+          sub={sub as BusinessStatus | "all"}
           page={page}
         />
       ) : (
