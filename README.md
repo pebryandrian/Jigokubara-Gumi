@@ -4,15 +4,15 @@ Sistem administrasi organisasi roleplay **Jigokubara-Gumi** untuk server
 **FiveM Kotakita**. Aplikasi ini adalah buku catatan resmi yang dapat diaudit;
 seluruh transaksi dan serah terima tetap dilakukan manual di dalam game.
 
-**Status: Fase 12 — siap produksi.** Berjalan di
+**Status: Fase 13 — stok berbasis pcs.** Berjalan di
 **https://jigokubara-gumi.vercel.app**. Autentikasi (termasuk pemulihan kata
 sandi), pendaftaran pending, jabatan & permission, kerangka layout, manajemen
 anggota, audit log, **katalog brankas, stok, riwayat stok**,
 **deposit/withdraw dengan reservasi stok**, **brankas uang dua saldo**,
 **setoran wajib dan pendapatan anggota**, **pengumuman internal dan arsip
 dokumen**, **master data dan pengaturan organisasi**, **crafting dengan
-persetujuan Waka**, serta **ekspor CSV dan ringkasan statistik dashboard**
-sudah berfungsi.
+persetujuan Waka**, **ekspor CSV dan ringkasan statistik dashboard**, serta
+**stok dalam pcs dengan harga per paket** sudah berfungsi.
 
 ---
 
@@ -588,6 +588,39 @@ tampil saat setoran.
   menjadi `clip` (mis. Peluru .44 Magnum) tetap tanpa ambang. `0031` memakai
   ambang per kategori tanpa melihat satuan, tetap hanya mengisi yang masih 0.
 
+## 7l. Stok dalam Pcs (migrasi 0032–0033)
+
+Sejak migrasi `0032`, **semua jumlah barang dihitung dalam Pcs**: stok fisik,
+stok tersedia, order/withdraw, setoran, dan bahan crafting. `items.unit` tidak
+lagi berarti satuan stok, melainkan **satuan harga**:
+
+| `items.unit` | Arti |
+|---|---|
+| `paket` | Harga berlaku per paket (mis. Rp15.000 / 100 pcs) |
+| `pcs` | Harga per pcs |
+| `clip` | Harga per clip (mis. Rp70.000 / 50 pcs) |
+
+`pack_size` (dari `pack_contents`) menentukan berapa pcs per satuan harga.
+Nilai uang dihitung proporsional:
+
+```
+nilai = harga_per_satuan × jumlah_pcs / pack_size
+```
+
+Contoh: Bulu Ayam Rp15.000/paket isi 100. Setor 250 pcs → 2,5 paket →
+Rp37.500. Stok 5.500 pcs → nilai stok Rp825.000.
+
+- Input stok (restock/koreksi), order, setoran, dan crafting semuanya memakai
+  Pcs. Jumlah boleh pecahan paket (50 dari 100 pcs).
+- Tampilan stok selalu **Pcs**; label harga tetap **/paket** sesuai satuan.
+- Migrasi `0032` mengonversi data lama: jumlah stok, order, setoran, target
+  setoran, dan ambang minimum dikali isi paket; harga dan nilai uang tidak
+  berubah. Konversi hanya sekali (penanda `stock_unit_pcs_v1`).
+- **Bahan resep crafting tidak dikonversi.** Angkanya memang sudah ditulis
+  dalam pcs (mis. 420 Kaca), jadi tetap 420 pcs setelah migrasi.
+- `0033` menyesuaikan RPC `create_order`, `submit_deposit`, `submit_deposits`,
+  dan `verify_deposit` agar memakai rumus proporsional di atas.
+
 ---
 
 ## 8. Database
@@ -702,20 +735,28 @@ database offline + 9 CSV + 7 tanggal lulus**, serta **`check:supabase` dan
 
 ### Kinerja
 
-Fungsi Vercel dijalankan di region **`sin1` (Singapore)** lewat `vercel.json`.
-Region ini dipilih karena lebih dekat ke pengguna dan ke database. Hasil
-pengukuran:
+Fungsi Vercel dijalankan di region **`hnd1` (Tokyo)** lewat `vercel.json`,
+sama dengan region proyek Supabase (`ap-northeast-1`). Hasil pengukuran:
 
 | Kondisi | Waktu server per halaman |
 |---|---|
-| Sebelum optimasi (region `iad1`) | 3.400–6.300 ms |
-| Setelah region `sin1` | 1.000–1.400 ms |
-| Setelah query diparalelkan & izin digabung | **580–860 ms** |
+| Sebelum optimasi (region `iad1`, US East) | 3.400–6.300 ms |
+| Region `sin1` (Singapore) — salah tebak | 1.000–1.400 ms |
+| **Region `hnd1` (Tokyo) + query paralel + izin digabung** | **354–514 ms** (rata-rata 425 ms) |
+
+Biaya satu perjalanan ke database, diukur dari dalam fungsi:
+
+| Region fungsi | Satu query | 5 query paralel |
+|---|---|---|
+| `sin1` | 91–156 ms | 131–293 ms |
+| **`hnd1`** | **21–37 ms** | **50–80 ms** |
 
 Yang diubah:
 
-- **Region fungsi dipindah ke `sin1`.** Sebelumnya `iad1` (US East); setiap
-  kueri menyeberang Pasifik.
+- **Region fungsi disamakan dengan region database.** Sebelumnya `iad1`
+  (US East) sementara Supabase di Tokyo; setiap kueri menyeberang Pasifik.
+  Cek region Supabase di Project Settings → General → Region, lalu set kode
+  Vercel yang setara (`ap-northeast-1` → `hnd1`).
 - **Widget dashboard dimuat serentak.** Sebelumnya delapan kelompok query
   berjalan berurutan.
 - **Profil, jabatan, dan izin dibaca dalam satu kueri** bertingkat
@@ -725,12 +766,9 @@ Yang diubah:
   Status anggota sudah diperiksa `requireActiveMember()` di layout; middleware
   hanya memeriksanya di halaman masuk/daftar/beranda.
 
-Biaya yang tersisa berasal dari latensi jaringan ke database: satu perjalanan
-pulang-pergi ke Supabase memakan waktu tetap ±110 ms (terukur dari endpoint
-tanpa database), dan satu halaman menempuh 3–5 perjalanan. **Bila region
-proyek Supabase berbeda jauh dari `sin1`, memindahkan fungsi Vercel ke region
-yang sama akan menurunkan angka ini secara drastis** — cek di
-Supabase → Project Settings → General → Region.
+> Catatan: `vercel --prod` mengunggah folder kerja, bukan riwayat Git. Bila
+> ingin deploy dari commit tertentu, push dulu lalu hubungkan repo di
+> dashboard Vercel agar setiap push memicu deploy otomatis.
 
 ---
 

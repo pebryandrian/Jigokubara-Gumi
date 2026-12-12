@@ -501,11 +501,12 @@ Diukur dari dalam fungsi Vercel (region `sin1`) dan dari peramban.
 
 | Skenario | Hasil |
 |---|---|
-| Region fungsi | `sin1` (Singapore), terverifikasi lewat `vercel inspect` |
-| Biaya satu kueri Supabase | ±110 ms tetap; 5 kueri paralel = 1 kueri |
-| Endpoint tanpa database (`auth/v1/health`) | ±110 ms — membuktikan hambatan jaringan, bukan database |
+| Region fungsi | `hnd1` (Tokyo), terverifikasi lewat `vercel inspect` |
+| Region Supabase | `ap-northeast-1` (Tokyo) — sama dengan fungsi |
+| Biaya satu kueri Supabase | 21–37 ms; 5 kueri paralel = 50–80 ms |
+| Endpoint tanpa database (`auth/v1/health`) | 16–19 ms saat koneksi hangat |
 | Waktu server `/dashboard` sebelum optimasi | 3.400–6.300 ms |
-| Waktu server setelah optimasi | **580–860 ms** |
+| Waktu server setelah optimasi | **354–514 ms** (rata-rata 425 ms) |
 | Oyabun membuka `/organization`, `/settings`, `/master`, `/audit-log`, `/treasury`, `/kelola` | Lulus |
 | Waka membuka `/order`, `/brankas`, `/deposits`, `/payroll`, `/persetujuan`, `/crafting` | Lulus |
 | Waka ditolak di `/organization`, `/settings`, `/master`, `/audit-log` | Lulus, ke `/no-access` |

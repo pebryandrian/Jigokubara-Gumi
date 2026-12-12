@@ -675,16 +675,19 @@ paling aman untuk keamanan dan operasional organisasi.
      lalu memuat ulang. Bila tidak ada token sama sekali, pengguna langsung
      diarahkan ke `/lupa-sandi`. Tanpa gerbang ini halaman sempat kosong dan
      pengguna dialihkan keluar sebelum sesi tersimpan.
-143. **Fungsi Vercel dipatok ke `sin1` (Singapore).** Sebelumnya `iad1`
-     (US East), yang membuat setiap kueri menempuh ±240 ms. Setelah dipindah,
-     halaman turun dari 3,4–6,3 detik menjadi 1,0–1,4 detik.
-144. **Biaya per kueri Supabase bersifat tetap ±110 ms.** Terukur dari endpoint
-     `auth/v1/health` yang tidak menyentuh database, dan lima kueri paralel
-     memakan waktu sama dengan satu kueri. Artinya kelambatan berasal dari
-     jarak jaringan ke proyek Supabase, bukan beban database. Konsekuensinya
-     jumlah perjalanan pulang-pergi harus ditekan, bukan ukuran query.
-     Bila region Supabase ternyata jauh dari `sin1`, memindahkan Vercel ke
-     region yang sama adalah perbaikan terbesar berikutnya.
+143. **Fungsi Vercel dipatok ke `hnd1` (Tokyo), sama dengan region Supabase
+     `ap-northeast-1`.** Percobaan pertama memakai `sin1` (Singapore) karena
+     region database tidak bisa dibaca dari luar; ternyata proyek Supabase ada
+     di Tokyo. Biaya satu query turun dari 91–156 ms (sin1) menjadi 21–37 ms
+     (hnd1), dan halaman turun dari 3,4–6,3 detik menjadi 354–514 ms.
+     **Aturan umum: samakan region fungsi dengan region database.** Kode
+     Vercel untuk region AWS yang sama bisa berbeda (`ap-northeast-1` →
+     `hnd1`), jadi jangan menyimpulkan dari nama region Supabase saja.
+144. **Biaya per kueri Supabase ditentukan jarak, bukan beban database.**
+     Terukur dari endpoint `auth/v1/health` yang tidak menyentuh database:
+     nilainya sama dengan query biasa. Lima kueri paralel memakan waktu sama
+     dengan satu kueri. Konsekuensinya jumlah perjalanan pulang-pergi harus
+     ditekan, bukan ukuran query.
 145. **Izin dibaca lewat satu kueri bertingkat.** Oyabun memegang seluruh izin
      di tabel `rank_permissions` (lihat seed), sehingga cabang khusus "Oyabun
      ambil semua izin" tidak lagi diperlukan. Jaring pengaman tetap ada: bila
@@ -695,6 +698,37 @@ paling aman untuk keamanan dan operasional organisasi.
      layout, jadi kueri tambahan di middleware hanya membuang satu perjalanan
      database per navigasi. Akibat samping: pengguna nonaktif yang membuka rute
      tak dikenal kini melihat 404, bukan dialihkan ke `/pending`.
+
+## Fase 13 - Stok dalam Pcs (keputusan)
+
+147. **Pcs adalah satuan stok tunggal.** Migrasi `0032` menjadikan seluruh
+     jumlah (stok, order, setoran, crafting) tersimpan dalam pcs. `items.unit`
+     kini hanya satuan **harga**: `paket` berarti harga per paket, `pcs` per
+     pcs, `clip` per clip. `pack_size` (dari `pack_contents`) menentukan berapa
+     pcs per satuan harga. Alasannya: anggota menulis bahan resep dalam pcs
+     (mis. 420 Kaca) sementara stok ditampilkan dalam paket, sehingga resep
+     tampak "bahan kurang" padahal stoknya cukup.
+148. **Nilai uang proporsional, bukan harga per pcs.** Harga tetap disimpan
+     per satuan (`items.sell_price`, `deposit_price`, `price_snapshot`,
+     `unit_price`) agar sama dengan daftar harga organisasi. Nilai dihitung
+     `harga × jumlah_pcs / pack_size`, dibulatkan 2 desimal. Contoh: 250 pcs
+     dari paket isi 100 = 2,5 × harga paket. Pecahan paket diizinkan; tidak ada
+     validasi kelipatan karena stok memang dicatat per pcs.
+149. **Konversi data lama hanya sekali.** `0032` mengalikan jumlah pada
+     `stock_movements`, `order_items`, `deposits`, `deposit_rules.target_quantity`,
+     dan `items.min_stock` dengan isi paket; harga dan nilai uang tidak diubah
+     sehingga total rupiah dan pendapatan tetap. Penanda
+     `organization_settings.stock_unit_pcs_v1` mencegah konversi ganda saat
+     migrasi dijalankan ulang. Trigger insert-only pada `stock_movements` dan
+     `deposits` dibuka sementara hanya di dalam migrasi lalu ditutup lagi.
+150. **Bahan resep crafting tidak dikonversi.** Angka bahan pada resep yang ada
+     memang sudah ditulis dalam pcs (mis. 135 Alumunium, 420 Kaca), jadi
+     dibiarkan apa adanya. Bila suatu resep dulu dimaksudkan dalam paket,
+     Waka perlu mengalikannya sendiri lewat dialog resep.
+151. **Paket setoran dipecah memakai isi paket.** `verify_deposit` menghitung
+     `komponen × (jumlah_pcs / pack_size)`. Paketan Tambang ber-`pack_size` 1
+     sehingga perilakunya tidak berubah: 1 setoran = 21 Emas + 42 Besi +
+     56 Tembaga.
 
 ## Fase berikutnya (belum dikerjakan)
 
