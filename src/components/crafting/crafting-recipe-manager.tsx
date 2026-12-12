@@ -24,7 +24,7 @@ export function CraftingRecipeManager({
           <p className="text-sm font-medium text-foreground">
             {recipes.length} resep crafting
           </p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Resep menentukan bahan yang di-withdraw dan hasil yang di-deposit
             setelah disetujui.
           </p>
@@ -35,9 +35,9 @@ export function CraftingRecipeManager({
             <Button
               type="button"
               size="sm"
-              className="h-8 gap-1.5 bg-gold text-[11px] text-[#0B0614] hover:bg-[#c5a133]"
+              className="h-8 gap-1.5 bg-gold text-xs text-[#0B0614] hover:bg-[#c5a133]"
             >
-              <Plus className="size-3.5" />
+              <Plus className="size-4" />
               Resep baru
             </Button>
           }
@@ -64,7 +64,7 @@ export function CraftingRecipeManager({
                     <p className="truncate text-sm font-medium text-foreground">
                       {recipe.name}
                     </p>
-                    <p className="mt-0.5 text-[10px] text-muted-foreground">
+                    <p className="mt-0.5 text-xs text-muted-foreground">
                       Hasil {formatNumber(recipe.output_quantity)}{" "}
                       {STOCK_UNIT_LABEL}{" "}
                       {recipe.output_item_name}
@@ -74,7 +74,7 @@ export function CraftingRecipeManager({
                 <div className="flex shrink-0 items-center gap-1.5">
                   <Badge
                     variant="outline"
-                    className={`text-[9px] ${
+                    className={`text-xs ${
                       recipe.is_active
                         ? "border-status-approved/35 bg-status-approved/10 text-status-approved"
                         : "border-border text-muted-foreground"
@@ -93,7 +93,7 @@ export function CraftingRecipeManager({
                         className="size-7 text-muted-foreground hover:text-gold"
                         aria-label={`Ubah resep ${recipe.name}`}
                       >
-                        <Pencil className="size-3.5" />
+                        <Pencil className="size-4" />
                       </Button>
                     }
                   />
@@ -101,19 +101,19 @@ export function CraftingRecipeManager({
               </div>
 
               {recipe.description ? (
-                <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                   {recipe.description}
                 </p>
               ) : null}
 
               <div className="mt-3 space-y-1 rounded-lg border border-border/60 bg-card/50 px-3 py-2">
-                <p className="text-[9px] tracking-[0.16em] text-muted-foreground uppercase">
+                <p className="text-[11px] tracking-[0.16em] text-muted-foreground uppercase">
                   Bahan per craft
                 </p>
                 {recipe.ingredients.map((ingredient) => (
                   <div
                     key={ingredient.id}
-                    className="flex items-center justify-between gap-2 text-[11px]"
+                    className="flex items-center justify-between gap-2 text-xs"
                   >
                     <span className="flex min-w-0 items-center gap-1.5">
                       <ItemThumb

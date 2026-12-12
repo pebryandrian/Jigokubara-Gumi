@@ -109,9 +109,9 @@ export function PendingMemberActions({ member, ranks }: PendingMemberActionsProp
           type="button"
           size="sm"
           onClick={() => setMode("approve")}
-          className="h-7 gap-1 bg-status-approved/15 text-[11px] text-status-approved hover:bg-status-approved/25"
+          className="h-8 gap-1 bg-status-approved/15 text-xs text-status-approved hover:bg-status-approved/25"
         >
-          <Check className="size-3.5" />
+          <Check className="size-4" />
           Setujui
         </Button>
         <Button
@@ -119,9 +119,9 @@ export function PendingMemberActions({ member, ranks }: PendingMemberActionsProp
           variant="ghost"
           size="sm"
           onClick={() => setMode("reject")}
-          className="h-7 gap-1 text-[11px] text-status-rejected hover:bg-destructive/10 hover:text-status-rejected"
+          className="h-8 gap-1 text-xs text-status-rejected hover:bg-destructive/10 hover:text-status-rejected"
         >
-          <X className="size-3.5" />
+          <X className="size-4" />
           Tolak
         </Button>
       </div>
@@ -154,7 +154,7 @@ export function PendingMemberActions({ member, ranks }: PendingMemberActionsProp
                 ))}
               </SelectContent>
             </Select>
-            <p className="text-[11px] leading-relaxed text-muted-foreground">
+            <p className="text-xs leading-relaxed text-muted-foreground">
               Oyabun otomatis memiliki seluruh izin. Waka mengelola operasional
               brankas, sedangkan Aniki hanya melihat katalog serta mengajukan
               withdraw dan setoran.
@@ -207,7 +207,7 @@ export function PendingMemberActions({ member, ranks }: PendingMemberActionsProp
               maxLength={500}
               rows={4}
             />
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {reason.trim().length}/500 karakter (minimal 5).
             </p>
           </div>

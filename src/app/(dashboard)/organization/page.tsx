@@ -139,9 +139,9 @@ export default async function OrganizationPage({
         actions={
           <Badge
             variant="outline"
-            className="gap-1.5 border-gold/30 bg-gold/8 px-2.5 py-1 text-[10px] text-gold"
+            className="gap-1.5 border-gold/30 bg-gold/8 px-2.5 py-1 text-xs text-gold"
           >
-            <Users className="size-3" />
+            <Users className="size-3.5" />
             {activeCount} anggota aktif
           </Badge>
         }
@@ -166,10 +166,10 @@ export default async function OrganizationPage({
               : "border-transparent text-muted-foreground hover:text-foreground"
           }`}
         >
-          <Clock3 className="size-3.5" />
+          <Clock3 className="size-4" />
           Pendaftaran Menunggu
           {pendingCount > 0 ? (
-            <span className="tnum rounded-full border border-status-pending/30 bg-status-pending/10 px-1.5 py-0.5 text-[10px] text-status-pending">
+            <span className="tnum rounded-full border border-status-pending/30 bg-status-pending/10 px-1.5 py-0.5 text-xs text-status-pending">
               {pendingCount}
             </span>
           ) : null}
@@ -182,7 +182,7 @@ export default async function OrganizationPage({
               : "border-transparent text-muted-foreground hover:text-foreground"
           }`}
         >
-          <Users className="size-3.5" />
+          <Users className="size-4" />
           Anggota
         </Link>
       </div>
@@ -196,7 +196,7 @@ export default async function OrganizationPage({
           >
             <input type="hidden" name="tab" value={tab} />
             <div className="relative min-w-0 flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 name="q"
                 defaultValue={q}
@@ -268,7 +268,7 @@ export default async function OrganizationPage({
                         <TableCell>
                           <div className="flex items-center gap-2.5">
                             <Avatar className="size-8 border border-gold/20">
-                              <AvatarFallback className="bg-gold/8 text-[10px] font-semibold text-gold">
+                              <AvatarFallback className="bg-gold/8 text-xs font-semibold text-gold">
                                 {getInitials(member.ic_name || member.username)}
                               </AvatarFallback>
                             </Avatar>
@@ -276,7 +276,7 @@ export default async function OrganizationPage({
                               <p className="text-xs font-medium text-foreground">
                                 {member.ic_name}
                               </p>
-                              <p className="text-[10px] text-muted-foreground">
+                              <p className="text-xs text-muted-foreground">
                                 @{member.username}
                               </p>
                             </div>
@@ -320,20 +320,20 @@ export default async function OrganizationPage({
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-2.5">
                         <Avatar className="size-9 border border-gold/20">
-                          <AvatarFallback className="bg-gold/8 text-[10px] font-semibold text-gold">
+                          <AvatarFallback className="bg-gold/8 text-xs font-semibold text-gold">
                             {getInitials(member.ic_name || member.username)}
                           </AvatarFallback>
                         </Avatar>
                         <div className="min-w-0">
                           <p className="truncate text-sm font-medium">{member.ic_name}</p>
-                          <p className="truncate text-[10px] text-muted-foreground">
+                          <p className="truncate text-xs text-muted-foreground">
                             @{member.username}
                           </p>
                         </div>
                       </div>
                       <StatusBadge status={member.status} />
                     </div>
-                    <p className="mt-2 text-[10px] text-muted-foreground">
+                    <p className="mt-2 text-xs text-muted-foreground">
                       Daftar {formatDateTime(member.created_at)}
                       {member.discord_id ? ` · Discord ${member.discord_id}` : ""}
                     </p>
@@ -372,7 +372,7 @@ export default async function OrganizationPage({
                         <TableCell>
                           <div className="flex items-center gap-2.5">
                             <Avatar className="size-8 border border-gold/20">
-                              <AvatarFallback className="bg-gold/8 text-[10px] font-semibold text-gold">
+                              <AvatarFallback className="bg-gold/8 text-xs font-semibold text-gold">
                                 {getInitials(member.ic_name || member.username)}
                               </AvatarFallback>
                             </Avatar>
@@ -380,7 +380,7 @@ export default async function OrganizationPage({
                               <p className="text-xs font-medium text-foreground">
                                 {member.ic_name}
                               </p>
-                              <p className="text-[10px] text-muted-foreground">
+                              <p className="text-xs text-muted-foreground">
                                 @{member.username}
                               </p>
                             </div>
@@ -427,20 +427,20 @@ export default async function OrganizationPage({
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-2.5">
                         <Avatar className="size-9 border border-gold/20">
-                          <AvatarFallback className="bg-gold/8 text-[10px] font-semibold text-gold">
+                          <AvatarFallback className="bg-gold/8 text-xs font-semibold text-gold">
                             {getInitials(member.ic_name || member.username)}
                           </AvatarFallback>
                         </Avatar>
                         <div className="min-w-0">
                           <p className="truncate text-sm font-medium">{member.ic_name}</p>
-                          <p className="truncate text-[10px] text-muted-foreground">
+                          <p className="truncate text-xs text-muted-foreground">
                             @{member.username}
                           </p>
                         </div>
                       </div>
                       <StatusBadge status={member.status} />
                     </div>
-                    <div className="mt-2 flex items-center justify-between gap-2 text-[10px] text-muted-foreground">
+                    <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
                       <span className="text-gold/90">
                         {member.rank?.name ?? "Tanpa jabatan"}
                       </span>
@@ -467,7 +467,7 @@ export default async function OrganizationPage({
 
           {result.items.length > 0 ? (
             <div className="flex flex-col gap-3 border-t border-border/60 pt-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Total{" "}
                 <span className="tnum font-medium text-foreground">
                   {result.total}

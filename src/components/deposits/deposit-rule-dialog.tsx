@@ -169,7 +169,7 @@ export function DepositRuleDialog({
               </SelectContent>
             </Select>
             {selected ? (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Target dalam {STOCK_UNIT_LABEL} · Harga setor{" "}
                 {selected.deposit_price === null
                   ? "belum ditentukan"

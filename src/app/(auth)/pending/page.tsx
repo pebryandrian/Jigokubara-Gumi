@@ -119,7 +119,7 @@ export default async function PendingPage() {
 
         {isRejected && profile.rejection_reason ? (
           <div className="rounded-md border border-status-rejected/30 bg-status-rejected/8 px-3 py-3">
-            <p className="mb-1 text-[10px] font-medium tracking-[0.2em] text-status-rejected uppercase">
+            <p className="mb-1 text-[11px] font-medium tracking-[0.2em] text-status-rejected uppercase">
               Alasan penolakan
             </p>
             <p className="text-sm leading-relaxed text-foreground">
@@ -130,7 +130,7 @@ export default async function PendingPage() {
 
         {isSuspended && profile.rejection_reason ? (
           <div className="rounded-md border border-orange-400/30 bg-orange-400/8 px-3 py-3">
-            <p className="mb-1 text-[10px] font-medium tracking-[0.2em] text-orange-300 uppercase">
+            <p className="mb-1 text-[11px] font-medium tracking-[0.2em] text-orange-300 uppercase">
               Catatan penangguhan
             </p>
             <p className="text-sm leading-relaxed text-foreground">
@@ -141,7 +141,7 @@ export default async function PendingPage() {
 
         {!isRejected && !isSuspended ? (
           <div className="rounded-md border border-border/70 bg-secondary/30 px-4 py-3">
-            <p className="mb-2 text-[10px] font-medium tracking-[0.2em] text-gold uppercase">
+            <p className="mb-2 text-[11px] font-medium tracking-[0.2em] text-gold uppercase">
               Selanjutnya
             </p>
             <ol className="list-inside list-decimal space-y-1.5 text-xs leading-relaxed text-muted-foreground">

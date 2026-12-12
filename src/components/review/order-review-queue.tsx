@@ -4,6 +4,7 @@ import {
   ClipboardList,
   Clock3,
   ShoppingBag,
+  Wallet,
 } from "lucide-react";
 import {
   countOrdersByStatus,
@@ -27,13 +28,14 @@ import {
 } from "@/types";
 
 const SUB_TABS: {
-  value: OrderStatus | "all";
+  value: OrderStatus | "all" | "hutang";
   label: string;
   icon: typeof Clock3;
 }[] = [
   { value: "menunggu", label: "Menunggu", icon: Clock3 },
   { value: "disetujui", label: "Disetujui", icon: BadgeCheck },
   { value: "selesai", label: "Selesai", icon: ShoppingBag },
+  { value: "hutang", label: "Hutang", icon: Wallet },
   { value: "all", label: "Semua", icon: ClipboardList },
 ];
 
@@ -49,7 +51,7 @@ function buildUrl(params: { sub: string; page?: number }) {
 
 interface OrderReviewQueueProps {
   currentUserId: string;
-  sub: OrderStatus | "all";
+  sub: OrderStatus | "all" | "hutang";
   page: number;
 }
 
@@ -58,8 +60,14 @@ export async function OrderReviewQueue({
   sub,
   page,
 }: OrderReviewQueueProps) {
+  const isDebt = sub === "hutang";
+
   const [result, pendingCount, approvedCount] = await Promise.all([
-    listOrdersForReview({ status: sub, page, perPage: 15 }),
+    listOrdersForReview(
+      isDebt
+        ? { status: "all", payment: "hutang", debtOnly: true, page, perPage: 15 }
+        : { status: sub as OrderStatus | "all", page, perPage: 15 }
+    ),
     countOrdersByStatus("menunggu"),
     countOrdersByStatus("disetujui"),
   ]);
@@ -69,16 +77,16 @@ export async function OrderReviewQueue({
       <div className="flex flex-wrap items-center gap-2">
         <Badge
           variant="outline"
-          className="gap-1.5 border-status-pending/30 bg-status-pending/10 px-2.5 py-1 text-[11px] text-status-pending"
+          className="gap-1.5 border-status-pending/30 bg-status-pending/10 px-2.5 py-1 text-xs text-status-pending"
         >
-          <Clock3 className="size-3" />
+          <Clock3 className="size-3.5" />
           {pendingCount} menunggu
         </Badge>
         <Badge
           variant="outline"
-          className="gap-1.5 border-status-completed/30 bg-status-completed/10 px-2.5 py-1 text-[11px] text-status-completed"
+          className="gap-1.5 border-status-completed/30 bg-status-completed/10 px-2.5 py-1 text-xs text-status-completed"
         >
-          <BadgeCheck className="size-3" />
+          <BadgeCheck className="size-3.5" />
           {approvedCount} disetujui
         </Badge>
       </div>
@@ -94,10 +102,10 @@ export async function OrderReviewQueue({
                 : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
-            <item.icon className="size-3.5" />
+            <item.icon className="size-4" />
             {item.label}
             {item.value === "menunggu" && pendingCount > 0 ? (
-              <span className="tnum rounded-full border border-status-pending/30 bg-status-pending/10 px-1.5 py-0.5 text-[11px] text-status-pending">
+              <span className="tnum rounded-full border border-status-pending/30 bg-status-pending/10 px-1.5 py-0.5 text-xs text-status-pending">
                 {pendingCount}
               </span>
             ) : null}
@@ -117,7 +125,9 @@ export async function OrderReviewQueue({
               title={
                 sub === "menunggu"
                   ? "Tidak ada permintaan withdraw menunggu"
-                  : "Tidak ada permintaan pada filter ini"
+                  : sub === "hutang"
+                    ? "Tidak ada hutang withdraw"
+                    : "Tidak ada permintaan pada filter ini"
               }
             />
           </CardContent>
@@ -135,7 +145,7 @@ export async function OrderReviewQueue({
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex items-start gap-3">
                       <Avatar className="size-9 border border-gold/20">
-                        <AvatarFallback className="bg-gold/10 text-[11px] font-semibold text-gold">
+                        <AvatarFallback className="bg-gold/10 text-xs font-semibold text-gold">
                           {getInitials(requesterName)}
                         </AvatarFallback>
                       </Avatar>
@@ -147,7 +157,7 @@ export async function OrderReviewQueue({
                           {isSelf ? (
                             <Badge
                               variant="outline"
-                              className="border-gold/30 bg-gold/10 text-[10px] text-gold"
+                              className="border-gold/30 bg-gold/10 text-xs text-gold"
                             >
                               Milikmu
                             </Badge>
@@ -156,7 +166,7 @@ export async function OrderReviewQueue({
                           {order.payment_status === "hutang" ? (
                             <Badge
                               variant="outline"
-                              className="border-status-pending/35 bg-status-pending/10 text-[10px] text-status-pending"
+                              className="border-status-pending/35 bg-status-pending/10 text-xs text-status-pending"
                             >
                               Hutang
                             </Badge>
@@ -164,13 +174,13 @@ export async function OrderReviewQueue({
                             order.status === "selesai" ? (
                             <Badge
                               variant="outline"
-                              className="border-status-approved/30 bg-status-approved/10 text-[10px] text-status-approved"
+                              className="border-status-approved/30 bg-status-approved/10 text-xs text-status-approved"
                             >
                               Lunas
                             </Badge>
                           ) : null}
                         </div>
-                        <p className="mt-0.5 text-[11px] text-muted-foreground">
+                        <p className="mt-0.5 text-xs text-muted-foreground">
                           @{order.requester?.username ?? "—"}
                           {order.requester?.rank_name
                             ? ` · ${order.requester.rank_name}`
@@ -191,9 +201,9 @@ export async function OrderReviewQueue({
                             <Money
                               value={order.total_bersih}
                               className="text-sm font-semibold text-gold"
-                              mutedClassName="text-[11px]"
+                              mutedClassName="text-xs"
                             />{" "}
-                            <span className="text-[11px] font-normal">
+                            <span className="text-xs font-normal">
                               Uang Putih
                             </span>
                           </p>
@@ -204,7 +214,7 @@ export async function OrderReviewQueue({
                               value={order.total_kotor}
                               className="text-sm font-semibold text-rose-300"
                             />{" "}
-                            <span className="text-[11px] font-normal">
+                            <span className="text-xs font-normal">
                               Uang Merah
                             </span>
                           </p>
@@ -212,7 +222,7 @@ export async function OrderReviewQueue({
                         {order.total_bersih <= 0 && order.total_kotor <= 0 ? (
                           <Money
                             value={null}
-                            mutedClassName="text-[11px]"
+                            mutedClassName="text-xs"
                           />
                         ) : null}
                       </div>
@@ -287,7 +297,7 @@ export async function OrderReviewQueue({
                   {order.proof_url ? (
                     <ProofPreview url={order.proof_url} alt="Bukti withdraw" />
                   ) : (
-                    <p className="text-[11px] text-muted-foreground italic">
+                    <p className="text-xs text-muted-foreground italic">
                       Tanpa bukti.
                     </p>
                   )}

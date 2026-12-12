@@ -63,31 +63,32 @@
   color-scheme: dark;
 
   --background: #0b0614;
-  --foreground: #f3eefa;
-  --card: #150b26;
-  --card-foreground: #f3eefa;
-  --popover: #1e1236;
-  --popover-foreground: #f3eefa;
+  --foreground: #f6f2fb;
+  --card: #180e2b;
+  --card-foreground: #f6f2fb;
+  --popover: #221540;
+  --popover-foreground: #f6f2fb;
   --primary: #7c3aed;
   --primary-foreground: #f8f5ff;
-  --secondary: #1e1236;
-  --secondary-foreground: #f3eefa;
-  --muted: #1e1236;
-  /* Dinaikkan dari #a99cc4: teks sekunder harus tetap terbaca di atas
-     kartu gelap, terutama pada ukuran 11-12 px. Kontras 9.8:1. */
-  --muted-foreground: #c2b7d8;
-  --accent: #241542;
-  --accent-foreground: #f3eefa;
-  --destructive: #f87171;
-  --border: #2e1f4d;
-  --input: #2e1f4d;
+  --secondary: #251743;
+  --secondary-foreground: #f6f2fb;
+  --muted: #221540;
+  /* Dinaikkan dua kali: #a99cc4 lalu #c2b7d8, sekarang #ddd6ea.
+     Teks sekunder harus terbaca di atas kartu gelap pada ukuran 11-12 px
+     tanpa harus menebak-nebak. Kontras ±13:1 terhadap --card. */
+  --muted-foreground: #ddd6ea;
+  --accent: #2a1a4b;
+  --accent-foreground: #f6f2fb;
+  --destructive: #fb8a8a;
+  --border: #3d2b63;
+  --input: #3d2b63;
   --ring: #d4af37;
 
-  --gold: #d4af37;
-  --gold-soft: #8c6f1f;
-  --plum: #150b26;
-  --surface: #150b26;
-  --surface-elevated: #1e1236;
+  --gold: #e0bc47;
+  --gold-soft: #a2812a;
+  --plum: #180e2b;
+  --surface: #180e2b;
+  --surface-elevated: #251743;
 
   --status-pending: #f5c542;
   --status-approved: #4ade80;
@@ -129,13 +130,21 @@
   body {
     @apply bg-background text-foreground antialiased;
     background-image:
-      radial-gradient(ellipse 80% 55% at 50% -10%, rgba(124, 58, 237, 0.2), transparent 65%),
-      radial-gradient(ellipse 45% 40% at 100% 100%, rgba(212, 175, 55, 0.06), transparent 70%),
+      radial-gradient(ellipse 80% 55% at 50% -10%, rgba(124, 58, 237, 0.1), transparent 65%),
+      radial-gradient(ellipse 45% 40% at 100% 100%, rgba(212, 175, 55, 0.04), transparent 70%),
       url("/images/seigaiha.svg");
     background-repeat: no-repeat, no-repeat, repeat;
     background-attachment: fixed;
     background-size: auto, auto, 108px 54px;
     min-height: 100vh;
+  }
+
+  /* Baris tabel: belang tipis agar mata tidak kehilangan baris saat
+     membaca daftar panjang. Ditulis di sini supaya semua tabel memakai
+     pola yang sama. */
+  .row-striped > tbody > tr:nth-child(even),
+  .row-striped > li:nth-child(even) {
+    background-color: rgba(255, 255, 255, 0.022);
   }
 
   h1,
@@ -164,13 +173,13 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #2e1f4d;
+    background: #4a3373;
     border-radius: 999px;
     border: 2px solid #0b0614;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #4a3373;
+    background: #6a4d9e;
   }
 }
 
@@ -204,8 +213,8 @@
 
   .surface-panel {
     background:
-      linear-gradient(160deg, rgba(30, 18, 54, 0.98), rgba(19, 10, 35, 0.99));
-    border: 1px solid rgba(212, 175, 55, 0.18);
+      linear-gradient(160deg, rgba(37, 23, 67, 1), rgba(24, 14, 43, 1));
+    border: 1px solid rgba(212, 175, 55, 0.26);
     box-shadow: 0 20px 60px -36px rgba(0, 0, 0, 0.95);
   }
 

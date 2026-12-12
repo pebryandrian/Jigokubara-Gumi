@@ -23,7 +23,7 @@ export default function GlobalError({
           <TriangleAlert className="size-7 text-destructive" />
         </span>
         <div className="space-y-2">
-          <p className="font-heading text-[10px] tracking-[0.32em] text-gold uppercase">
+          <p className="font-heading text-[11px] tracking-[0.32em] text-gold uppercase">
             Gangguan Sistem
           </p>
           <h1 className="text-xl font-semibold">Terjadi kesalahan</h1>
@@ -32,7 +32,7 @@ export default function GlobalError({
             keamanan. Coba muat ulang; jika berlanjut, hubungi Oyabun.
           </p>
           {error.digest ? (
-            <p className="font-mono text-[10px] text-muted-foreground/70">
+            <p className="font-mono text-xs text-muted-foreground">
               Kode: {error.digest}
             </p>
           ) : null}

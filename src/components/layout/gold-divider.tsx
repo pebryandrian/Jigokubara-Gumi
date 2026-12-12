@@ -15,7 +15,7 @@ export function GoldDivider({ className, label, compact }: GoldDividerProps) {
         aria-label={label}
       >
         <span className="h-px flex-1 bg-gradient-to-r from-transparent via-gold/40 to-gold/60" />
-        <span className="font-heading text-[10px] tracking-[0.3em] text-gold/80 uppercase">
+        <span className="font-heading text-[11px] tracking-[0.3em] text-gold/80 uppercase">
           {label}
         </span>
         <span className="h-px flex-1 bg-gradient-to-l from-transparent via-gold/40 to-gold/60" />

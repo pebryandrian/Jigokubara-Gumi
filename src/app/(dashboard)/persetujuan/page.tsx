@@ -79,11 +79,11 @@ export default async function PersetujuanPage({
   const sub =
     tab === "withdraw"
       ? isOrderSubTab(params.sub)
-        ? (params.sub as OrderStatus | "all")
+        ? (params.sub as OrderStatus | "all" | "hutang")
         : "menunggu"
       : tab === "setoran"
         ? isDepositSubTab(params.sub)
-          ? (params.sub as DepositStatus | "all")
+          ? (params.sub as DepositStatus | "all" | "hutang")
           : "menunggu"
         : isCraftingSubTab(params.sub)
           ? (params.sub as CraftingStatus | "all")
@@ -107,10 +107,10 @@ export default async function PersetujuanPage({
                 return (
                   <span
                     key={item.value}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-border/60 px-2.5 py-1 text-[11px] text-muted-foreground/70"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-border/60 px-2.5 py-1 text-xs text-muted-foreground"
                     title="Tidak ada izin untuk tab ini"
                   >
-                    <item.icon className="size-3" />
+                    <item.icon className="size-3.5" />
                     {item.label}
                   </span>
                 );
@@ -120,13 +120,13 @@ export default async function PersetujuanPage({
                 <Link
                   key={item.value}
                   href={buildUrl({ tab: item.value })}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors ${
                     active
                       ? "border-gold/40 bg-gold/10 text-gold"
                       : "border-border/70 text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  <item.icon className="size-3" />
+                  <item.icon className="size-3.5" />
                   {item.label}
                 </Link>
               );
@@ -152,13 +152,13 @@ export default async function PersetujuanPage({
       {tab === "withdraw" ? (
         <OrderReviewQueue
           currentUserId={current.user.id}
-          sub={sub as OrderStatus | "all"}
+          sub={sub as OrderStatus | "all" | "hutang"}
           page={page}
         />
       ) : tab === "setoran" ? (
         <DepositReviewQueue
           currentUserId={current.user.id}
-          sub={sub as DepositStatus | "all"}
+          sub={sub as DepositStatus | "all" | "hutang"}
           page={page}
         />
       ) : (

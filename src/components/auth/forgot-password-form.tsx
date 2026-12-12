@@ -50,7 +50,7 @@ export function ForgotPasswordForm() {
   return (
     <Card className="surface-panel border-gold/20">
       <CardHeader className="space-y-2 px-6 pt-2 sm:px-8">
-        <p className="font-heading text-[10px] tracking-[0.34em] text-gold uppercase">
+        <p className="font-heading text-[11px] tracking-[0.34em] text-gold uppercase">
           Pemulihan Akun
         </p>
         <h1 className="text-2xl font-semibold">Lupa kata sandi</h1>
@@ -68,7 +68,7 @@ export function ForgotPasswordForm() {
             role="alert"
             className="mb-4 flex items-start gap-2 rounded-md border border-destructive/35 bg-destructive/10 px-3 py-2.5 text-xs leading-relaxed text-destructive"
           >
-            <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
+            <AlertCircle className="mt-0.5 size-4 shrink-0" />
             <span>{serverError}</span>
           </div>
         ) : null}
@@ -78,7 +78,7 @@ export function ForgotPasswordForm() {
             role="status"
             className="mb-4 flex items-start gap-2 rounded-md border border-status-approved/35 bg-status-approved/10 px-3 py-2.5 text-xs leading-relaxed text-status-approved"
           >
-            <CheckCircle2 className="mt-0.5 size-3.5 shrink-0" />
+            <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
             <span>{sentMessage}</span>
           </div>
         ) : null}

@@ -157,7 +157,7 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
       <div className="min-w-0 space-y-2.5">
         <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
@@ -176,7 +176,7 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
                 onClick={() => setSearch("")}
                 className="inline-flex items-center gap-1.5 rounded-md border border-gold/35 bg-gold/10 px-2.5 py-1.5 text-xs text-gold transition-colors hover:bg-gold/15"
               >
-                <X className="size-3.5" />
+                <X className="size-4" />
                 Hapus pencarian
               </button>
             </div>
@@ -208,7 +208,7 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
                         <p className="truncate text-xs font-medium text-foreground">
                           {recipe.name}
                         </p>
-                        <p className="mt-0.5 truncate text-[10px] text-muted-foreground">
+                        <p className="mt-0.5 truncate text-xs text-muted-foreground">
                           Hasil {formatNumber(recipe.output_quantity)}{" "}
                           {STOCK_UNIT_LABEL} ·{" "}
                           {recipe.ingredients.length} bahan
@@ -216,7 +216,7 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
                       </div>
                       <Badge
                         variant="outline"
-                        className={`shrink-0 text-[9px] ${
+                        className={`shrink-0 text-xs ${
                           enough
                             ? "border-status-approved/35 bg-status-approved/10 text-status-approved"
                             : "border-status-pending/35 bg-status-pending/10 text-status-pending"
@@ -232,7 +232,7 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
           )}
         </div>
 
-        <p className="text-[10px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {recipes.length} resep aktif
         </p>
       </div>
@@ -241,7 +241,7 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
         <div className="flex items-center justify-between gap-2">
           <Badge
             variant="outline"
-            className={`text-[10px] ${
+            className={`text-xs ${
               selected
                 ? "border-gold/45 bg-gold/15 text-gold"
                 : "border-border text-muted-foreground"
@@ -253,9 +253,9 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
             <button
               type="button"
               onClick={clear}
-              className="inline-flex items-center gap-1 text-[10px] text-muted-foreground hover:text-destructive"
+              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive"
             >
-              <X className="size-3" />
+              <X className="size-3.5" />
               Batal
             </button>
           ) : null}
@@ -309,11 +309,11 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
                   {STOCK_UNIT_LABEL}
                 </span>
               </div>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Isi 0 bila semua gagal. Jumlah ini yang masuk ke brankas.
               </p>
               {actualIsAboveEstimate ? (
-                <p className="text-[11px] text-status-pending">
+                <p className="text-xs text-status-pending">
                   Di atas hasil resep ({formatNumber(estimate)}). Peninjau akan
                   memeriksa laporan ini.
                 </p>
@@ -367,7 +367,7 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
               />
             </div>
 
-            <div className="rounded-lg border border-border bg-background/50 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
+            <div className="rounded-lg border border-border bg-background/50 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
               Bahan dipotong dan hasil jadi masuk brankas setelah Waka
               memverifikasi laporan.
             </div>
@@ -402,18 +402,18 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
             <p className="border-y border-border py-3 text-xs text-muted-foreground">
               Pilih resep untuk melihat bahan dan hasilnya.
             </p>
-            <div className="space-y-1.5 rounded-lg border border-border bg-background/40 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
+            <div className="space-y-1.5 rounded-lg border border-border bg-background/40 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
               <p className="font-medium text-foreground">Urutan kerja</p>
               <p>1. Crafting di dalam game memakai bahan resep.</p>
               <p>2. Laporkan hasil nyata yang didapat di sini.</p>
               <p>3. Setelah Waka verifikasi, stok menyesuaikan.</p>
             </div>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <ArrowUpFromLine className="size-3.5 text-rose-300" />
+              <ArrowUpFromLine className="size-4 text-rose-300" />
               Bahan keluar dari brankas
             </div>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <ArrowDownToLine className="size-3.5 text-status-approved" />
+              <ArrowDownToLine className="size-4 text-status-approved" />
               Hasil jadi masuk ke brankas
             </div>
           </>

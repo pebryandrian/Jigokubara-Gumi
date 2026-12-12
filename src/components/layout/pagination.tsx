@@ -27,7 +27,7 @@ export function Pagination({
         className
       )}
     >
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Halaman <span className="tnum font-medium text-foreground">{page}</span>{" "}
         dari <span className="tnum font-medium text-foreground">{totalPages}</span>{" "}
         {label}
@@ -36,13 +36,13 @@ export function Pagination({
         {page > 1 ? (
           <Button asChild variant="outline" size="sm" className="h-8 gap-1">
             <Link href={makeHref(page - 1)}>
-              <ChevronLeft className="size-3.5" />
+              <ChevronLeft className="size-4" />
               Sebelumnya
             </Link>
           </Button>
         ) : (
           <Button variant="outline" size="sm" disabled className="h-8 gap-1">
-            <ChevronLeft className="size-3.5" />
+            <ChevronLeft className="size-4" />
             Sebelumnya
           </Button>
         )}
@@ -50,13 +50,13 @@ export function Pagination({
           <Button asChild variant="outline" size="sm" className="h-8 gap-1">
             <Link href={makeHref(page + 1)}>
               Berikutnya
-              <ChevronRight className="size-3.5" />
+              <ChevronRight className="size-4" />
             </Link>
           </Button>
         ) : (
           <Button variant="outline" size="sm" disabled className="h-8 gap-1">
             Berikutnya
-            <ChevronRight className="size-3.5" />
+            <ChevronRight className="size-4" />
           </Button>
         )}
       </div>

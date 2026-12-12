@@ -30,9 +30,9 @@ export function ModulePlaceholder({
         actions={
           <Badge
             variant="outline"
-            className="gap-1.5 border-gold/30 bg-gold/8 px-2.5 py-1 text-[10px] tracking-[0.18em] text-gold uppercase"
+            className="gap-1.5 border-gold/30 bg-gold/8 px-2.5 py-1 text-[11px] tracking-[0.18em] text-gold uppercase"
           >
-            <Sparkles className="size-3" />
+            <Sparkles className="size-3.5" />
             Segera Hadir
           </Badge>
         }
@@ -47,7 +47,7 @@ export function ModulePlaceholder({
             <Icon className="size-6 text-gold" aria-hidden="true" />
           </span>
           <div className="space-y-2">
-            <p className="font-heading text-[10px] tracking-[0.3em] text-gold uppercase">
+            <p className="font-heading text-[11px] tracking-[0.3em] text-gold uppercase">
               Fase Berikutnya
             </p>
             <h2 className="text-xl font-semibold">{title} sedang disiapkan</h2>
@@ -76,7 +76,7 @@ export function ModulePlaceholder({
           ))}
         </div>
 
-        <p className="relative mt-6 border-t border-border/60 pt-4 text-[11px] leading-relaxed text-muted-foreground">
+        <p className="relative mt-6 border-t border-border/60 pt-4 text-xs leading-relaxed text-muted-foreground">
           <span className="font-medium text-gold/90">Kontrol akses:</span>{" "}
           {accessNote}
         </p>

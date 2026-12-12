@@ -107,7 +107,7 @@ export function FilterForm({
       {fields.map((field) =>
         field.kind === "search" ? (
           <div key={field.name} className="relative min-w-0">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               name={field.name}
               value={values[field.name] ?? ""}
@@ -154,8 +154,8 @@ export function FilterForm({
 
       <div className="flex items-center gap-2">
         {isPending ? (
-          <span className="inline-flex h-9 items-center gap-1.5 text-[11px] text-muted-foreground">
-            <Loader2 className="size-3.5 animate-spin" />
+          <span className="inline-flex h-9 items-center gap-1.5 text-xs text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" />
             Memuat
           </span>
         ) : null}

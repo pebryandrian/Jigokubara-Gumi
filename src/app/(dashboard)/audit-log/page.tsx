@@ -202,43 +202,43 @@ export default async function AuditLogPage({ searchParams }: AuditLogPageProps) 
                                 ? "Pengguna nonaktif"
                                 : "Sistem / Bootstrap")}
                           </div>
-                          <div className="text-[10px] text-muted-foreground">
+                          <div className="text-xs text-muted-foreground">
                             {log.actor ? `@${log.actor.username}` : "Tanpa sesi pengguna"}
                           </div>
                         </TableCell>
                         <TableCell>
                           <Badge
                             variant="outline"
-                            className="border-gold/25 bg-gold/5 text-[10px] text-gold"
+                            className="border-gold/25 bg-gold/5 text-xs text-gold"
                           >
                             {getActivityActionLabel(log.action)}
                           </Badge>
                         </TableCell>
                         <TableCell>
                           <div className="text-xs text-foreground">{log.entity}</div>
-                          <div className="font-mono text-[10px] text-muted-foreground">
+                          <div className="font-mono text-xs text-muted-foreground">
                             {log.entity_id ? `${log.entity_id.slice(0, 8)}…` : "—"}
                           </div>
                         </TableCell>
                         <TableCell>
                           <details className="group">
-                            <summary className="cursor-pointer text-[11px] text-gold/90 underline-offset-4 hover:underline">
+                            <summary className="cursor-pointer text-xs text-gold/90 underline-offset-4 hover:underline">
                               Lihat perubahan
                             </summary>
                             <div className="mt-2 space-y-2">
                               <div>
-                                <p className="mb-0.5 text-[9px] tracking-wide text-muted-foreground uppercase">
+                                <p className="mb-0.5 text-[11px] tracking-wide text-muted-foreground uppercase">
                                   Sebelum
                                 </p>
-                                <pre className="max-h-32 overflow-auto rounded-sm border border-border/60 bg-background/50 p-2 text-[10px] leading-relaxed whitespace-pre-wrap text-muted-foreground">
+                                <pre className="max-h-32 overflow-auto rounded-sm border border-border/60 bg-background/50 p-2 text-xs leading-relaxed whitespace-pre-wrap text-muted-foreground">
                                   {formatJsonFull(log.before)}
                                 </pre>
                               </div>
                               <div>
-                                <p className="mb-0.5 text-[9px] tracking-wide text-muted-foreground uppercase">
+                                <p className="mb-0.5 text-[11px] tracking-wide text-muted-foreground uppercase">
                                   Sesudah
                                 </p>
-                                <pre className="max-h-32 overflow-auto rounded-sm border border-border/60 bg-background/50 p-2 text-[10px] leading-relaxed whitespace-pre-wrap text-muted-foreground">
+                                <pre className="max-h-32 overflow-auto rounded-sm border border-border/60 bg-background/50 p-2 text-xs leading-relaxed whitespace-pre-wrap text-muted-foreground">
                                   {formatJsonFull(log.after)}
                                 </pre>
                               </div>
@@ -260,11 +260,11 @@ export default async function AuditLogPage({ searchParams }: AuditLogPageProps) 
                     <div className="mb-2 flex items-start justify-between gap-3">
                       <Badge
                         variant="outline"
-                        className="border-gold/25 bg-gold/5 text-[10px] text-gold"
+                        className="border-gold/25 bg-gold/5 text-xs text-gold"
                       >
                         {getActivityActionLabel(log.action)}
                       </Badge>
-                      <time className="shrink-0 text-[10px] text-muted-foreground">
+                      <time className="shrink-0 text-xs text-muted-foreground">
                         {formatDateTime(log.created_at)}
                       </time>
                     </div>
@@ -277,15 +277,15 @@ export default async function AuditLogPage({ searchParams }: AuditLogPageProps) 
                         </span>
                       ) : null}
                     </p>
-                    <p className="mt-1 text-[10px] text-muted-foreground">
+                    <p className="mt-1 text-xs text-muted-foreground">
                       {log.entity}
                       {log.entity_id ? ` · ${log.entity_id.slice(0, 8)}…` : ""}
                     </p>
                     <details className="mt-2">
-                      <summary className="cursor-pointer text-[11px] text-gold/90">
+                      <summary className="cursor-pointer text-xs text-gold/90">
                         Lihat perubahan
                       </summary>
-                      <pre className="mt-1.5 max-h-40 overflow-auto rounded-sm border border-border/60 bg-background/50 p-2 text-[9px] leading-relaxed whitespace-pre-wrap text-muted-foreground">
+                      <pre className="mt-1.5 max-h-40 overflow-auto rounded-sm border border-border/60 bg-background/50 p-2 text-xs leading-relaxed whitespace-pre-wrap text-muted-foreground">
                         {formatJsonFull(log.after)}
                       </pre>
                     </details>
@@ -294,7 +294,7 @@ export default async function AuditLogPage({ searchParams }: AuditLogPageProps) 
               </div>
 
               <div className="flex flex-col gap-3 border-t border-border/60 pt-4 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Total{" "}
                   <span className="tnum font-medium text-foreground">
                     {result.total}

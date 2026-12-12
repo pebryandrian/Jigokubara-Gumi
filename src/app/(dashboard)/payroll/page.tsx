@@ -55,13 +55,13 @@ export default async function PayrollPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Badge
               variant="outline"
-              className="gap-1.5 border-gold/30 bg-gold/8 px-2.5 py-1 text-[10px] text-gold"
+              className="gap-1.5 border-gold/30 bg-gold/8 px-2.5 py-1 text-xs text-gold"
             >
-              <TrendingUp className="size-3" />
+              <TrendingUp className="size-3.5" />
               Belum dibayar{" "}
               <Money
                 value={canPay ? totalUnpaid : myEarnings.unpaid}
-                className="text-[10px] font-semibold"
+                className="text-xs font-semibold"
               />
             </Badge>
             <ExportButton dataset="payroll" />
@@ -84,7 +84,7 @@ export default async function PayrollPage() {
         ].map((stat) => (
           <Card key={stat.label} className="surface-panel border-gold/12">
             <CardContent className="p-4">
-              <p className="text-[10px] tracking-[0.2em] text-muted-foreground uppercase">
+              <p className="text-[11px] tracking-[0.2em] text-muted-foreground uppercase">
                 {stat.label}
               </p>
               <Money
@@ -96,7 +96,7 @@ export default async function PayrollPage() {
         ))}
         <Card className="surface-panel border-gold/12">
           <CardContent className="p-4">
-            <p className="text-[10px] tracking-[0.2em] text-muted-foreground uppercase">
+            <p className="text-[11px] tracking-[0.2em] text-muted-foreground uppercase">
               Setoran menunggu
             </p>
             <p className="tnum mt-1 text-2xl font-semibold text-foreground">
@@ -140,7 +140,7 @@ export default async function PayrollPage() {
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <Avatar className="size-8 border border-gold/20">
-                        <AvatarFallback className="bg-gold/8 text-[10px] font-semibold text-gold">
+                        <AvatarFallback className="bg-gold/8 text-xs font-semibold text-gold">
                           {getInitials(row.ic_name || row.username)}
                         </AvatarFallback>
                       </Avatar>
@@ -148,12 +148,12 @@ export default async function PayrollPage() {
                         <p className="truncate text-xs font-medium text-foreground">
                           {row.ic_name}
                           {isSelf ? (
-                            <span className="ml-1.5 text-[9px] tracking-wide text-gold uppercase">
+                            <span className="ml-1.5 text-[11px] tracking-wide text-gold uppercase">
                               kamu
                             </span>
                           ) : null}
                         </p>
-                        <p className="text-[10px] text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           @{row.username} · {row.unpaid_count} setoran belum
                           dibayar
                           {row.pending_count > 0
@@ -165,7 +165,7 @@ export default async function PayrollPage() {
 
                     <div className="flex items-center justify-between gap-3 sm:justify-end">
                       <div className="text-right">
-                        <p className="text-[9px] tracking-[0.16em] text-muted-foreground uppercase">
+                        <p className="text-[11px] tracking-[0.16em] text-muted-foreground uppercase">
                           Belum dibayar
                         </p>
                         <Money
@@ -189,9 +189,9 @@ export default async function PayrollPage() {
                                 ? "Tidak dapat membayar pendapatan sendiri"
                                 : undefined
                             }
-                            className="h-7 gap-1 bg-gold text-[11px] text-[#0B0614] hover:bg-[#c5a133] disabled:bg-muted disabled:text-muted-foreground"
+                            className="h-8 gap-1 bg-gold text-xs text-[#0B0614] hover:bg-[#c5a133] disabled:bg-muted disabled:text-muted-foreground"
                           >
-                            <Banknote className="size-3.5" />
+                            <Banknote className="size-4" />
                             Bayar
                           </Button>
                         }
@@ -237,16 +237,16 @@ export default async function PayrollPage() {
                   <div className="min-w-0">
                     <p className="truncate text-xs font-medium text-foreground">
                       {payroll.member_name ?? "Anggota"}
-                      <span className="ml-1.5 text-[10px] font-normal text-muted-foreground">
+                      <span className="ml-1.5 text-xs font-normal text-muted-foreground">
                         {payroll.deposit_count} setoran
                       </span>
                     </p>
-                    <p className="text-[10px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       {formatDateTime(payroll.created_at)}
                       {payroll.payer_name ? ` · dibayar ${payroll.payer_name}` : ""}
                     </p>
                     {payroll.note ? (
-                      <p className="mt-0.5 text-[10px] text-muted-foreground">
+                      <p className="mt-0.5 text-xs text-muted-foreground">
                         {payroll.note}
                       </p>
                     ) : null}

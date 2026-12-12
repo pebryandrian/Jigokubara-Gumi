@@ -97,18 +97,18 @@ export default async function DepositsPage() {
             {pendingCount > 0 ? (
               <Badge
                 variant="outline"
-                className="gap-1.5 border-status-pending/30 bg-status-pending/10 px-2.5 py-1 text-[10px] text-status-pending"
+                className="gap-1.5 border-status-pending/30 bg-status-pending/10 px-2.5 py-1 text-xs text-status-pending"
               >
-                <Clock3 className="size-3" />
+                <Clock3 className="size-3.5" />
                 {pendingCount} menunggu
               </Badge>
             ) : null}
             <Badge
               variant="outline"
-              className="gap-1.5 border-gold/30 bg-gold/8 px-2.5 py-1 text-[10px] text-gold"
+              className="gap-1.5 border-gold/30 bg-gold/8 px-2.5 py-1 text-xs text-gold"
             >
-              <TrendingUp className="size-3" />
-              Belum dibayar <Money value={earnings.unpaid} className="text-[10px] font-semibold" />
+              <TrendingUp className="size-3.5" />
+              Belum dibayar <Money value={earnings.unpaid} className="text-xs font-semibold" />
             </Badge>
             <ExportButton dataset="setoran" label="Ekspor riwayat" />
           </div>
@@ -122,7 +122,7 @@ export default async function DepositsPage() {
         ].map((stat) => (
           <Card key={stat.label} className="surface-panel border-gold/12">
             <CardContent className="p-4">
-              <p className="text-[10px] tracking-[0.2em] text-muted-foreground uppercase">
+              <p className="text-[11px] tracking-[0.2em] text-muted-foreground uppercase">
                 {stat.label}
               </p>
               <Money
@@ -134,7 +134,7 @@ export default async function DepositsPage() {
         ))}
         <Card className="surface-panel border-gold/12">
           <CardContent className="p-4">
-            <p className="text-[10px] tracking-[0.2em] text-muted-foreground uppercase">
+            <p className="text-[11px] tracking-[0.2em] text-muted-foreground uppercase">
               Setoran menunggu
             </p>
             <p className="tnum mt-1 text-2xl font-semibold text-foreground">
@@ -158,8 +158,8 @@ export default async function DepositsPage() {
             <DepositRuleDialog
               items={selectableItems}
               trigger={
-                <Button size="sm" variant="outline" className="h-7 gap-1.5 text-[11px]">
-                  <Settings2 className="size-3.5" />
+                <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs">
+                  <Settings2 className="size-4" />
                   Atur
                 </Button>
               }
@@ -200,14 +200,14 @@ export default async function DepositsPage() {
                         <p className="truncate text-sm font-medium text-foreground">
                           {row.item_name}
                         </p>
-                        <p className="text-[10px] text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           {DEPOSIT_PERIOD_LABELS[row.period]} ·{" "}
                           {formatDate(row.period_start)} –{" "}
                           {formatDate(row.period_end)}
                         </p>
                       </div>
                       <span
-                        className={`shrink-0 text-[10px] font-medium tracking-wide uppercase ${PROGRESS_TONE[row.status]}`}
+                        className={`shrink-0 text-[11px] font-medium tracking-wide uppercase ${PROGRESS_TONE[row.status]}`}
                       >
                         {PROGRESS_LABEL[row.status]}
                       </span>
@@ -223,13 +223,13 @@ export default async function DepositsPage() {
                             {STOCK_UNIT_LABEL}
                           </span>
                         </p>
-                        <span className="tnum text-[11px] text-muted-foreground">
+                        <span className="tnum text-xs text-muted-foreground">
                           {percent}%
                         </span>
                       </div>
                       <Progress value={percent} className="h-1.5" />
                       {row.pending_quantity > 0 ? (
-                        <p className="text-[10px] text-status-pending">
+                        <p className="text-xs text-status-pending">
                           {row.pending_quantity} {STOCK_UNIT_LABEL}{" "}
                           menunggu verifikasi
                         </p>
@@ -237,12 +237,12 @@ export default async function DepositsPage() {
                     </div>
 
                     <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-2.5">
-                      <span className="text-[10px] text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         Harga setor{" "}
                         <Money
                           value={row.deposit_price}
-                          className="text-[10px] font-medium text-foreground"
-                          mutedClassName="text-[10px]"
+                          className="text-xs font-medium text-foreground"
+                          mutedClassName="text-xs"
                         />
                       </span>
                       <DepositDialog
@@ -262,9 +262,9 @@ export default async function DepositsPage() {
                           <Button
                             size="sm"
                             disabled={row.deposit_price === null}
-                            className="h-7 gap-1 bg-gold text-[11px] text-[#0B0614] hover:bg-[#c5a133] disabled:bg-muted disabled:text-muted-foreground"
+                            className="h-8 gap-1 bg-gold text-xs text-[#0B0614] hover:bg-[#c5a133] disabled:bg-muted disabled:text-muted-foreground"
                           >
-                            <HandCoins className="size-3.5" />
+                            <HandCoins className="size-4" />
                             Lapor
                           </Button>
                         }
@@ -293,7 +293,7 @@ export default async function DepositsPage() {
                   <p className="truncate text-xs font-medium text-foreground">
                     {rule.item_name ?? "Barang"}
                   </p>
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     Target {rule.target_quantity}{" "}
                     {STOCK_UNIT_LABEL} ·{" "}
                     {DEPOSIT_PERIOD_LABELS[rule.period]}
@@ -304,7 +304,7 @@ export default async function DepositsPage() {
                   items={catalogItems}
                   rule={rule}
                   trigger={
-                    <Button variant="ghost" size="sm" className="h-7 text-[11px]">
+                    <Button variant="ghost" size="sm" className="h-8 text-xs">
                       Ubah
                     </Button>
                   }
@@ -325,10 +325,10 @@ export default async function DepositsPage() {
               <CardTitle className="text-sm">Riwayat Setoran</CardTitle>
             </div>
           </div>
-          <Button asChild variant="ghost" size="sm" className="h-7 text-[11px]">
-            <Link href="/payroll" className="gap-1 text-gold/90">
-              Pendapatan
-              <CheckCircle2 className="size-3" />
+          <Button asChild variant="ghost" size="sm" className="h-8 text-xs">
+            <Link href="/ringkasan" className="gap-1 text-gold/90">
+              Ringkasan
+              <CheckCircle2 className="size-3.5" />
             </Link>
           </Button>
         </CardHeader>
@@ -352,7 +352,7 @@ export default async function DepositsPage() {
                       <p className="truncate text-xs font-medium text-foreground">
                         {deposit.quantity} {STOCK_UNIT_LABEL} {deposit.item_name ?? "Barang"}
                       </p>
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         {formatDateTime(deposit.created_at)} · periode{" "}
                         {formatDate(deposit.period_start)}–
                         {formatDate(deposit.period_end)}
@@ -364,7 +364,7 @@ export default async function DepositsPage() {
                           : ""}
                       </p>
                       {deposit.rejection_reason ? (
-                        <p className="mt-1 text-[11px] text-status-rejected">
+                        <p className="mt-1 text-xs text-status-rejected">
                           {deposit.rejection_reason}
                         </p>
                       ) : null}

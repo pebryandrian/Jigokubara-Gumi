@@ -110,19 +110,19 @@ export function ItemPicker({
               <span className="min-w-0 flex-1 truncate text-foreground">
                 {selected.name}
               </span>
-              <span className="shrink-0 text-[10px] text-muted-foreground">
+              <span className="shrink-0 text-xs text-muted-foreground">
                 {STOCK_UNIT_LABEL}
               </span>
             </>
           ) : (
             <>
-              <Package className="size-3.5 shrink-0 text-muted-foreground" />
+              <Package className="size-4 shrink-0 text-muted-foreground" />
               <span className="min-w-0 flex-1 truncate text-muted-foreground">
                 {placeholder}
               </span>
             </>
           )}
-          <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" />
+          <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" />
         </button>
       </PopoverTrigger>
 
@@ -131,7 +131,7 @@ export function ItemPicker({
         className="w-[min(22rem,calc(100vw-2.5rem))] overflow-hidden p-0"
       >
         <div className="relative border-b border-border/70 p-2">
-          <Search className="pointer-events-none absolute top-1/2 left-4 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             autoFocus
             value={search}
@@ -150,13 +150,13 @@ export function ItemPicker({
 
         <div className="max-h-72 overflow-y-auto overscroll-contain p-1">
           {groups.length === 0 ? (
-            <p className="px-3 py-6 text-center text-[11px] text-muted-foreground">
+            <p className="px-3 py-6 text-center text-xs text-muted-foreground">
               Tidak ada barang yang cocok.
             </p>
           ) : (
             groups.map((group) => (
               <div key={group.name} className="pb-1">
-                <p className="sticky top-0 z-10 bg-popover px-2 py-1 text-[9px] tracking-[0.16em] text-muted-foreground uppercase">
+                <p className="sticky top-0 z-10 bg-popover px-2 py-1 text-[11px] tracking-[0.16em] text-muted-foreground uppercase">
                   {group.name}
                 </p>
                 {group.items.map((item) => {
@@ -191,14 +191,14 @@ export function ItemPicker({
                         >
                           {item.name}
                         </span>
-                        <span className="block truncate text-[9px] text-muted-foreground">
+                        <span className="block truncate text-xs text-muted-foreground">
                           {isExcluded
                             ? "Sudah dipilih di baris lain"
                             : `stok ${formatNumber(item.available_stock)} ${STOCK_UNIT_LABEL}`}
                         </span>
                       </span>
                       {isSelected ? (
-                        <Check className="size-3.5 shrink-0 text-gold" />
+                        <Check className="size-4 shrink-0 text-gold" />
                       ) : null}
                     </button>
                   );

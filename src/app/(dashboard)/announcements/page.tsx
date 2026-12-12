@@ -45,7 +45,7 @@ export default async function AnnouncementsPage({
                   size="sm"
                   className="h-8 gap-1.5 bg-gold text-[#0B0614] hover:bg-[#c5a133]"
                 >
-                  <Plus className="size-3.5" />
+                  <Plus className="size-4" />
                   Pengumuman baru
                 </Button>
               }
@@ -77,7 +77,7 @@ export default async function AnnouncementsPage({
               : "rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs text-destructive"
           }
         >
-          <Info className="mt-0.5 size-3.5 shrink-0" />
+          <Info className="mt-0.5 size-4 shrink-0" />
           <span>{result.error}</span>
         </div>
       ) : result.items.length === 0 ? (
@@ -112,7 +112,7 @@ export default async function AnnouncementsPage({
                       {announcement.is_pinned ? (
                         <Badge
                           variant="outline"
-                          className="gap-1 border-gold/45 bg-gold/12 px-2 py-0.5 text-[9px] text-gold"
+                          className="gap-1 border-gold/45 bg-gold/12 px-2 py-0.5 text-xs text-gold"
                         >
                           <Pin className="size-2.5" />
                           Disematkan
@@ -122,7 +122,7 @@ export default async function AnnouncementsPage({
                         {announcement.title}
                       </h2>
                     </div>
-                    <p className="text-[10px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       {announcement.author_name ?? "Pengelola"}
                       {" · "}
                       {formatDateTime(announcement.published_at)}
@@ -137,7 +137,7 @@ export default async function AnnouncementsPage({
                   ) : null}
                 </div>
 
-                <p className="text-xs leading-relaxed whitespace-pre-line text-foreground/85">
+                <p className="text-xs leading-relaxed whitespace-pre-line text-foreground">
                   {announcement.body}
                 </p>
               </CardContent>

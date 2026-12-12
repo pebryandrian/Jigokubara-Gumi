@@ -223,7 +223,7 @@ export function CraftingRecipeDialog({
               value={outputQuantity}
               onChange={(event) => setOutputQuantity(event.target.value)}
             />
-            <p className="text-[10px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Contoh: 27 berarti satu kali craft menghasilkan 27 barang.
             </p>
           </div>
@@ -267,7 +267,7 @@ export function CraftingRecipeDialog({
               <p className="text-xs font-medium text-foreground">
                 Bahan yang di-withdraw
               </p>
-              <p className="text-[10px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Jumlah per satu kali craft, dalam satuan stok barang.
               </p>
             </div>
@@ -276,9 +276,9 @@ export function CraftingRecipeDialog({
               size="sm"
               variant="outline"
               onClick={addRow}
-              className="h-7 gap-1 text-[11px]"
+              className="h-8 gap-1 text-xs"
             >
-              <Plus className="size-3.5" />
+              <Plus className="size-4" />
               Tambah bahan
             </Button>
           </div>
@@ -292,7 +292,7 @@ export function CraftingRecipeDialog({
 
               return (
                 <div key={row.key} className="flex items-center gap-2">
-                  <span className="tnum w-4 shrink-0 text-center text-[10px] text-muted-foreground">
+                  <span className="tnum w-4 shrink-0 text-center text-xs text-muted-foreground">
                     {index + 1}
                   </span>
                   <div className="min-w-0 flex-1">
@@ -318,7 +318,7 @@ export function CraftingRecipeDialog({
                       aria-label={`Jumlah bahan ke-${index + 1}`}
                       className="h-9 pr-11 text-right"
                     />
-                    <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-[9px] text-muted-foreground">
+                    <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-xs text-muted-foreground">
                       {STOCK_UNIT_LABEL}
                     </span>
                   </div>
@@ -330,7 +330,7 @@ export function CraftingRecipeDialog({
                     aria-label="Hapus bahan"
                     className="size-8 shrink-0 text-muted-foreground hover:text-destructive"
                   >
-                    <Trash2 className="size-3.5" />
+                    <Trash2 className="size-4" />
                   </Button>
                 </div>
               );

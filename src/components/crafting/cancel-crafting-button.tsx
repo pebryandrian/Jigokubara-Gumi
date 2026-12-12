@@ -38,12 +38,12 @@ export function CancelCraftingButton({
       size="sm"
       onClick={handleCancel}
       disabled={isPending}
-      className="h-6 gap-1 px-2 text-[10px] text-muted-foreground hover:text-destructive"
+      className="h-6 gap-1 px-2 text-xs text-muted-foreground hover:text-destructive"
     >
       {isPending ? (
         <Loader2 className="size-3 animate-spin" />
       ) : (
-        <X className="size-3" />
+        <X className="size-3.5" />
       )}
       Batalkan
     </Button>

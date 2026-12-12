@@ -135,7 +135,7 @@ export function WithdrawalDialog({
               </SelectContent>
             </Select>
             {account ? (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Saldo tersedia:{" "}
                 <span className="tnum font-medium text-foreground">
                   {new Intl.NumberFormat("id-ID").format(account.balance)}

@@ -139,20 +139,20 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
           <div className="flex items-center gap-2">
             <Badge
               variant="outline"
-              className="gap-1.5 border-gold/30 bg-gold/8 px-2.5 py-1 text-[10px] text-gold"
+              className="gap-1.5 border-gold/30 bg-gold/8 px-2.5 py-1 text-xs text-gold"
             >
-              <Wallet className="size-3" />
+              <Wallet className="size-3.5" />
               Nilai stok{" "}
-              <Money value={summary.totalValue} className="text-[10px] font-semibold" />
+              <Money value={summary.totalValue} className="text-xs font-semibold" />
             </Badge>
             <Button
               asChild
               size="sm"
               variant="outline"
-              className="h-8 gap-1.5 text-[11px]"
+              className="h-8 gap-1.5 text-xs"
             >
               <Link href="/order">
-                <ArrowLeftRight className="size-3.5 text-gold" />
+                <ArrowLeftRight className="size-4 text-gold" />
                 Deposit/Withdraw
               </Link>
             </Button>
@@ -160,10 +160,10 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
               asChild
               size="sm"
               variant="outline"
-              className="h-8 gap-1.5 text-[11px]"
+              className="h-8 gap-1.5 text-xs"
             >
               <Link href="/crafting">
-                <Hammer className="size-3.5 text-gold" />
+                <Hammer className="size-4 text-gold" />
                 Crafting
               </Link>
             </Button>
@@ -171,7 +171,7 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
               dataset="stok"
               params={{ q, kategori: params.kategori }}
               label="Ekspor CSV"
-              className="h-8 text-[11px]"
+              className="h-8 text-xs"
             />
           </div>
         }
@@ -182,7 +182,7 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
           <Card key={stat.label} className="surface-panel border-gold/12">
             <CardContent className="flex items-center justify-between gap-3 p-4">
               <div>
-                <p className="text-[10px] tracking-[0.2em] text-muted-foreground uppercase">
+                <p className="text-[11px] tracking-[0.2em] text-muted-foreground uppercase">
                   {stat.label}
                 </p>
                 <p className="tnum mt-1 text-2xl font-semibold text-foreground">
@@ -279,7 +279,7 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
                         <p className="truncate text-sm font-medium text-foreground">
                           {item.name}
                         </p>
-                        <p className="mt-0.5 truncate text-[10px] tracking-[0.12em] text-muted-foreground uppercase">
+                        <p className="mt-0.5 truncate text-[11px] tracking-[0.12em] text-muted-foreground uppercase">
                           {item.category_name ?? "Tanpa kategori"}
                           {item.subcategory ? ` · ${item.subcategory}` : ""}
                         </p>
@@ -289,85 +289,81 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
                   </div>
 
                   <div className="flex flex-1 flex-col gap-3 px-4 py-3.5">
-                    <div className="space-y-1 text-xs">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-muted-foreground">
-                          {item.is_sellable ? "Harga jual" : "Harga deposit"}
-                        </span>
-                        {!item.is_sellable ? (
-                          <span className="flex items-center gap-1.5">
+                    <div className="space-y-1.5 text-sm">
+                      {!item.is_sellable ? (
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="text-muted-foreground">Deposit</span>
+                          <span className="flex items-baseline gap-1">
                             <Money
                               value={item.deposit_price}
-                              className="text-sm font-semibold text-gold"
-                              mutedClassName="text-xs"
+                              className="font-semibold text-gold"
+                              mutedClassName="text-sm"
                             />
-                            <span className="text-[9px] tracking-wide text-muted-foreground uppercase">
-                              / {priceUnitLabel(item.unit)}
+                            <span className="text-xs text-muted-foreground">
+                              /{priceUnitLabel(item.unit)}
                             </span>
                           </span>
-                        ) : null}
-                      </div>
-
-                      {item.is_sellable ? (
-                        <>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[10px] text-muted-foreground">
-                              Uang Putih
-                            </span>
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="rounded-md border border-gold/20 bg-gold/[0.05] px-2 py-1.5">
+                            <p className="text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
+                              Putih
+                            </p>
                             <Money
                               value={item.sell_price}
                               className="text-sm font-semibold text-gold"
-                              mutedClassName="text-[10px]"
+                              mutedClassName="text-sm"
                             />
                           </div>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[10px] text-muted-foreground">
-                              Uang Merah
-                            </span>
+                          <div className="rounded-md border border-rose-400/20 bg-rose-400/[0.05] px-2 py-1.5">
+                            <p className="text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
+                              Merah
+                            </p>
                             <Money
                               value={item.sell_price_kotor}
                               className="text-sm font-semibold text-rose-300"
-                              mutedClassName="text-[10px]"
+                              mutedClassName="text-sm"
                             />
                           </div>
-                        </>
-                      ) : null}
+                        </div>
+                      )}
                     </div>
 
                     {item.pack_contents ? (
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         Isi: {item.pack_contents}
                       </p>
                     ) : null}
 
                     <div className="mt-auto flex items-end justify-between gap-2 pt-2">
                       <div>
-                        <p className="text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
+                        <p className="text-[11px] tracking-[0.18em] text-muted-foreground uppercase">
                           Stok
                         </p>
                         <p className="tnum text-xl leading-tight font-semibold text-foreground">
                           {formatNumber(item.available_pcs)}{" "}
-                          <span className="text-[11px] font-normal text-muted-foreground">
+                          <span className="text-xs font-normal text-muted-foreground">
                             Pcs
                           </span>
                         </p>
                         {item.pack_size > 1 ? (
-                          <p className="text-[10px] text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             = {formatNumber(packEquivalent(item.available_stock, item.pack_size))}{" "}
                             {priceUnitLabel(item.unit).toLowerCase()}
                           </p>
                         ) : null}
                       </div>
                       <div className="text-right">
-                        <p className="text-[10px] text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           Min. {formatNumber(item.min_stock)}
                         </p>
                         {!item.is_sellable ? (
-                          <span className="mt-1 inline-block rounded border border-gold/25 bg-gold/8 px-1.5 py-0.5 text-[9px] tracking-wide text-gold uppercase">
+                          <span className="mt-1 inline-block rounded border border-gold/30 bg-gold/10 px-1.5 py-0.5 text-[11px] tracking-wide text-gold uppercase">
                             Khusus deposit
                           </span>
                         ) : item.requires_deposit ? (
-                          <span className="mt-1 inline-block rounded border border-gold/25 bg-gold/8 px-1.5 py-0.5 text-[9px] tracking-wide text-gold uppercase">
+                          <span className="mt-1 inline-block rounded border border-gold/30 bg-gold/10 px-1.5 py-0.5 text-[11px] tracking-wide text-gold uppercase">
                             Wajib setor
                           </span>
                         ) : null}
@@ -381,7 +377,7 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
 
           {result.items.length > 0 ? (
             <div className="flex flex-col gap-3 border-t border-border/60 pt-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Menampilkan{" "}
                 <span className="tnum font-medium text-foreground">
                   {result.items.length}

@@ -237,7 +237,7 @@ export function ItemFormDialog({ categories, item, trigger }: ItemFormDialogProp
                 ))}
               </SelectContent>
             </Select>
-            <p className="text-[10px] leading-relaxed text-muted-foreground">
+            <p className="text-xs leading-relaxed text-muted-foreground">
               Stok selalu dihitung dalam <strong>Pcs</strong>. Satuan ini hanya
               menentukan harga, mis. Paket dengan isi 100 pcs.
             </p>
@@ -252,7 +252,7 @@ export function ItemFormDialog({ categories, item, trigger }: ItemFormDialogProp
               placeholder="Contoh: 100 Pcs"
               maxLength={120}
             />
-            <p className="text-[10px] leading-relaxed text-muted-foreground">
+            <p className="text-xs leading-relaxed text-muted-foreground">
               Tulis &quot;100 Pcs&quot; agar stok brankas dihitung per pcs
               (1 paket = 100 pcs). Kosongkan bila 1 satuan = 1 pcs.
             </p>
@@ -267,7 +267,7 @@ export function ItemFormDialog({ categories, item, trigger }: ItemFormDialogProp
               onChange={(event) => setSellPrice(event.target.value)}
               placeholder="Kosongkan bila belum ditentukan"
             />
-            <p className="text-[10px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Dipakai saat withdraw dibayar dengan Uang Putih.
             </p>
           </div>
@@ -281,7 +281,7 @@ export function ItemFormDialog({ categories, item, trigger }: ItemFormDialogProp
               onChange={(event) => setSellPriceKotor(event.target.value)}
               placeholder="Kosongkan bila tidak dijual dengan Uang Merah"
             />
-            <p className="text-[10px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Isi bila barang ini juga bisa dibeli dengan Uang Merah.
             </p>
           </div>
@@ -367,7 +367,7 @@ export function ItemFormDialog({ categories, item, trigger }: ItemFormDialogProp
               />
               <span>
                 Dapat dijual / di-withdraw dari brankas
-                <span className="block text-[10px] text-muted-foreground">
+                <span className="block text-xs text-muted-foreground">
                   Matikan untuk barang khusus deposit seperti Disnaker dan Barang
                   Haram. Barang non-jual tidak bisa di-withdraw lewat
                   Deposit/Withdraw.

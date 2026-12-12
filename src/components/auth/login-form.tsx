@@ -81,7 +81,7 @@ export function LoginForm({
   return (
     <Card className="surface-panel border-gold/20">
       <CardHeader className="space-y-2 px-6 pt-2 sm:px-8">
-        <p className="font-heading text-[10px] tracking-[0.34em] text-gold uppercase">
+        <p className="font-heading text-[11px] tracking-[0.34em] text-gold uppercase">
           Gerbang Organisasi
         </p>
         <h1 className="text-2xl font-semibold">Masuk ke Jigokubara-Gumi</h1>
@@ -99,7 +99,7 @@ export function LoginForm({
             role="alert"
             className="mb-4 flex items-start gap-2 rounded-md border border-destructive/35 bg-destructive/10 px-3 py-2.5 text-xs leading-relaxed text-destructive"
           >
-            <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
+            <AlertCircle className="mt-0.5 size-4 shrink-0" />
             <span>{serverError}</span>
           </div>
         ) : null}
@@ -109,7 +109,7 @@ export function LoginForm({
             role="status"
             className="mb-4 flex items-start gap-2 rounded-md border border-status-approved/35 bg-status-approved/10 px-3 py-2.5 text-xs leading-relaxed text-status-approved"
           >
-            <CheckCircle2 className="mt-0.5 size-3.5 shrink-0" />
+            <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
             <span>{successMessage}</span>
           </div>
         ) : null}
@@ -149,7 +149,7 @@ export function LoginForm({
                     <FormLabel>Kata Sandi</FormLabel>
                     <Link
                       href="/lupa-sandi"
-                      className="text-[11px] font-medium text-gold/90 underline-offset-4 transition-colors hover:text-gold hover:underline"
+                      className="text-xs font-medium text-gold/90 underline-offset-4 transition-colors hover:text-gold hover:underline"
                     >
                       Lupa kata sandi?
                     </Link>
@@ -207,7 +207,7 @@ export function LoginForm({
           <>
             <div className="my-5 flex items-center gap-3">
               <span className="h-px flex-1 bg-border" />
-              <span className="text-[10px] tracking-[0.24em] text-muted-foreground uppercase">
+              <span className="text-[11px] tracking-[0.24em] text-muted-foreground uppercase">
                 atau
               </span>
               <span className="h-px flex-1 bg-border" />

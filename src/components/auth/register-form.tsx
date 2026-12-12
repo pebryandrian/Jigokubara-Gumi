@@ -84,7 +84,7 @@ export function RegisterForm() {
   return (
     <Card className="surface-panel border-gold/20">
       <CardHeader className="space-y-2 px-6 pt-2 sm:px-8">
-        <p className="font-heading text-[10px] tracking-[0.34em] text-gold uppercase">
+        <p className="font-heading text-[11px] tracking-[0.34em] text-gold uppercase">
           Pendaftaran Anggota
         </p>
         <h1 className="text-2xl font-semibold">Ajukan akses organisasi</h1>
@@ -103,7 +103,7 @@ export function RegisterForm() {
             role="alert"
             className="mb-4 flex items-start gap-2 rounded-md border border-destructive/35 bg-destructive/10 px-3 py-2.5 text-xs leading-relaxed text-destructive"
           >
-            <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
+            <AlertCircle className="mt-0.5 size-4 shrink-0" />
             <span>{serverError}</span>
           </div>
         ) : null}
@@ -233,8 +233,8 @@ export function RegisterForm() {
               )}
             />
 
-            <div className="flex items-start gap-2 rounded-md border border-gold/15 bg-gold/5 px-3 py-2.5 text-[11px] leading-relaxed text-muted-foreground">
-              <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-gold/80" />
+            <div className="flex items-start gap-2 rounded-md border border-gold/15 bg-gold/5 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
+              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-gold/80" />
               <span>
                 Dengan mendaftar, kamu menyetujui bahwa seluruh data aktivitas
                 organisasi dicatat dan dapat diaudit oleh Oyabun.

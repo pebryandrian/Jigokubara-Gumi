@@ -63,19 +63,19 @@ export default async function MySummaryPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild size="sm" variant="outline" className="h-8 gap-1.5">
               <Link href="/deposits">
-                <HandCoins className="size-3.5 text-gold" />
+                <HandCoins className="size-4 text-gold" />
                 Setoran Wajib
               </Link>
             </Button>
             <Button asChild size="sm" variant="outline" className="h-8 gap-1.5">
               <Link href="/payroll">
-                <Banknote className="size-3.5 text-gold" />
+                <Banknote className="size-4 text-gold" />
                 Pendapatan
               </Link>
             </Button>
             <Button asChild size="sm" variant="outline" className="h-8 gap-1.5">
               <Link href="/order?tab=riwayat">
-                <ShoppingBag className="size-3.5 text-gold" />
+                <ShoppingBag className="size-4 text-gold" />
                 Riwayat Order
               </Link>
             </Button>
@@ -120,8 +120,8 @@ export default async function MySummaryPage() {
         ].map((stat) => (
           <Card key={stat.label} className="surface-panel border-gold/12">
             <CardContent className="space-y-1.5 p-4">
-              <p className="flex items-center gap-1.5 text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
-                <stat.icon className={`size-3.5 ${stat.tone}`} />
+              <p className="flex items-center gap-1.5 text-[11px] tracking-[0.16em] text-muted-foreground uppercase">
+                <stat.icon className={`size-4 ${stat.tone}`} />
                 {stat.label}
               </p>
               {stat.money ? (
@@ -134,7 +134,7 @@ export default async function MySummaryPage() {
                   {stat.value}
                 </p>
               )}
-              <p className="text-[10px] leading-relaxed text-muted-foreground">
+              <p className="text-xs leading-relaxed text-muted-foreground">
                 {stat.hint}
               </p>
             </CardContent>
@@ -149,10 +149,10 @@ export default async function MySummaryPage() {
               <Scale className="size-4 text-gold" />
             </span>
             <div>
-              <p className="text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
+              <p className="text-[11px] tracking-[0.18em] text-muted-foreground uppercase">
                 Saldo bersih
               </p>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Pendapatan belum dibayar dikurangi hutang withdraw.
               </p>
             </div>
@@ -164,7 +164,7 @@ export default async function MySummaryPage() {
                 net >= 0 ? "text-status-approved" : "text-status-rejected"
               }`}
             />
-            <p className="text-[10px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Informasi saja — kantor tetap mencatat pembayaran dan pelunasan
               secara terpisah.
             </p>
@@ -181,10 +181,10 @@ export default async function MySummaryPage() {
               </span>
               <CardTitle className="text-sm">Setoran Terakhir</CardTitle>
             </div>
-            <Button asChild variant="ghost" size="sm" className="h-7 text-[11px]">
+            <Button asChild variant="ghost" size="sm" className="h-8 text-xs">
               <Link href="/deposits" className="gap-1 text-gold/90">
                 Semua
-                <ArrowUpRight className="size-3" />
+                <ArrowUpRight className="size-3.5" />
               </Link>
             </Button>
           </CardHeader>
@@ -213,7 +213,7 @@ export default async function MySummaryPage() {
                               {deposit.quantity} {deposit.unit ?? "pcs"}{" "}
                               {deposit.item_name ?? "Barang"}
                             </p>
-                            <p className="text-[10px] text-muted-foreground">
+                            <p className="text-xs text-muted-foreground">
                               {formatDateTime(deposit.created_at)}
                               {deposit.status === "diverifikasi"
                                 ? paid
@@ -255,7 +255,7 @@ export default async function MySummaryPage() {
             {debt.pendingCount > 0 ? (
               <Badge
                 variant="outline"
-                className="border-status-pending/30 bg-status-pending/10 text-[9px] text-status-pending"
+                className="border-status-pending/30 bg-status-pending/10 text-xs text-status-pending"
               >
                 {debt.pendingCount} menunggu
               </Badge>
@@ -291,7 +291,7 @@ export default async function MySummaryPage() {
                             .map((item) => `${item.quantity} ${item.item_name}`)
                             .join(", ") || "Withdraw"}
                         </p>
-                        <p className="text-[10px] text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           {formatDateTime(order.created_at)} · #
                           {order.id.slice(0, 8).toUpperCase()}
                         </p>
@@ -325,10 +325,10 @@ export default async function MySummaryPage() {
             </span>
             <CardTitle className="text-sm">Pembayaran Pendapatan</CardTitle>
           </div>
-          <Button asChild variant="ghost" size="sm" className="h-7 text-[11px]">
+          <Button asChild variant="ghost" size="sm" className="h-8 text-xs">
             <Link href="/payroll" className="gap-1 text-gold/90">
               Lihat
-              <ArrowUpRight className="size-3" />
+              <ArrowUpRight className="size-3.5" />
             </Link>
           </Button>
         </CardHeader>
@@ -350,12 +350,12 @@ export default async function MySummaryPage() {
                     <p className="text-xs font-medium text-foreground">
                       {payroll.deposit_count} setoran dibayar
                     </p>
-                    <p className="text-[10px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       {formatDateTime(payroll.created_at)}
                       {payroll.payer_name ? ` · oleh ${payroll.payer_name}` : ""}
                     </p>
                     {payroll.note ? (
-                      <p className="mt-0.5 text-[10px] text-muted-foreground">
+                      <p className="mt-0.5 text-xs text-muted-foreground">
                         {payroll.note}
                       </p>
                     ) : null}

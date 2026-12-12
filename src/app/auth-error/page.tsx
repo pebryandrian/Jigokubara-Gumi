@@ -32,7 +32,7 @@ export default async function AuthErrorPage({ searchParams }: AuthErrorPageProps
             <ShieldAlert className="size-7 text-destructive" />
           </span>
           <div className="space-y-2">
-            <p className="font-heading text-[10px] tracking-[0.32em] text-gold uppercase">
+            <p className="font-heading text-[11px] tracking-[0.32em] text-gold uppercase">
               Keamanan Sesi
             </p>
             <h1 className="text-xl font-semibold">Akses ditolak</h1>

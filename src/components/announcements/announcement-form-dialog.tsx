@@ -108,7 +108,7 @@ export function AnnouncementFormDialog({
               placeholder="Contoh: Jadwal perang KKMC"
               maxLength={120}
             />
-            <p className="text-[10px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {title.trim().length}/120 (minimal 3)
             </p>
           </div>
@@ -124,7 +124,7 @@ export function AnnouncementFormDialog({
               maxLength={4000}
               className="text-sm"
             />
-            <p className="text-[10px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {body.trim().length}/4000 (minimal 5)
             </p>
           </div>
@@ -141,7 +141,7 @@ export function AnnouncementFormDialog({
           >
             <span className="flex items-center gap-2 text-xs">
               <Pin
-                className={`size-3.5 ${pinned ? "text-gold" : "text-muted-foreground"}`}
+                className={`size-4 ${pinned ? "text-gold" : "text-muted-foreground"}`}
               />
               <span className="font-medium text-foreground">Sematkan</span>
               <span className="text-muted-foreground">

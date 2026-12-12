@@ -168,7 +168,7 @@ export function DepositDialog({
               type="button"
               onClick={() => setPayment("lunas")}
               aria-pressed={payment === "lunas"}
-              className={`flex-1 rounded px-2 py-1 text-[11px] font-medium transition-colors ${
+              className={`flex-1 rounded px-2 py-1 text-xs font-medium transition-colors ${
                 payment === "lunas"
                   ? "bg-status-approved/20 text-status-approved"
                   : "text-muted-foreground hover:text-foreground"
@@ -180,7 +180,7 @@ export function DepositDialog({
               type="button"
               onClick={() => setPayment("hutang")}
               aria-pressed={payment === "hutang"}
-              className={`flex-1 rounded px-2 py-1 text-[11px] font-medium transition-colors ${
+              className={`flex-1 rounded px-2 py-1 text-xs font-medium transition-colors ${
                 payment === "hutang"
                   ? "bg-status-pending/20 text-status-pending"
                   : "text-muted-foreground hover:text-foreground"
@@ -189,7 +189,7 @@ export function DepositDialog({
               Hutang
             </button>
           </div>
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {payment === "hutang"
               ? "Masuk antrean Pendapatan."
               : "Tidak masuk antrean Pendapatan."}
@@ -204,7 +204,7 @@ export function DepositDialog({
             <Money
               value={item.deposit_price}
               className="text-xs font-medium text-foreground"
-              mutedClassName="text-[11px]"
+              mutedClassName="text-xs"
             />
           </div>
           <div className="flex items-center justify-between">
@@ -212,7 +212,7 @@ export function DepositDialog({
             <Money
               value={value}
               className="text-sm font-semibold text-gold"
-              mutedClassName="text-[11px]"
+              mutedClassName="text-xs"
             />
           </div>
         </div>

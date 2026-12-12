@@ -30,7 +30,7 @@ export function ProofPreview({ url, alt }: ProofPreviewProps) {
         rel="noreferrer"
         className="inline-flex items-center gap-2 rounded-md border border-border/70 bg-background/30 px-3 py-2 text-xs text-muted-foreground transition-colors hover:border-gold/40 hover:text-gold"
       >
-        <ImageOff className="size-3.5 shrink-0" />
+        <ImageOff className="size-4 shrink-0" />
         Bukti tidak dapat dimuat
         <ExternalLink className="size-3 shrink-0" />
       </a>
@@ -47,7 +47,7 @@ export function ProofPreview({ url, alt }: ProofPreviewProps) {
       <span className="relative block min-h-24 min-w-40">
         {state === "loading" ? (
           <span className="absolute inset-0 flex items-center justify-center gap-2 bg-background/40 px-4 py-6 text-xs text-muted-foreground">
-            <Loader2 className="size-3.5 animate-spin" />
+            <Loader2 className="size-4 animate-spin" />
             Memuat bukti…
           </span>
         ) : null}
@@ -65,7 +65,7 @@ export function ProofPreview({ url, alt }: ProofPreviewProps) {
           }`}
         />
       </span>
-      <span className="block border-t border-border/60 px-3 py-1.5 text-[11px] text-gold">
+      <span className="block border-t border-border/60 px-3 py-1.5 text-xs text-gold">
         Buka bukti
       </span>
     </a>

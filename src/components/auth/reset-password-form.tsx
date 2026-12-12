@@ -43,7 +43,7 @@ export function ResetPasswordForm() {
   return (
     <Card className="surface-panel border-gold/20">
       <CardHeader className="space-y-2 px-6 pt-2 sm:px-8">
-        <p className="font-heading text-[10px] tracking-[0.34em] text-gold uppercase">
+        <p className="font-heading text-[11px] tracking-[0.34em] text-gold uppercase">
           Pemulihan Akun
         </p>
         <h1 className="text-2xl font-semibold">Atur kata sandi baru</h1>
@@ -61,7 +61,7 @@ export function ResetPasswordForm() {
             role="alert"
             className="mb-4 flex items-start gap-2 rounded-md border border-destructive/35 bg-destructive/10 px-3 py-2.5 text-xs leading-relaxed text-destructive"
           >
-            <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
+            <AlertCircle className="mt-0.5 size-4 shrink-0" />
             <span>{serverError}</span>
           </div>
         ) : null}

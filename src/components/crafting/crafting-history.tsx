@@ -34,7 +34,7 @@ export function CraftingHistory({ requests }: CraftingHistoryProps) {
                 <p className="text-xs leading-snug font-medium text-foreground">
                   {request.recipe_name}
                 </p>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {request.actual_output_quantity === 0 ? (
                     <>
                       Hasil{" "}
@@ -47,7 +47,7 @@ export function CraftingHistory({ requests }: CraftingHistoryProps) {
                     <>
                       Hasil{" "}
                       <span className="inline-flex items-center gap-1 text-status-approved">
-                        <PackageCheck className="size-3" />
+                        <PackageCheck className="size-3.5" />
                         {formatNumber(request.actual_output_quantity ?? request.output_quantity)}{" "}
                         {STOCK_UNIT_LABEL} {request.output_item_name}
                       </span>
@@ -63,7 +63,7 @@ export function CraftingHistory({ requests }: CraftingHistoryProps) {
                     </>
                   )}
                 </p>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   #{request.id.slice(0, 8).toUpperCase()} ·{" "}
                   {formatDateTime(request.created_at)}
                 </p>
@@ -73,7 +73,7 @@ export function CraftingHistory({ requests }: CraftingHistoryProps) {
                     {request.items.map((item) => (
                       <span
                         key={item.id}
-                        className="inline-flex items-center gap-1 rounded border border-border/60 bg-background/40 px-1.5 py-0.5 text-[10px] text-muted-foreground"
+                        className="inline-flex items-center gap-1 rounded border border-border/60 bg-background/40 px-1.5 py-0.5 text-xs text-muted-foreground"
                       >
                         <ItemThumb
                           imagePath={item.item_image}
@@ -90,13 +90,13 @@ export function CraftingHistory({ requests }: CraftingHistoryProps) {
                 ) : null}
 
                 {request.note ? (
-                  <p className="mt-1 text-[11px] text-muted-foreground">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     Catatan: {request.note}
                   </p>
                 ) : null}
 
                 {request.rejection_reason ? (
-                  <p className="mt-1 rounded-md border border-status-rejected/25 bg-status-rejected/8 px-2.5 py-1.5 text-[11px] leading-relaxed text-status-rejected">
+                  <p className="mt-1 rounded-md border border-status-rejected/25 bg-status-rejected/8 px-2.5 py-1.5 text-xs leading-relaxed text-status-rejected">
                     Alasan: {request.rejection_reason}
                   </p>
                 ) : null}

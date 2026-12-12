@@ -72,7 +72,7 @@ export default async function TreasuryPage() {
                     size="sm"
                     className="h-8 gap-1.5 bg-gold text-[#0B0614] hover:bg-[#c5a133]"
                   >
-                    <PlusCircle className="size-3.5" />
+                    <PlusCircle className="size-4" />
                     Catat Transaksi
                   </Button>
                 }
@@ -82,7 +82,7 @@ export default async function TreasuryPage() {
               accounts={accounts}
               trigger={
                 <Button size="sm" variant="outline" className="h-8 gap-1.5">
-                  <BanknoteArrowDown className="size-3.5 text-gold" />
+                  <BanknoteArrowDown className="size-4 text-gold" />
                   Ajukan Penarikan
                 </Button>
               }
@@ -122,16 +122,16 @@ export default async function TreasuryPage() {
               {account.pending_count > 0 ? (
                 <Badge
                   variant="outline"
-                  className="gap-1 border-status-pending/30 bg-status-pending/10 text-[9px] text-status-pending"
+                  className="gap-1 border-status-pending/30 bg-status-pending/10 text-xs text-status-pending"
                 >
-                  <Clock3 className="size-3" />
+                  <Clock3 className="size-3.5" />
                   {account.pending_count} menunggu
                 </Badge>
               ) : null}
             </CardHeader>
             <CardContent className="relative space-y-3">
               <div>
-                <p className="text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
+                <p className="text-[11px] tracking-[0.18em] text-muted-foreground uppercase">
                   Saldo tercatat
                 </p>
                 <Money
@@ -140,9 +140,9 @@ export default async function TreasuryPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2 border-t border-border/60 pt-3 text-[11px]">
+              <div className="grid grid-cols-2 gap-2 border-t border-border/60 pt-3 text-xs">
                 <div className="flex items-center gap-1.5">
-                  <ArrowUpRight className="size-3.5 text-status-approved" />
+                  <ArrowUpRight className="size-4 text-status-approved" />
                   <span className="text-muted-foreground">Masuk</span>
                   <Money
                     value={account.total_masuk}
@@ -150,7 +150,7 @@ export default async function TreasuryPage() {
                   />
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <ArrowDownRight className="size-3.5 text-status-rejected" />
+                  <ArrowDownRight className="size-4 text-status-rejected" />
                   <span className="text-muted-foreground">Keluar</span>
                   <Money
                     value={account.total_keluar}
@@ -176,7 +176,7 @@ export default async function TreasuryPage() {
             </div>
             <Badge
               variant="outline"
-              className="border-status-pending/30 bg-status-pending/10 text-[10px] text-status-pending"
+              className="border-status-pending/30 bg-status-pending/10 text-xs text-status-pending"
             >
               {totalPending}
             </Badge>
@@ -192,11 +192,11 @@ export default async function TreasuryPage() {
                     <span className="text-sm font-semibold text-foreground">
                       <Money value={trx.amount} />
                     </span>
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       {trx.account_name} · {formatDateTime(trx.created_at)}
                     </span>
                   </div>
-                  <p className="truncate text-[11px] text-muted-foreground">
+                  <p className="truncate text-xs text-muted-foreground">
                     {trx.description}
                     {trx.creator_name ? ` · oleh ${trx.creator_name}` : ""}
                   </p>
@@ -224,10 +224,10 @@ export default async function TreasuryPage() {
               <CardTitle className="text-sm">Transaksi Terbaru</CardTitle>
             </div>
           </div>
-          <Button asChild variant="ghost" size="sm" className="h-7 text-[11px]">
+          <Button asChild variant="ghost" size="sm" className="h-8 text-xs">
             <Link href="/transactions" className="gap-1 text-gold/90">
               Lihat semua
-              <ArrowUpRight className="size-3" />
+              <ArrowUpRight className="size-3.5" />
             </Link>
           </Button>
         </CardHeader>
@@ -255,16 +255,16 @@ export default async function TreasuryPage() {
                       }`}
                     >
                       {isIn ? (
-                        <ArrowUpRight className="size-3.5" />
+                        <ArrowUpRight className="size-4" />
                       ) : (
-                        <ArrowDownRight className="size-3.5" />
+                        <ArrowDownRight className="size-4" />
                       )}
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-xs font-medium text-foreground">
                         {trx.description}
                       </p>
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         {TREASURY_TYPE_LABELS[trx.type]} · {trx.account_name} ·{" "}
                         {formatDateTime(trx.created_at)}
                         {trx.creator_name ? ` · ${trx.creator_name}` : ""}

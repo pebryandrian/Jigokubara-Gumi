@@ -133,7 +133,7 @@ export default function HomePage() {
         <div className="order-2 max-w-xl lg:order-1">
           <p
             data-flight="eyebrow"
-            className="fade-up flex items-center gap-3 font-heading text-[10px] tracking-[0.36em] text-gold uppercase sm:mt-2"
+            className="fade-up flex items-center gap-3 font-heading text-[11px] tracking-[0.36em] text-gold uppercase sm:mt-2"
           >
             <span aria-hidden className="anim-draw h-px w-8 bg-gold/60" />
             FiveM Kotakita

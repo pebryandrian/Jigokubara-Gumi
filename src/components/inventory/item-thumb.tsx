@@ -19,15 +19,15 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
 };
 
 const SIZES = {
-  sm: "size-9 rounded-md",
-  md: "size-12 rounded-lg",
+  sm: "size-10 rounded-md",
+  md: "size-14 rounded-lg",
   lg: "size-16 rounded-lg",
 } as const;
 
 const ICON_SIZES = {
-  sm: "size-4",
-  md: "size-5",
-  lg: "size-7",
+  sm: "size-5",
+  md: "size-6",
+  lg: "size-8",
 } as const;
 
 interface ItemThumbProps {

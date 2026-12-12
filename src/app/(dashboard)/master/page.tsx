@@ -100,9 +100,9 @@ export default async function MasterPage({ searchParams }: MasterPageProps) {
         actions={
           <Badge
             variant="outline"
-            className="gap-1.5 border-gold/30 bg-gold/8 px-2.5 py-1 text-[10px] text-gold"
+            className="gap-1.5 border-gold/30 bg-gold/8 px-2.5 py-1 text-xs text-gold"
           >
-            <ShieldCheck className="size-3" />
+            <ShieldCheck className="size-3.5" />
             Khusus Oyabun
           </Badge>
         }
@@ -119,7 +119,7 @@ export default async function MasterPage({ searchParams }: MasterPageProps) {
                 : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
-            <item.icon className="size-3.5" />
+            <item.icon className="size-4" />
             {item.label}
           </Link>
         ))}
@@ -169,15 +169,15 @@ export default async function MasterPage({ searchParams }: MasterPageProps) {
               <Card key={stat.label} className="surface-panel border-gold/12">
                 <CardContent className="space-y-1 p-4">
                   <div className="flex items-center justify-between">
-                    <p className="text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+                    <p className="text-[11px] tracking-[0.16em] text-muted-foreground uppercase">
                       {stat.label}
                     </p>
-                    <stat.icon className={`size-3.5 ${stat.tone}`} />
+                    <stat.icon className={`size-4 ${stat.tone}`} />
                   </div>
                   <p className="tnum text-2xl leading-tight font-semibold text-foreground">
                     {stat.value}
                   </p>
-                  <p className="text-[10px] leading-relaxed text-muted-foreground">
+                  <p className="text-xs leading-relaxed text-muted-foreground">
                     {stat.note}
                   </p>
                 </CardContent>
@@ -220,10 +220,10 @@ export default async function MasterPage({ searchParams }: MasterPageProps) {
                     className="flex items-start justify-between gap-3 rounded-md border border-border bg-background/40 px-3 py-2"
                   >
                     <div className="min-w-0">
-                      <p className="text-[11px] font-medium text-foreground">
+                      <p className="text-xs font-medium text-foreground">
                         {row.label}
                       </p>
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         {row.note}
                       </p>
                     </div>
@@ -238,7 +238,7 @@ export default async function MasterPage({ searchParams }: MasterPageProps) {
                 ))}
 
                 {health.missingPriceExamples.length > 0 ? (
-                  <p className="text-[10px] leading-relaxed text-muted-foreground">
+                  <p className="text-xs leading-relaxed text-muted-foreground">
                     Contoh: {health.missingPriceExamples.join(", ")}.
                   </p>
                 ) : null}
@@ -247,14 +247,14 @@ export default async function MasterPage({ searchParams }: MasterPageProps) {
                   asChild
                   variant="outline"
                   size="sm"
-                  className="h-8 w-full justify-between border-gold/25 text-[11px] hover:border-gold/45"
+                  className="h-8 w-full justify-between border-gold/25 text-xs hover:border-gold/45"
                 >
                   <Link href="/kelola">
                     <span className="flex items-center gap-1.5">
-                      <Tag className="size-3.5 text-gold" />
+                      <Tag className="size-4 text-gold" />
                       Lengkapi harga di Kelola Barang
                     </span>
-                    <ArrowUpRight className="size-3" />
+                    <ArrowUpRight className="size-3.5" />
                   </Link>
                 </Button>
               </CardContent>
@@ -281,7 +281,7 @@ export default async function MasterPage({ searchParams }: MasterPageProps) {
                   <Link
                     key={row.href}
                     href={row.href}
-                    className="flex items-center justify-between gap-2 rounded-md border border-border bg-background/40 px-3 py-2 text-[11px] font-medium text-foreground transition-colors hover:border-gold/35"
+                    className="flex items-center justify-between gap-2 rounded-md border border-border bg-background/40 px-3 py-2 text-xs font-medium text-foreground transition-colors hover:border-gold/35"
                   >
                     {row.label}
                     <ArrowUpRight className="size-3 shrink-0 text-gold" />
@@ -307,7 +307,7 @@ export default async function MasterPage({ searchParams }: MasterPageProps) {
                   disabled={availableForRule.length === 0}
                   className="h-8 shrink-0 gap-1.5 bg-gold text-[#0B0614] hover:bg-[#c5a133]"
                 >
-                  <Plus className="size-3.5" />
+                  <Plus className="size-4" />
                   Aturan baru
                 </Button>
               }
@@ -346,7 +346,7 @@ export default async function MasterPage({ searchParams }: MasterPageProps) {
                           </TableCell>
                           <TableCell className="tnum text-right text-xs text-foreground">
                             {formatNumber(rule.target_quantity)}{" "}
-                            <span className="text-[10px] text-muted-foreground">
+                            <span className="text-xs text-muted-foreground">
                               {STOCK_UNIT_LABEL}
                             </span>
                           </TableCell>
@@ -358,8 +358,8 @@ export default async function MasterPage({ searchParams }: MasterPageProps) {
                               variant="outline"
                               className={
                                 rule.is_active
-                                  ? "border-status-approved/30 bg-status-approved/10 text-[9px] text-status-approved"
-                                  : "border-border text-[9px] text-muted-foreground"
+                                  ? "border-status-approved/30 bg-status-approved/10 text-xs text-status-approved"
+                                  : "border-border text-xs text-muted-foreground"
                               }
                             >
                               {rule.is_active ? "Aktif" : "Nonaktif"}
@@ -373,7 +373,7 @@ export default async function MasterPage({ searchParams }: MasterPageProps) {
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-7 text-[11px] text-gold hover:text-gold"
+                                  className="h-8 text-xs text-gold hover:text-gold"
                                 >
                                   Atur
                                 </Button>
@@ -398,14 +398,14 @@ export default async function MasterPage({ searchParams }: MasterPageProps) {
                           variant="outline"
                           className={
                             rule.is_active
-                              ? "border-status-approved/30 bg-status-approved/10 text-[9px] text-status-approved"
-                              : "border-border text-[9px] text-muted-foreground"
+                              ? "border-status-approved/30 bg-status-approved/10 text-xs text-status-approved"
+                              : "border-border text-xs text-muted-foreground"
                           }
                         >
                           {rule.is_active ? "Aktif" : "Nonaktif"}
                         </Badge>
                       </div>
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         Target{" "}
                         <span className="tnum text-foreground">
                           {formatNumber(rule.target_quantity)} {STOCK_UNIT_LABEL}
@@ -419,7 +419,7 @@ export default async function MasterPage({ searchParams }: MasterPageProps) {
                           <Button
                             variant="outline"
                             size="sm"
-                            className="h-7 w-full border-gold/25 text-[10px] text-gold"
+                            className="h-8 w-full border-gold/25 text-xs text-gold"
                           >
                             Atur aturan
                           </Button>
@@ -429,7 +429,7 @@ export default async function MasterPage({ searchParams }: MasterPageProps) {
                   ))}
                 </ul>
 
-                <p className="pt-3 text-[10px] text-muted-foreground">
+                <p className="pt-3 text-xs text-muted-foreground">
                   {availableForRule.length === 0
                     ? "Semua barang setoran sudah punya aturan."
                     : `${availableForRule.length} barang setoran belum punya aturan.`}
@@ -450,7 +450,7 @@ export default async function MasterPage({ searchParams }: MasterPageProps) {
 
           <div className="flex items-start gap-3 rounded-lg border border-gold/30 bg-[#1a1029] px-4 py-3">
             <Info className="mt-0.5 size-4 shrink-0 text-gold" />
-            <p className="text-xs leading-relaxed text-foreground/85">
+            <p className="text-xs leading-relaxed text-foreground">
               Rujukan saja. Ubah jabatan anggota di{" "}
               <Link href="/organization" className="text-gold hover:underline">
                 Organisasi
@@ -486,10 +486,10 @@ export default async function MasterPage({ searchParams }: MasterPageProps) {
                     {reference.permissions.map((permission) => (
                       <TableRow key={permission.code}>
                         <TableCell className="pl-4">
-                          <p className="font-mono text-[11px] text-foreground">
+                          <p className="font-mono text-xs text-foreground">
                             {permission.code}
                           </p>
-                          <p className="text-[10px] text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             {permission.description ?? "—"}
                           </p>
                         </TableCell>
@@ -516,10 +516,10 @@ export default async function MasterPage({ searchParams }: MasterPageProps) {
                                       : "Dimiliki jabatan ini"
                                   }
                                 >
-                                  <Check className="size-3" strokeWidth={3} />
+                                  <Check className="size-3.5" strokeWidth={3} />
                                 </span>
                               ) : (
-                                <Minus className="mx-auto size-3 text-muted-foreground/40" />
+                                <Minus className="mx-auto size-3 text-muted-foreground" />
                               )}
                             </TableCell>
                           );
@@ -558,7 +558,7 @@ export default async function MasterPage({ searchParams }: MasterPageProps) {
                 return (
                   <span
                     key={name}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background/40 px-2.5 py-1 text-[10px] text-foreground"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background/40 px-2.5 py-1 text-xs text-foreground"
                   >
                     {name}
                     <span className="tnum text-muted-foreground">
@@ -567,7 +567,7 @@ export default async function MasterPage({ searchParams }: MasterPageProps) {
                   </span>
                 );
               })}
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-border/60 px-2.5 py-1 text-[10px] text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-border/60 px-2.5 py-1 text-xs text-muted-foreground">
                 {ITEM_UNIT_LABELS.paket} / {ITEM_UNIT_LABELS.pcs} /{" "}
                 {ITEM_UNIT_LABELS.clip}
               </span>

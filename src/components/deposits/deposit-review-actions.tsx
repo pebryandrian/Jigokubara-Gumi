@@ -121,7 +121,7 @@ export function DepositReviewActions({
           title={isSelf ? "Setoran sendiri tidak dapat diverifikasi" : undefined}
           className="h-8 gap-1.5 bg-status-approved/15 text-xs font-medium text-status-approved hover:bg-status-approved/25"
         >
-          <Check className="size-3.5" />
+          <Check className="size-4" />
           {isBatch ? `Verifikasi ${depositIds.length}` : "Verifikasi"}
         </Button>
         <Button
@@ -133,7 +133,7 @@ export function DepositReviewActions({
           title={isSelf ? "Setoran sendiri tidak dapat diverifikasi" : undefined}
           className="h-8 gap-1.5 text-xs text-status-rejected hover:bg-destructive/10 hover:text-status-rejected"
         >
-          <X className="size-3.5" />
+          <X className="size-4" />
           Tolak
         </Button>
       </div>

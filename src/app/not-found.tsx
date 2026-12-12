@@ -11,7 +11,7 @@ export default function NotFound() {
         <span className="mx-auto flex size-14 items-center justify-center rounded-full border border-gold/25 bg-gold/5">
           <Compass className="size-7 text-gold" />
         </span>
-        <p className="font-heading text-[10px] tracking-[0.32em] text-gold uppercase">
+        <p className="font-heading text-[11px] tracking-[0.32em] text-gold uppercase">
           404
         </p>
         <h1 className="text-xl font-semibold">Halaman tidak ditemukan</h1>

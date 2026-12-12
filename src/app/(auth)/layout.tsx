@@ -50,7 +50,7 @@ export default function AuthLayout({
           <div className="my-auto max-w-none">
             <p
               data-flight="eyebrow"
-              className="flex items-center gap-3.5 font-heading text-[10px] tracking-[0.36em] text-gold uppercase"
+              className="flex items-center gap-3.5 font-heading text-[11px] tracking-[0.36em] text-gold uppercase"
             >
               <span aria-hidden className="h-px w-11 shrink-0 bg-gold/60" />
               FiveM Kotakita
@@ -110,7 +110,7 @@ export default function AuthLayout({
         <div className="relative flex flex-1 items-center justify-center py-8">
           <div className="w-full max-w-md">
             {children}
-            <p className="mt-8 flex flex-col items-center gap-2 text-center text-[11px] text-muted-foreground">
+            <p className="mt-8 flex flex-col items-center gap-2 text-center text-xs text-muted-foreground">
               <Link
                 href="/"
                 className="inline-flex items-center gap-1.5 text-gold/80 transition-colors hover:text-gold"

@@ -44,7 +44,7 @@ export function ExportButton({
       className={`h-8 gap-1.5 border-gold/25 bg-background/30 text-xs hover:border-gold/45 ${className ?? ""}`}
     >
       <a href={buildHref(dataset, params)} download>
-        <Download className="size-3.5 text-gold" />
+        <Download className="size-4 text-gold" />
         {label}
       </a>
     </Button>

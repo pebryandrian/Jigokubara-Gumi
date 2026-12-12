@@ -20,6 +20,7 @@ import {
   NotebookText,
   Package,
   ReceiptText,
+  Scale,
   ScrollText,
   Settings2,
   ShoppingBag,
@@ -43,6 +44,7 @@ import { cn } from "@/lib/utils";
 const ICONS = {
   dashboard: LayoutDashboard,
   summary: NotebookText,
+  finance: Scale,
   organization: Building2,
   treasury: Wallet,
   inventory: Package,
@@ -128,7 +130,7 @@ export function DashboardShell({
     >
       {visibleGroups.map((group) => (
         <div key={group.label} className="space-y-1.5">
-          <p className="px-3 font-heading text-[9px] tracking-[0.32em] text-muted-foreground/80 uppercase">
+          <p className="px-3 font-heading text-[11px] tracking-[0.32em] text-muted-foreground uppercase">
             {group.label}
           </p>
           <div className="space-y-0.5">
@@ -146,7 +148,7 @@ export function DashboardShell({
                     "group relative flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                     active
                       ? "bg-gold/10 text-gold"
-                      : "text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                      : "text-sidebar-foreground/90 hover:bg-sidebar-accent hover:text-sidebar-foreground"
                   )}
                 >
                   <span
@@ -158,7 +160,7 @@ export function DashboardShell({
                   />
                   <Icon
                     className={cn(
-                      "size-4 shrink-0",
+                      "size-[18px] shrink-0",
                       active
                         ? "text-gold"
                         : "text-muted-foreground group-hover:text-foreground"
@@ -187,11 +189,11 @@ export function DashboardShell({
             {user.icName || `@${user.username}`}
           </p>
           <div className="mt-0.5 flex items-center gap-1.5">
-            <p className="truncate text-[10px] text-muted-foreground">
+            <p className="truncate text-xs text-muted-foreground">
               @{user.username}
             </p>
-            <span className="text-muted-foreground/50">·</span>
-            <p className="truncate text-[10px] font-medium text-gold/90">
+            <span className="text-muted-foreground">·</span>
+            <p className="truncate text-xs font-medium text-gold/90">
               {user.rankName ?? "Anggota"}
             </p>
           </div>
@@ -204,9 +206,9 @@ export function DashboardShell({
             type="submit"
             variant="ghost"
             size="sm"
-            className="h-7 gap-1.5 text-[11px] text-muted-foreground hover:text-destructive"
+            className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-destructive"
           >
-            <LogOut className="size-3.5" />
+            <LogOut className="size-4" />
             Keluar
           </Button>
         </form>
@@ -245,12 +247,12 @@ export function DashboardShell({
             <p className="truncate font-heading text-sm font-semibold tracking-wide text-foreground">
               {activeLabel}
             </p>
-            <p className="truncate text-[10px] text-muted-foreground">
+            <p className="truncate text-xs text-muted-foreground">
               {branding.name}
             </p>
           </div>
           <Avatar className="size-8 border border-gold/25">
-            <AvatarFallback className="bg-gold/10 text-[10px] font-semibold text-gold">
+            <AvatarFallback className="bg-gold/10 text-xs font-semibold text-gold">
               {getInitials(user.icName || user.username)}
             </AvatarFallback>
           </Avatar>
@@ -261,7 +263,7 @@ export function DashboardShell({
         </main>
 
         <footer className="border-t border-border/50 px-4 py-4 sm:px-6 lg:px-10">
-          <div className="mx-auto w-full max-w-7xl text-[10px] text-muted-foreground/70">
+          <div className="mx-auto w-full max-w-7xl text-xs text-muted-foreground">
             <p className="leading-relaxed">
               {branding.name}
               {branding.tagline ? ` · ${branding.tagline}` : ""}

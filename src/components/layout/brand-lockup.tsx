@@ -32,7 +32,7 @@ export function BrandLockup({
         <span className="font-heading text-[15px] leading-none font-semibold tracking-[0.2em] text-gold uppercase">
           Jigokubara
         </span>
-        <span className="mt-1.5 text-[9px] leading-none tracking-[0.18em] text-muted-foreground uppercase">
+        <span className="mt-1.5 text-[11px] leading-none tracking-[0.18em] text-muted-foreground uppercase">
           Administrasi Organisasi
         </span>
       </div>

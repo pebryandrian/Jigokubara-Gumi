@@ -155,7 +155,7 @@ export default async function TransactionsPage({
               <Badge
                 key={account.id}
                 variant="outline"
-                className="gap-1.5 border-gold/25 bg-gold/5 px-2.5 py-1 text-[10px] text-muted-foreground"
+                className="gap-1.5 border-gold/25 bg-gold/5 px-2.5 py-1 text-xs text-muted-foreground"
               >
                 <span className="text-gold">{account.name}</span>
                 <Money value={account.balance} className="font-semibold text-foreground" />
@@ -169,7 +169,7 @@ export default async function TransactionsPage({
                     size="sm"
                     className="h-8 gap-1.5 bg-gold text-[#0B0614] hover:bg-[#c5a133]"
                   >
-                    <Receipt className="size-3.5" />
+                    <Receipt className="size-4" />
                     Catat Transaksi
                   </Button>
                 }
@@ -329,7 +329,7 @@ export default async function TransactionsPage({
                               {trx.description}
                             </p>
                             {trx.reference ? (
-                              <p className="truncate text-[10px] text-muted-foreground">
+                              <p className="truncate text-xs text-muted-foreground">
                                 Ref: {trx.reference}
                               </p>
                             ) : null}
@@ -347,7 +347,7 @@ export default async function TransactionsPage({
                           <td className="px-2 py-2.5">
                             <StatusBadge status={trx.status} />
                             {trx.rejection_reason ? (
-                              <p className="mt-1 max-w-[180px] text-[10px] text-muted-foreground">
+                              <p className="mt-1 max-w-[180px] text-xs text-muted-foreground">
                                 {trx.rejection_reason}
                               </p>
                             ) : null}
@@ -393,7 +393,7 @@ export default async function TransactionsPage({
                           <p className="truncate text-sm font-medium text-foreground">
                             {trx.description}
                           </p>
-                          <p className="text-[10px] text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             {TREASURY_TYPE_LABELS[trx.type]} · {trx.account_name} ·{" "}
                             {formatDateTime(trx.created_at)}
                           </p>
@@ -409,12 +409,12 @@ export default async function TransactionsPage({
                       </div>
                       <div className="mt-2 flex items-center justify-between gap-2">
                         <StatusBadge status={trx.status} />
-                        <span className="text-[10px] text-muted-foreground">
+                        <span className="text-xs text-muted-foreground">
                           {trx.creator_name ?? "—"}
                         </span>
                       </div>
                       {trx.rejection_reason ? (
-                        <p className="mt-2 text-[11px] leading-relaxed text-status-rejected">
+                        <p className="mt-2 text-xs leading-relaxed text-status-rejected">
                           {trx.rejection_reason}
                         </p>
                       ) : null}
@@ -435,7 +435,7 @@ export default async function TransactionsPage({
               </div>
 
               <div className="flex flex-col gap-3 border-t border-border/60 pt-4 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Total{" "}
                   <span className="tnum font-medium text-foreground">
                     {result.total}
@@ -462,7 +462,7 @@ export default async function TransactionsPage({
             </>
           )}
 
-          <p className="border-t border-border/60 pt-3 text-[11px] text-muted-foreground">
+          <p className="border-t border-border/60 pt-3 text-xs text-muted-foreground">
             Saldo hanya berubah dari transaksi berstatus disetujui.{" "}
             <Link href="/treasury" className="text-gold/90 hover:underline">
               Kembali ke brankas

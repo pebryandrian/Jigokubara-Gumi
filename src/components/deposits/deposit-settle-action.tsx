@@ -76,7 +76,7 @@ export function DepositSettleAction({
         }
         className="h-8 gap-1.5 border-status-pending/35 text-xs font-medium text-status-pending hover:border-status-pending/55 hover:text-status-pending"
       >
-        <Wallet className="size-3.5" />
+        <Wallet className="size-4" />
         Tandai lunas
       </Button>
 

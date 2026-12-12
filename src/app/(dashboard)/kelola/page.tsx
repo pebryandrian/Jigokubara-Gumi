@@ -138,7 +138,7 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                   size="sm"
                   className="h-8 gap-1.5 bg-gold text-[#0B0614] hover:bg-[#c5a133]"
                 >
-                  <Plus className="size-3.5" />
+                  <Plus className="size-4" />
                   Tambah Barang
                 </Button>
               }
@@ -158,7 +158,7 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                 : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
-            <item.icon className="size-3.5" />
+            <item.icon className="size-4" />
             {item.label}
           </Link>
         ))}
@@ -237,13 +237,13 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                               />
                               <div className="min-w-0">
                                 <div className="flex items-center gap-2">
-                                  <span className="text-xs font-medium text-foreground">
+                                  <span className="text-sm font-medium text-foreground">
                                     {item.name}
                                   </span>
                                   {!item.is_active ? (
                                     <Badge
                                       variant="outline"
-                                      className="border-border text-[9px] text-muted-foreground"
+                                      className="border-border text-xs text-muted-foreground"
                                     >
                                       Nonaktif
                                     </Badge>
@@ -251,13 +251,13 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                                   {!item.is_sellable ? (
                                     <Badge
                                       variant="outline"
-                                      className="border-gold/30 bg-gold/8 text-[9px] text-gold"
+                                      className="border-gold/30 bg-gold/8 text-xs text-gold"
                                     >
                                       Deposit
                                     </Badge>
                                   ) : null}
                                 </div>
-                                <p className="text-[10px] text-muted-foreground">
+                                <p className="text-xs text-muted-foreground">
                                   {item.subcategory ?? priceUnitLabel(item.unit)}
                                   {item.pack_contents
                                     ? ` · ${item.pack_contents}`
@@ -273,23 +273,23 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                             {item.is_sellable ? (
                               <div className="space-y-0.5">
                                 <p className="flex items-center justify-end gap-1">
-                                  <span className="text-[8px] tracking-wide text-muted-foreground uppercase">
+                                  <span className="text-[11px] tracking-wide text-muted-foreground uppercase">
                                     Putih
                                   </span>
                                   <Money
                                     value={item.sell_price}
                                     className="text-xs font-medium text-gold"
-                                    mutedClassName="text-[9px]"
+                                    mutedClassName="text-xs"
                                   />
                                 </p>
                                 <p className="flex items-center justify-end gap-1">
-                                  <span className="text-[8px] tracking-wide text-muted-foreground uppercase">
+                                  <span className="text-[11px] tracking-wide text-muted-foreground uppercase">
                                     Merah
                                   </span>
                                   <Money
                                     value={item.sell_price_kotor}
                                     className="text-xs font-medium text-rose-300"
-                                    mutedClassName="text-[9px]"
+                                    mutedClassName="text-xs"
                                   />
                                 </p>
                               </div>
@@ -298,39 +298,39 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                                 <Money
                                   value={item.deposit_price}
                                   className="text-xs font-medium text-gold"
-                                  mutedClassName="text-[10px]"
+                                  mutedClassName="text-xs"
                                 />
-                                <p className="text-[9px] text-muted-foreground">
+                                <p className="text-xs text-muted-foreground">
                                   Harga deposit
                                 </p>
                               </>
                             )}
                           </TableCell>
-                          <TableCell className="tnum text-right text-xs font-semibold text-foreground">
+                          <TableCell className="tnum text-right text-sm font-semibold text-foreground">
                             {item.is_bundle ? (
                               item.bundle_kind === "withdraw" ? (
                                 <>
                                   {formatNumber(item.bundle_available ?? 0)}{" "}
-                                  <span className="text-[10px] font-normal text-muted-foreground">
+                                  <span className="text-xs font-normal text-muted-foreground">
                                     paket
                                   </span>
-                                  <p className="text-[9px] font-normal text-muted-foreground">
+                                  <p className="text-xs font-normal text-muted-foreground">
                                     dari stok komponen
                                   </p>
                                 </>
                               ) : (
-                                <span className="text-[10px] font-normal text-muted-foreground">
+                                <span className="text-xs font-normal text-muted-foreground">
                                   paket setoran
                                 </span>
                               )
                             ) : (
                               <>
                                 {formatNumber(item.physical_stock)}{" "}
-                                <span className="text-[10px] font-normal text-muted-foreground">
+                                <span className="text-xs font-normal text-muted-foreground">
                                   {STOCK_UNIT_LABEL}
                                 </span>
                                 {item.pack_size > 1 ? (
-                                  <p className="text-[9px] font-normal text-muted-foreground">
+                                  <p className="text-xs font-normal text-muted-foreground">
                                     ≈ {formatNumber(packEquivalent(item.physical_stock, item.pack_size))}{" "}
                                     {priceUnitLabel(item.unit).toLowerCase()}
                                   </p>
@@ -358,9 +358,9 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                                     <Button
                                       variant="outline"
                                       size="sm"
-                                      className="h-7 gap-1 text-[11px]"
+                                      className="h-8 gap-1 text-xs"
                                     >
-                                      <Boxes className="size-3.5" />
+                                      <Boxes className="size-4" />
                                       Stok
                                     </Button>
                                   }
@@ -374,9 +374,9 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                                     <Button
                                       variant="ghost"
                                       size="sm"
-                                      className="h-7 gap-1 text-[11px] text-muted-foreground"
+                                      className="h-8 gap-1 text-xs text-muted-foreground"
                                     >
-                                      <Pencil className="size-3.5" />
+                                      <Pencil className="size-4" />
                                       Ubah
                                     </Button>
                                   }
@@ -407,7 +407,7 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                             <p className="truncate text-sm font-medium">
                               {item.name}
                             </p>
-                            <p className="truncate text-[10px] text-muted-foreground">
+                            <p className="truncate text-xs text-muted-foreground">
                               {item.category_name ?? "—"}
                               {item.subcategory ? ` · ${item.subcategory}` : ""}
                               {item.is_bundle
@@ -422,7 +422,7 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                         </div>
                         <StockBadge status={item.stock_status} />
                       </div>
-                      <div className="mt-2 flex items-center justify-between text-[11px]">
+                      <div className="mt-2 flex items-center justify-between text-xs">
                         <span className="text-muted-foreground">
                           {item.is_bundle ? (
                             item.bundle_kind === "withdraw" ? (
@@ -456,7 +456,7 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                               : item.deposit_price
                           }
                           className="text-xs font-medium text-gold"
-                          mutedClassName="text-[10px]"
+                          mutedClassName="text-xs"
                         />
                       </div>
                       <div className="mt-3 flex justify-end gap-1.5 border-t border-border/60 pt-2.5">
@@ -472,9 +472,9 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="h-7 gap-1 text-[11px]"
+                                className="h-8 gap-1 text-xs"
                               >
-                                <Boxes className="size-3.5" />
+                                <Boxes className="size-4" />
                                 Stok
                               </Button>
                             }
@@ -488,9 +488,9 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="h-7 gap-1 text-[11px] text-muted-foreground"
+                                className="h-8 gap-1 text-xs text-muted-foreground"
                               >
-                                <Pencil className="size-3.5" />
+                                <Pencil className="size-4" />
                                 Ubah
                               </Button>
                             }
@@ -503,7 +503,7 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
               </>
             )}
 
-            <p className="border-t border-border/60 pt-3 text-[11px] text-muted-foreground">
+            <p className="border-t border-border/60 pt-3 text-xs text-muted-foreground">
               Total{" "}
               <span className="tnum font-medium text-foreground">
                 {items.total}
@@ -528,7 +528,7 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                     variant="outline"
                     className="h-8 gap-1.5"
                   >
-                    <Plus className="size-3.5" />
+                    <Plus className="size-4" />
                     Tambah Kategori
                   </Button>
                 }
@@ -545,7 +545,7 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                       <p className="truncate text-sm font-medium text-foreground">
                         {category.name}
                       </p>
-                      <p className="mt-0.5 text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+                      <p className="mt-0.5 text-[11px] tracking-[0.16em] text-muted-foreground uppercase">
                         {itemCountByCategory.get(category.id) ?? 0} barang
                       </p>
                     </div>
@@ -553,8 +553,8 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                       variant="outline"
                       className={
                         category.is_active
-                          ? "border-status-approved/30 bg-status-approved/10 text-[9px] text-status-approved"
-                          : "border-border text-[9px] text-muted-foreground"
+                          ? "border-status-approved/30 bg-status-approved/10 text-xs text-status-approved"
+                          : "border-border text-xs text-muted-foreground"
                       }
                     >
                       {category.is_active ? "Aktif" : "Nonaktif"}
@@ -571,9 +571,9 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-7 gap-1 text-[11px] text-muted-foreground"
+                            className="h-8 gap-1 text-xs text-muted-foreground"
                           >
-                            <Pencil className="size-3.5" />
+                            <Pencil className="size-4" />
                             Ubah
                           </Button>
                         }
@@ -624,7 +624,7 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                           </TableCell>
                           <TableCell>
                             <span
-                              className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-medium ${MOVEMENT_STYLES[movement.movement_type]}`}
+                              className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${MOVEMENT_STYLES[movement.movement_type]}`}
                             >
                               {STOCK_MOVEMENT_LABELS[movement.movement_type]}
                             </span>
@@ -638,9 +638,9 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                               }`}
                             >
                               {movement.quantity > 0 ? (
-                                <ArrowUpRight className="size-3" />
+                                <ArrowUpRight className="size-3.5" />
                               ) : (
-                                <ArrowDownRight className="size-3" />
+                                <ArrowDownRight className="size-3.5" />
                               )}
                               {movement.quantity > 0 ? "+" : ""}
                               {movement.quantity} {STOCK_UNIT_LABEL}
@@ -669,7 +669,7 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                           <p className="truncate text-sm font-medium">
                             {movement.item_name ?? "—"}
                           </p>
-                          <p className="text-[10px] text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             {formatDateTime(movement.created_at)}
                           </p>
                         </div>
@@ -686,16 +686,16 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                       </div>
                       <div className="mt-2 flex items-center gap-2">
                         <span
-                          className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-medium ${MOVEMENT_STYLES[movement.movement_type]}`}
+                          className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${MOVEMENT_STYLES[movement.movement_type]}`}
                         >
                           {STOCK_MOVEMENT_LABELS[movement.movement_type]}
                         </span>
-                        <span className="text-[10px] text-muted-foreground">
+                        <span className="text-xs text-muted-foreground">
                           {movement.actor_name ?? "—"}
                         </span>
                       </div>
                       {movement.note ? (
-                        <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+                        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                           {movement.note}
                         </p>
                       ) : null}

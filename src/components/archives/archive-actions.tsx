@@ -56,7 +56,7 @@ export function ArchiveActions({ document }: ArchiveActionsProps) {
             className="size-7 text-muted-foreground hover:text-foreground"
             aria-label={`Ubah dokumen ${document.title}`}
           >
-            <Pencil className="size-3.5" />
+            <Pencil className="size-4" />
           </Button>
         }
       />
@@ -68,7 +68,7 @@ export function ArchiveActions({ document }: ArchiveActionsProps) {
         className="size-7 text-muted-foreground hover:text-status-rejected"
         aria-label={`Hapus dokumen ${document.title}`}
       >
-        <Trash2 className="size-3.5" />
+        <Trash2 className="size-4" />
       </Button>
 
       <Dialog

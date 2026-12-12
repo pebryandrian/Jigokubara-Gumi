@@ -16,12 +16,13 @@ export function Money({
   if (value === null || value === undefined || Number.isNaN(value)) {
     return (
       <span
+        title="Harga belum ditentukan"
         className={cn(
-          "text-sm font-normal text-muted-foreground italic",
+          "text-sm font-normal text-muted-foreground",
           mutedClassName
         )}
       >
-        Belum ditentukan
+        —
       </span>
     );
   }

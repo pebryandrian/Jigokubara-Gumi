@@ -45,9 +45,9 @@ export function CancelOrderButton({ orderId }: { orderId: string }) {
         variant="ghost"
         size="sm"
         onClick={() => setOpen(true)}
-        className="h-7 gap-1 text-[11px] text-muted-foreground hover:bg-destructive/10 hover:text-status-rejected"
+        className="h-8 gap-1 text-xs text-muted-foreground hover:bg-destructive/10 hover:text-status-rejected"
       >
-        <X className="size-3.5" />
+        <X className="size-4" />
         Batalkan
       </Button>
 

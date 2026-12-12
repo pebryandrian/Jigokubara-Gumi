@@ -32,10 +32,14 @@ export function EmptyState({
           <Icon className="size-5 text-gold/80" aria-hidden="true" />
         </span>
       ) : null}
-      <div className="relative space-y-1">
-        <h3 className="text-sm font-medium text-foreground">{title}</h3>
+      <div className="relative space-y-1.5">
+        {/* Judul memakai sans, bukan Cinzel: nama menu sudah dekoratif,
+            isi keadaan kosong harus cepat terbaca. */}
+        <p className="font-sans text-base font-semibold tracking-normal text-foreground normal-case">
+          {title}
+        </p>
         {description ? (
-          <p className="mx-auto max-w-md text-xs leading-relaxed text-muted-foreground">
+          <p className="mx-auto max-w-md text-sm leading-relaxed text-muted-foreground">
             {description}
           </p>
         ) : null}

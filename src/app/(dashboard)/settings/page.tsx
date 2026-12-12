@@ -52,9 +52,9 @@ export default async function SettingsPage() {
         actions={
           <Badge
             variant="outline"
-            className="gap-1.5 border-gold/30 bg-gold/8 px-2.5 py-1 text-[10px] text-gold"
+            className="gap-1.5 border-gold/30 bg-gold/8 px-2.5 py-1 text-xs text-gold"
           >
-            <ShieldCheck className="size-3" />
+            <ShieldCheck className="size-3.5" />
             Khusus Oyabun
           </Badge>
         }
@@ -62,7 +62,7 @@ export default async function SettingsPage() {
 
       {error ? (
         <div className="flex items-start gap-3 rounded-lg border border-status-pending/30 bg-status-pending/8 px-4 py-3 text-xs leading-relaxed text-status-pending">
-          <Info className="mt-0.5 size-3.5 shrink-0" />
+          <Info className="mt-0.5 size-4 shrink-0" />
           <span>{error}</span>
         </div>
       ) : null}
@@ -82,7 +82,7 @@ export default async function SettingsPage() {
           <CardContent className="space-y-4">
             <SettingsForm settings={settings} />
 
-            <p className="flex items-start gap-1.5 text-[10px] leading-relaxed text-muted-foreground">
+            <p className="flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
               <Clock3 className="mt-0.5 size-3 shrink-0" />
               {updatedAt
                 ? `Terakhir diubah ${formatDateTime(updatedAt)}`
@@ -129,7 +129,7 @@ export default async function SettingsPage() {
                   href={row.href}
                   className="flex items-center justify-between rounded-md border border-border bg-background/40 px-3 py-2 transition-colors hover:border-gold/35"
                 >
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     {row.label}
                   </span>
                   <span className="tnum text-sm font-semibold text-foreground">
@@ -147,7 +147,7 @@ export default async function SettingsPage() {
             <CardContent className="space-y-3">
               {SYSTEM_INFO.map((row) => (
                 <div key={row.label} className="space-y-0.5">
-                  <p className="text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+                  <p className="text-[11px] tracking-[0.16em] text-muted-foreground uppercase">
                     {row.label}
                   </p>
                   <p className="text-xs font-medium text-foreground">
@@ -160,7 +160,7 @@ export default async function SettingsPage() {
 
           <Card className="surface-panel border-gold/15">
             <CardContent className="space-y-2 p-4">
-              <p className="text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+              <p className="text-[11px] tracking-[0.16em] text-muted-foreground uppercase">
                 Pintasan pengelola
               </p>
               {[
@@ -176,14 +176,14 @@ export default async function SettingsPage() {
                   asChild
                   variant="outline"
                   size="sm"
-                  className="h-8 w-full justify-between border-gold/25 text-[11px] hover:border-gold/45"
+                  className="h-8 w-full justify-between border-gold/25 text-xs hover:border-gold/45"
                 >
                   <Link href={link.href}>
                     <span className="flex items-center gap-1.5">
-                      <link.icon className="size-3.5 text-gold" />
+                      <link.icon className="size-4 text-gold" />
                       {link.label}
                     </span>
-                    <ArrowUpRight className="size-3" />
+                    <ArrowUpRight className="size-3.5" />
                   </Link>
                 </Button>
               ))}

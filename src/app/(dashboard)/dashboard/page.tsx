@@ -152,9 +152,9 @@ export default async function DashboardPage() {
         actions={
           <Badge
             variant="outline"
-            className="gap-1.5 border-gold/30 bg-gold/8 px-2.5 py-1 text-[10px] tracking-[0.18em] text-gold uppercase"
+            className="gap-1.5 border-gold/30 bg-gold/8 px-2.5 py-1 text-[11px] tracking-[0.18em] text-gold uppercase"
           >
-            <CalendarDays className="size-3" />
+            <CalendarDays className="size-3.5" />
             {today}
           </Badge>
         }
@@ -177,7 +177,7 @@ export default async function DashboardPage() {
           </div>
           <span className="inline-flex items-center gap-1 text-xs font-medium text-status-pending">
             Buka Organisasi
-            <ArrowUpRight className="size-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            <ArrowUpRight className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
           </span>
         </Link>
       ) : null}
@@ -195,13 +195,13 @@ export default async function DashboardPage() {
               </AvatarFallback>
             </Avatar>
             <div className="space-y-1.5">
-              <p className="font-heading text-[10px] tracking-[0.32em] text-gold uppercase">
+              <p className="font-heading text-[11px] tracking-[0.32em] text-gold uppercase">
                 {current.profile.rank?.name ?? "Anggota"} · Jigokubara-Gumi
               </p>
               <h2 className="text-xl font-semibold sm:text-2xl">{displayName}</h2>
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 <span>@{current.profile.username}</span>
-                <span className="text-muted-foreground/50">·</span>
+                <span className="text-muted-foreground">·</span>
                 <StatusBadge status={current.profile.status} />
               </div>
             </div>
@@ -217,7 +217,7 @@ export default async function DashboardPage() {
                 className="h-8 gap-1.5 border-gold/25 bg-background/30 text-xs hover:border-gold/45"
               >
                 <Link href={link.href}>
-                  <link.icon className="size-3.5 text-gold" />
+                  <link.icon className="size-4 text-gold" />
                   {link.label}
                 </Link>
               </Button>
@@ -229,7 +229,7 @@ export default async function DashboardPage() {
 
         <div className="relative grid gap-4 sm:grid-cols-3">
           <div>
-            <p className="text-[10px] tracking-[0.2em] text-muted-foreground uppercase">
+            <p className="text-[11px] tracking-[0.2em] text-muted-foreground uppercase">
               Anggota aktif
             </p>
             <p className="mt-1 text-2xl font-semibold tnum text-foreground">
@@ -237,7 +237,7 @@ export default async function DashboardPage() {
             </p>
           </div>
           <div>
-            <p className="text-[10px] tracking-[0.2em] text-muted-foreground uppercase">
+            <p className="text-[11px] tracking-[0.2em] text-muted-foreground uppercase">
               Pendaftaran menunggu
             </p>
             <p className="mt-1 text-2xl font-semibold tnum text-foreground">
@@ -245,7 +245,7 @@ export default async function DashboardPage() {
             </p>
           </div>
           <div>
-            <p className="text-[10px] tracking-[0.2em] text-muted-foreground uppercase">
+            <p className="text-[11px] tracking-[0.2em] text-muted-foreground uppercase">
               Status akun
             </p>
             <p className="mt-2">
@@ -282,23 +282,23 @@ export default async function DashboardPage() {
                 </div>
               </div>
               {treasury ? (
-                <Button asChild variant="ghost" size="sm" className="h-7 text-[10px]">
+                <Button asChild variant="ghost" size="sm" className="h-8 text-xs">
                   <Link href="/treasury" className="gap-1 text-gold/90">
                     Brankas
-                    <ArrowUpRight className="size-3" />
+                    <ArrowUpRight className="size-3.5" />
                   </Link>
                 </Button>
               ) : (
                 <Badge
                   variant="outline"
-                  className="border-border/70 text-[9px] tracking-[0.16em] text-muted-foreground uppercase"
+                  className="border-border/70 text-[11px] tracking-[0.16em] text-muted-foreground uppercase"
                 >
                   Tanpa akses
                 </Badge>
               )}
             </CardHeader>
             <CardContent className="relative space-y-1">
-              <p className="text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
+              <p className="text-[11px] tracking-[0.18em] text-muted-foreground uppercase">
                 Saldo tercatat
               </p>
               <Money
@@ -324,16 +324,16 @@ export default async function DashboardPage() {
                   <CardTitle className="text-sm">Estimasi Nilai Stok</CardTitle>
                 </div>
               </div>
-              <Button asChild variant="ghost" size="sm" className="h-7 text-[10px]">
+              <Button asChild variant="ghost" size="sm" className="h-8 text-xs">
                 <Link href="/brankas" className="gap-1 text-gold/90">
                   Brankas
-                  <ArrowUpRight className="size-3" />
+                  <ArrowUpRight className="size-3.5" />
                 </Link>
               </Button>
             </CardHeader>
             <CardContent className="relative space-y-4">
               <div>
-                <p className="text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
+                <p className="text-[11px] tracking-[0.18em] text-muted-foreground uppercase">
                   Total nilai tercatat
                 </p>
                 <Money
@@ -363,7 +363,7 @@ export default async function DashboardPage() {
                     key={stat.label}
                     className="rounded-md border border-border/60 bg-background/25 px-2.5 py-2"
                   >
-                    <p className="text-[9px] tracking-[0.14em] text-muted-foreground uppercase">
+                    <p className="text-[11px] tracking-[0.14em] text-muted-foreground uppercase">
                       {stat.label}
                     </p>
                     <p className={`tnum mt-0.5 text-base font-semibold ${stat.tone}`}>
@@ -386,13 +386,13 @@ export default async function DashboardPage() {
                 </div>
               </div>
               {lowStockItems.length > 0 ? (
-                <Button asChild variant="ghost" size="sm" className="h-7 text-[10px]">
+                <Button asChild variant="ghost" size="sm" className="h-8 text-xs">
                   <Link
                     href="/brankas?status=menipis"
                     className="gap-1 text-gold/90"
                   >
                     Lihat semua
-                    <ArrowUpRight className="size-3" />
+                    <ArrowUpRight className="size-3.5" />
                   </Link>
                 </Button>
               ) : null}
@@ -415,7 +415,7 @@ export default async function DashboardPage() {
                         <p className="truncate text-xs font-medium text-foreground">
                           {item.name}
                         </p>
-                        <p className="text-[10px] text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           {item.category_name ?? "Tanpa kategori"} · tersedia{" "}
                           <span className="tnum">{formatNumber(item.available_stock)}</span>{" "}
                           {STOCK_UNIT_LABEL}
@@ -443,10 +443,10 @@ export default async function DashboardPage() {
               </div>
             </div>
             {canReadAudit ? (
-              <Button asChild variant="ghost" size="sm" className="h-7 text-[11px]">
+              <Button asChild variant="ghost" size="sm" className="h-8 text-xs">
                 <Link href="/audit-log" className="gap-1 text-gold/90">
                   Lihat semua
-                  <ArrowUpRight className="size-3" />
+                  <ArrowUpRight className="size-3.5" />
                 </Link>
               </Button>
             ) : null}
@@ -473,12 +473,12 @@ export default async function DashboardPage() {
                       <p className="truncate text-xs font-medium text-foreground">
                         {getActivityActionLabel(log.action)}
                       </p>
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         {log.entity}
                         {log.entity_id ? ` · ${log.entity_id.slice(0, 8)}…` : ""}
                       </p>
                     </div>
-                    <time className="shrink-0 text-[10px] text-muted-foreground">
+                    <time className="shrink-0 text-xs text-muted-foreground">
                       {formatDateTime(log.created_at)}
                     </time>
                   </li>
@@ -500,10 +500,10 @@ export default async function DashboardPage() {
                     <CardTitle className="text-sm">Transaksi Terbaru</CardTitle>
                   </div>
                 </div>
-                <Button asChild variant="ghost" size="sm" className="h-7 text-[10px]">
+                <Button asChild variant="ghost" size="sm" className="h-8 text-xs">
                   <Link href="/transactions" className="gap-1 text-gold/90">
                     Lihat semua
-                    <ArrowUpRight className="size-3" />
+                    <ArrowUpRight className="size-3.5" />
                   </Link>
                 </Button>
               </CardHeader>
@@ -528,7 +528,7 @@ export default async function DashboardPage() {
                             <p className="truncate text-xs font-medium text-foreground">
                               {trx.description}
                             </p>
-                            <p className="text-[10px] text-muted-foreground">
+                            <p className="text-xs text-muted-foreground">
                               {TREASURY_TYPE_LABELS[trx.type]} ·{" "}
                               {trx.account_name ?? "—"} ·{" "}
                               {formatDateTime(trx.created_at)}
@@ -573,7 +573,7 @@ export default async function DashboardPage() {
                       ? "—"
                       : String(pendingDeposits)
                     : String(myEarnings.unpaid),
-                  href: canReviewDeposits ? "/persetujuan?tab=setoran" : "/payroll",
+                  href: canReviewDeposits ? "/persetujuan?tab=setoran" : "/ringkasan",
                 },
                 {
                   icon: Wallet,
@@ -585,7 +585,7 @@ export default async function DashboardPage() {
                 const content = (
                   <div className="flex items-center justify-between rounded-md border border-border/60 bg-background/25 px-3 py-2">
                     <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <item.icon className="size-3.5 text-gold/70" />
+                      <item.icon className="size-4 text-gold/70" />
                       {item.label}
                     </span>
                     <span className="tnum text-sm font-semibold text-foreground">
@@ -614,10 +614,10 @@ export default async function DashboardPage() {
               <div>
                 <CardTitle className="text-sm">Pengumuman</CardTitle>
               </div>
-              <Button asChild variant="ghost" size="sm" className="h-7 text-[11px]">
+              <Button asChild variant="ghost" size="sm" className="h-8 text-xs">
                 <Link href="/announcements" className="gap-1 text-gold/90">
                   Lihat semua
-                  <ArrowUpRight className="size-3" />
+                  <ArrowUpRight className="size-3.5" />
                 </Link>
               </Button>
             </CardHeader>
@@ -642,15 +642,15 @@ export default async function DashboardPage() {
                         <p className="flex items-start gap-1.5 text-xs font-medium text-foreground group-hover:text-gold">
                           {announcement.is_pinned ? (
                             <span className="mt-0.5 shrink-0 text-gold">
-                              <Sparkles className="size-3" />
+                              <Sparkles className="size-3.5" />
                             </span>
                           ) : null}
                           <span className="line-clamp-2">{announcement.title}</span>
                         </p>
-                        <p className="line-clamp-2 text-[10px] leading-relaxed text-muted-foreground">
+                        <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
                           {announcement.body}
                         </p>
-                        <p className="text-[9px] text-muted-foreground/80">
+                        <p className="text-xs text-muted-foreground">
                           {announcement.author_name ?? "Pengelola"} ·{" "}
                           {formatDate(announcement.published_at)}
                         </p>

@@ -117,9 +117,9 @@ export function SettingsForm({ settings }: SettingsFormProps) {
           className="h-8 gap-1.5 bg-gold text-[#0B0614] hover:bg-[#c5a133]"
         >
           {isPending ? (
-            <Loader2 className="size-3.5 animate-spin" />
+            <Loader2 className="size-4 animate-spin" />
           ) : (
-            <Save className="size-3.5" />
+            <Save className="size-4" />
           )}
           Simpan pengaturan
         </Button>

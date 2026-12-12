@@ -134,12 +134,12 @@ export function OrderReviewActions({
         size="sm"
         onClick={handleSettle}
         disabled={isPending}
-        className="h-7 gap-1 bg-status-pending/15 text-[11px] text-status-pending hover:bg-status-pending/25"
+        className="h-8 gap-1 bg-status-pending/15 text-xs text-status-pending hover:bg-status-pending/25"
       >
         {isPending ? (
-          <Loader2 className="size-3.5 animate-spin" />
+          <Loader2 className="size-4 animate-spin" />
         ) : (
-          <Wallet className="size-3.5" />
+          <Wallet className="size-4" />
         )}
         Tandai lunas
       </Button>
@@ -155,9 +155,9 @@ export function OrderReviewActions({
             onClick={() => setMode("approve")}
             disabled={isSelf}
             title={isSelf ? "Permintaan milik sendiri tidak dapat diproses" : undefined}
-            className="h-7 gap-1 bg-status-approved/15 text-[11px] text-status-approved hover:bg-status-approved/25"
+            className="h-8 gap-1 bg-status-approved/15 text-xs text-status-approved hover:bg-status-approved/25"
           >
-            <Check className="size-3.5" />
+            <Check className="size-4" />
             ACC
           </Button>
           <Button
@@ -167,9 +167,9 @@ export function OrderReviewActions({
             onClick={() => setMode("reject")}
             disabled={isSelf}
             title={isSelf ? "Permintaan milik sendiri tidak dapat diproses" : undefined}
-            className="h-7 gap-1 text-[11px] text-status-rejected hover:bg-destructive/10 hover:text-status-rejected"
+            className="h-8 gap-1 text-xs text-status-rejected hover:bg-destructive/10 hover:text-status-rejected"
           >
-            <X className="size-3.5" />
+            <X className="size-4" />
             Tolak
           </Button>
         </div>
@@ -235,7 +235,7 @@ export function OrderReviewActions({
                 maxLength={500}
                 rows={3}
               />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {reason.trim().length}/500 karakter (minimal 5).
               </p>
             </div>
@@ -279,12 +279,12 @@ export function OrderReviewActions({
           size="sm"
           onClick={handleComplete}
           disabled={isPending}
-          className="h-7 gap-1 bg-status-completed/15 text-[11px] text-status-completed hover:bg-status-completed/25"
+          className="h-8 gap-1 bg-status-completed/15 text-xs text-status-completed hover:bg-status-completed/25"
         >
           {isPending ? (
-            <Loader2 className="size-3.5 animate-spin" />
+            <Loader2 className="size-4 animate-spin" />
           ) : (
-            <CheckCheck className="size-3.5" />
+            <CheckCheck className="size-4" />
           )}
           Selesai
         </Button>
@@ -294,9 +294,9 @@ export function OrderReviewActions({
 
   if (status === "selesai") {
     return settleButton ?? (
-      <span className="text-[11px] text-muted-foreground">—</span>
+      <span className="text-xs text-muted-foreground">—</span>
     );
   }
 
-  return <span className="text-[11px] text-muted-foreground">—</span>;
+  return <span className="text-xs text-muted-foreground">—</span>;
 }

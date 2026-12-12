@@ -154,7 +154,7 @@ export function RestockDialog({ item, trigger }: RestockDialogProps) {
             onChange={(event) => setQuantity(event.target.value)}
             placeholder={mode === "restock" ? "Contoh: 50" : "Contoh: -5"}
           />
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {mode === "restock"
               ? "Masukkan jumlah barang yang benar-benar diterima di brankas game."
               : "Gunakan angka negatif untuk mengurangi, positif untuk menambah."}

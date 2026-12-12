@@ -278,7 +278,7 @@ export function ArchiveUploadDialog({
 
             {file ? (
               <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background/50 px-3 py-2">
-                <span className="min-w-0 flex-1 truncate text-[11px] text-foreground">
+                <span className="min-w-0 flex-1 truncate text-xs text-foreground">
                   {file.name}
                   <span className="ml-1.5 text-muted-foreground">
                     {formatFileSize(file.size)}
@@ -293,7 +293,7 @@ export function ArchiveUploadDialog({
                   className="inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground hover:text-destructive"
                   aria-label="Hapus berkas terpilih"
                 >
-                  <X className="size-3" />
+                  <X className="size-3.5" />
                 </button>
               </div>
             ) : (
@@ -302,14 +302,14 @@ export function ArchiveUploadDialog({
                 className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-muted-foreground/35 bg-background/40 px-3 py-5 text-center transition-colors hover:border-gold/60 hover:bg-gold/[0.06]"
               >
                 <Upload className="size-4 text-gold/70" />
-                <span className="text-[11px] text-foreground">
+                <span className="text-xs text-foreground">
                   Pilih berkas
                 </span>
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   PDF, Office, gambar, CSV, TXT, ZIP · maks 20 MB
                 </span>
                 {document ? (
-                  <span className="mt-1 max-w-full truncate text-[10px] text-muted-foreground">
+                  <span className="mt-1 max-w-full truncate text-xs text-muted-foreground">
                     Saat ini: {document.file_name} (
                     {formatFileSize(document.file_size)})
                   </span>

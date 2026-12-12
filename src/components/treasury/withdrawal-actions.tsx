@@ -119,7 +119,7 @@ export function WithdrawalActions({
   if (!canDecide) {
     if (!isOwner) {
       return (
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-xs text-muted-foreground">
           Menunggu Oyabun
         </span>
       );
@@ -132,12 +132,12 @@ export function WithdrawalActions({
         size="sm"
         onClick={handleCancel}
         disabled={isPending}
-        className="h-7 gap-1 text-[11px] text-muted-foreground hover:bg-destructive/10 hover:text-status-rejected"
+        className="h-8 gap-1 text-xs text-muted-foreground hover:bg-destructive/10 hover:text-status-rejected"
       >
         {isPending ? (
-          <Loader2 className="size-3.5 animate-spin" />
+          <Loader2 className="size-4 animate-spin" />
         ) : (
-          <X className="size-3.5" />
+          <X className="size-4" />
         )}
         Batalkan
       </Button>
@@ -151,9 +151,9 @@ export function WithdrawalActions({
           type="button"
           size="sm"
           onClick={() => setMode("approve")}
-          className="h-7 gap-1 bg-status-approved/15 text-[11px] text-status-approved hover:bg-status-approved/25"
+          className="h-8 gap-1 bg-status-approved/15 text-xs text-status-approved hover:bg-status-approved/25"
         >
-          <Check className="size-3.5" />
+          <Check className="size-4" />
           Setujui
         </Button>
         <Button
@@ -161,9 +161,9 @@ export function WithdrawalActions({
           variant="ghost"
           size="sm"
           onClick={() => setMode("reject")}
-          className="h-7 gap-1 text-[11px] text-status-rejected hover:bg-destructive/10 hover:text-status-rejected"
+          className="h-8 gap-1 text-xs text-status-rejected hover:bg-destructive/10 hover:text-status-rejected"
         >
-          <X className="size-3.5" />
+          <X className="size-4" />
           Tolak
         </Button>
       </div>
@@ -229,7 +229,7 @@ export function WithdrawalActions({
               maxLength={500}
               rows={3}
             />
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {reason.trim().length}/500 karakter (minimal 5).
             </p>
           </div>

@@ -84,9 +84,9 @@ export default async function CraftingPage({
             {pendingCount > 0 ? (
               <Badge
                 variant="outline"
-                className="gap-1.5 border-status-pending/30 bg-status-pending/10 px-2.5 py-1 text-[11px] text-status-pending"
+                className="gap-1.5 border-status-pending/30 bg-status-pending/10 px-2.5 py-1 text-xs text-status-pending"
               >
-                <Clock3 className="size-3" />
+                <Clock3 className="size-3.5" />
                 {pendingCount} menunggu verifikasi
               </Badge>
             ) : null}
@@ -95,10 +95,10 @@ export default async function CraftingPage({
                 asChild
                 size="sm"
                 variant="outline"
-                className="h-8 gap-1.5 text-[11px]"
+                className="h-8 gap-1.5 text-xs"
               >
                 <Link href="/persetujuan?tab=crafting">
-                  <ClipboardCheck className="size-3.5 text-gold" />
+                  <ClipboardCheck className="size-4 text-gold" />
                   Tinjau Crafting
                 </Link>
               </Button>
@@ -107,10 +107,10 @@ export default async function CraftingPage({
               asChild
               size="sm"
               variant="outline"
-              className="h-8 gap-1.5 text-[11px]"
+              className="h-8 gap-1.5 text-xs"
             >
               <Link href="/brankas">
-                <Package className="size-3.5 text-gold" />
+                <Package className="size-4 text-gold" />
                 Lihat Brankas
               </Link>
             </Button>
@@ -136,15 +136,15 @@ export default async function CraftingPage({
                   : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
-              <item.icon className="size-3.5" />
+              <item.icon className="size-4" />
               {item.label}
               {item.value === "riwayat" && myRequests.items.length > 0 ? (
-                <span className="tnum rounded-full border border-border/70 px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                <span className="tnum rounded-full border border-border/70 px-1.5 py-0.5 text-xs text-muted-foreground">
                   {myRequests.items.length}
                 </span>
               ) : null}
               {item.value === "resep" ? (
-                <span className="tnum rounded-full border border-border/70 px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                <span className="tnum rounded-full border border-border/70 px-1.5 py-0.5 text-xs text-muted-foreground">
                   {recipes.items.length}
                 </span>
               ) : null}

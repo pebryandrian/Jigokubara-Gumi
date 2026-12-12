@@ -70,7 +70,7 @@ export default async function ArchivesPage({ searchParams }: ArchivesPageProps) 
                 size="sm"
                 className="h-8 gap-1.5 bg-gold text-[#0B0614] hover:bg-[#c5a133]"
               >
-                <Plus className="size-3.5" />
+                <Plus className="size-4" />
                 Unggah dokumen
               </Button>
             }
@@ -115,7 +115,7 @@ export default async function ArchivesPage({ searchParams }: ArchivesPageProps) 
               : "rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs text-destructive"
           }
         >
-          <Info className="mt-0.5 size-3.5 shrink-0" />
+          <Info className="mt-0.5 size-4 shrink-0" />
           <span>{result.error}</span>
         </div>
       ) : result.items.length === 0 ? (
@@ -155,11 +155,11 @@ export default async function ArchivesPage({ searchParams }: ArchivesPageProps) 
                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
                         <Badge
                           variant="outline"
-                          className={`text-[9px] ${CATEGORY_TONE[document.category]}`}
+                          className={`text-xs ${CATEGORY_TONE[document.category]}`}
                         >
                           {document.category}
                         </Badge>
-                        <span className="text-[9px] text-muted-foreground">
+                        <span className="text-xs text-muted-foreground">
                           {formatFileSize(document.file_size)}
                         </span>
                       </div>
@@ -168,16 +168,16 @@ export default async function ArchivesPage({ searchParams }: ArchivesPageProps) 
                   </div>
 
                   {document.description ? (
-                    <p className="line-clamp-3 text-[11px] leading-relaxed text-muted-foreground">
+                    <p className="line-clamp-3 text-xs leading-relaxed text-muted-foreground">
                       {document.description}
                     </p>
                   ) : null}
 
                   <div className="mt-auto space-y-2 border-t border-border/60 pt-2.5">
-                    <p className="truncate text-[10px] text-muted-foreground">
+                    <p className="truncate text-xs text-muted-foreground">
                       {document.file_name}
                     </p>
-                    <p className="text-[9px] text-muted-foreground/80">
+                    <p className="text-xs text-muted-foreground">
                       {document.uploader_name ?? "Pengelola"} ·{" "}
                       {formatDateTime(document.created_at)}
                     </p>
@@ -187,19 +187,19 @@ export default async function ArchivesPage({ searchParams }: ArchivesPageProps) 
                         asChild
                         variant="outline"
                         size="sm"
-                        className="h-7 w-full gap-1.5 border-gold/25 text-[10px] hover:border-gold/45"
+                        className="h-8 w-full gap-1.5 border-gold/25 text-xs hover:border-gold/45"
                       >
                         <a
                           href={document.file_url}
                           target="_blank"
                           rel="noreferrer"
                         >
-                          <Download className="size-3" />
+                          <Download className="size-3.5" />
                           Buka berkas
                         </a>
                       </Button>
                     ) : (
-                      <p className="rounded-md border border-dashed border-border px-2 py-1.5 text-center text-[10px] text-muted-foreground">
+                      <p className="rounded-md border border-dashed border-border px-2 py-1.5 text-center text-xs text-muted-foreground">
                         Tautan belum tersedia
                       </p>
                     )}

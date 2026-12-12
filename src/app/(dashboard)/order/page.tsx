@@ -181,9 +181,9 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
             {pendingCount > 0 ? (
               <Badge
                 variant="outline"
-                className="gap-1.5 border-status-pending/30 bg-status-pending/10 px-2.5 py-1 text-[10px] text-status-pending"
+                className="gap-1.5 border-status-pending/30 bg-status-pending/10 px-2.5 py-1 text-xs text-status-pending"
               >
-                <Clock3 className="size-3" />
+                <Clock3 className="size-3.5" />
                 {pendingCount} menunggu
               </Badge>
             ) : null}
@@ -191,10 +191,10 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
               asChild
               size="sm"
               variant="outline"
-              className="h-8 gap-1.5 text-[11px]"
+              className="h-8 gap-1.5 text-xs"
             >
               <Link href="/brankas">
-                <Package className="size-3.5 text-gold" />
+                <Package className="size-4 text-gold" />
                 Lihat Brankas
               </Link>
             </Button>
@@ -203,19 +203,19 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
                 <ExportButton
                   dataset="setoran"
                   label="CSV setoran"
-                  className="h-8 text-[11px]"
+                  className="h-8 text-xs"
                 />
                 <ExportButton
                   dataset="withdraw"
                   label="CSV withdraw"
-                  className="h-8 text-[11px]"
+                  className="h-8 text-xs"
                 />
               </>
             ) : (
               <ExportButton
                 dataset={tab === "deposit" ? "setoran" : "withdraw"}
                 label="Ekspor riwayat"
-                className="h-8 text-[11px]"
+                className="h-8 text-xs"
               />
             )}
           </div>
@@ -235,10 +235,10 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
                 : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
-            <item.icon className="size-3.5" />
+            <item.icon className="size-4" />
             {item.label}
             {item.value === "riwayat" && history.length > 0 ? (
-              <span className="tnum rounded-full border border-border/70 px-1.5 py-0.5 text-[10px] text-muted-foreground">
+              <span className="tnum rounded-full border border-border/70 px-1.5 py-0.5 text-xs text-muted-foreground">
                 {history.length}
               </span>
             ) : null}
@@ -301,18 +301,18 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
                           <p className="line-clamp-2 text-xs leading-snug font-medium text-foreground">
                             {entry.title}
                           </p>
-                          <p className="text-[10px] text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             {entry.kind === "deposit" ? "Deposit" : "Withdraw"}
                             {entry.detail ? ` · ${entry.detail}` : ""} ·{" "}
                             {formatDateTime(entry.created_at)}
                           </p>
                           {entry.note ? (
-                            <p className="mt-1 text-[11px] text-muted-foreground">
+                            <p className="mt-1 text-xs text-muted-foreground">
                               Catatan: {entry.note}
                             </p>
                           ) : null}
                           {entry.rejection ? (
-                            <p className="mt-1 rounded-md border border-status-rejected/25 bg-status-rejected/8 px-2.5 py-1.5 text-[11px] leading-relaxed text-status-rejected">
+                            <p className="mt-1 rounded-md border border-status-rejected/25 bg-status-rejected/8 px-2.5 py-1.5 text-xs leading-relaxed text-status-rejected">
                               Alasan: {entry.rejection}
                             </p>
                           ) : null}
@@ -321,7 +321,7 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
                               href={entry.proofUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="mt-2 inline-flex items-center gap-1.5 text-[10px] text-gold hover:underline"
+                              className="mt-2 inline-flex items-center gap-1.5 text-xs text-gold hover:underline"
                             >
                               <ItemThumb
                                 imagePath={entry.proofUrl}
@@ -340,14 +340,14 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
                             <Money
                               value={entry.amount}
                               className="text-sm font-semibold text-gold"
-                              mutedClassName="text-[10px]"
+                              mutedClassName="text-xs"
                             />
                           ) : null}
                           {entry.amountKotor > 0 ? (
-                            <p className="text-[10px] text-rose-300">
+                            <p className="text-xs text-rose-300">
                               <Money
                                 value={entry.amountKotor}
-                                className="text-[10px] font-medium"
+                                className="text-xs font-medium"
                               />{" "}
                               Uang Merah
                             </p>
@@ -358,7 +358,7 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
                           label={entry.statusLabel}
                         />
                         {entry.paymentLabel ? (
-                          <span className="rounded-full border border-status-pending/35 bg-status-pending/10 px-2 py-0.5 text-[9px] font-medium text-status-pending">
+                          <span className="rounded-full border border-status-pending/35 bg-status-pending/10 px-2 py-0.5 text-xs font-medium text-status-pending">
                             {entry.paymentLabel}
                           </span>
                         ) : null}

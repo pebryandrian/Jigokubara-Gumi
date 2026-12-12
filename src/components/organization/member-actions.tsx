@@ -71,7 +71,7 @@ export function MemberActions({ member, ranks, isSelf }: MemberActionsProps) {
     return (
       <Badge
         variant="outline"
-        className="border-border/70 text-[10px] text-muted-foreground"
+        className="border-border/70 text-xs text-muted-foreground"
       >
         Akun Anda
       </Badge>
@@ -148,16 +148,16 @@ export function MemberActions({ member, ranks, isSelf }: MemberActionsProps) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44">
-          <DropdownMenuLabel className="text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
+          <DropdownMenuLabel className="text-[11px] tracking-[0.18em] text-muted-foreground uppercase">
             Kelola anggota
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => setMode("rank")}>
-            <UserCog className="size-3.5 text-gold" />
+            <UserCog className="size-4 text-gold" />
             Ubah jabatan
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setMode("status")}>
-            <ShieldCheck className="size-3.5 text-gold" />
+            <ShieldCheck className="size-4 text-gold" />
             Ubah status
           </DropdownMenuItem>
         </DropdownMenuContent>
@@ -256,7 +256,7 @@ export function MemberActions({ member, ranks, isSelf }: MemberActionsProps) {
               </div>
             ) : null}
 
-            <p className="rounded-md border border-border/60 bg-secondary/30 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
+            <p className="rounded-md border border-border/60 bg-secondary/30 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
               Status <span className="text-foreground">Ditolak</span> menghapus
               jabatan anggota. Status <span className="text-foreground">Aktif</span>{" "}
               tanpa jabatan berarti anggota biasa.
