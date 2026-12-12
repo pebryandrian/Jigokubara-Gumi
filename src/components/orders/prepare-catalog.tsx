@@ -75,7 +75,29 @@ function groupLabel(item: ItemStock) {
 }
 
 /**
- * Katalog brankas untuk withdraw/PO Prepare.
+ * Urutan kategori pada etalase.
+ *
+ * Senjata, vest (armor), lalu peluru tampil lebih dulu karena paling sering
+ * dicari; alat heist dan attachment diletakkan di belakang.
+ */
+const CATEGORY_ORDER = [
+  "Senjata",
+  "Vest",
+  "Armor",
+  "Peluru",
+  "Amunisi",
+  "Paket",
+  "Attachment",
+  "Alat Rampok/Heist",
+];
+
+function categoryRank(name: string) {
+  const index = CATEGORY_ORDER.indexOf(name);
+  return index === -1 ? CATEGORY_ORDER.length : index;
+}
+
+/**
+ * Etalase withdraw prepare.
  *
  * Tampil sebagai kartu seperti etalase, dengan keranjang yang menempel di
  * bawah layar. Barang Disnaker dan Barang Haram tidak masuk ke sini — keduanya
@@ -103,13 +125,18 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
 
   const kategori = useMemo(() => {
     const names = new Set(items.map(groupLabel));
-    return ["Semua", ...[...names].sort((a, b) => a.localeCompare(b, "id"))];
+    return [
+      "Semua",
+      ...[...names].sort(
+        (a, b) => categoryRank(a) - categoryRank(b) || a.localeCompare(b, "id")
+      ),
+    ];
   }, [items]);
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
 
-    return items.filter((item) => {
+    const matches = items.filter((item) => {
       if (kind === "paket" ? !item.is_bundle : item.is_bundle) return false;
       if (category !== "Semua" && groupLabel(item) !== category) return false;
 
@@ -122,6 +149,15 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
         item.name.toLowerCase().includes(term) ||
         groupLabel(item).toLowerCase().includes(term)
       );
+    });
+
+    // Urutkan per kategori (senjata → vest → peluru → … → alat heist),
+    // lalu nama barang di dalam kategori yang sama.
+    return matches.sort((a, b) => {
+      const rankA = categoryRank(groupLabel(a));
+      const rankB = categoryRank(groupLabel(b));
+      if (rankA !== rankB) return rankA - rankB;
+      return a.name.localeCompare(b.name, "id");
     });
   }, [items, kind, category, availability, search]);
 
@@ -642,7 +678,7 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
                         size="sm"
                         onClick={() => addToCart(item)}
                         disabled={disabled}
-                        className="h-9 w-full gap-1.5 bg-secondary text-xs text-foreground hover:bg-gold/15 hover:text-gold disabled:cursor-not-allowed disabled:opacity-50"
+                        className="h-9 w-full gap-1.5 border border-gold/45 bg-gold/12 text-xs font-medium text-gold hover:border-gold/70 hover:bg-gold/22 disabled:cursor-not-allowed disabled:border-border disabled:bg-secondary disabled:text-muted-foreground disabled:opacity-60"
                       >
                         <ShoppingBasket className="size-3.5" />
                         Tambah ke Keranjang

@@ -140,9 +140,11 @@ keamanan. Cakupannya:
 - Bukti di folder pengguna lain ditolak ("Bukti tidak valid").
 - Halaman `/order` menampilkan tab Deposit, Barang Disnaker & Barham, dan
   Riwayat. Tab Disnaker/Barham hanya berisi barang dagang yang sudah bisa dijual.
-- Halaman `/po` menampilkan etalase kartu: toggle Item Satuan / Paket & Bundle,
-  filter ketersediaan, pencarian, pill kategori, keranjang menempel, dan dialog
-  checkout (catatan wajib, bukti opsional, Lunas/Hutang).
+- Halaman `/po` (menu **Withdraw Prepare**) menampilkan etalase kartu: toggle
+  Item Satuan / Paket & Bundle, filter ketersediaan, pencarian, pill kategori,
+  keranjang menempel, dan dialog checkout (catatan wajib, bukti opsional,
+  Lunas/Hutang). Urutan kartu: senjata, vest/armor, peluru, paket, attachment,
+  lalu alat heist paling bawah.
 - `?tab=withdraw` dan `?tab=ambil` pada `/order` dialihkan ke `/po`.
 - Deposit/withdraw banyak barang: satu batch, catatan wajib, bukti screenshot.
 - `/brankas` tidak memiliki tombol aksi (hanya melihat stok).

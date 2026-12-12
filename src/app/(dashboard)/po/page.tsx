@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 
-export const metadata: Metadata = { title: "Katalog PO Prepare" };
+export const metadata: Metadata = { title: "Withdraw Prepare" };
 
 /** Barang Disnaker dan Barang Haram punya tab sendiri di /order. */
 const DISNAKER_CATEGORIES = ["Disnaker", "Barang Haram"];
@@ -39,7 +39,7 @@ export default async function PreparePage() {
     <div className="space-y-6">
       <PageHeader
         eyebrow="Brankas Barang"
-        title="Katalog PO Prepare"
+        title="Withdraw Prepare"
         description="Cari dan ambil amunisi, senjata, serta perlengkapan prepare."
         actions={
           <div className="flex flex-wrap items-center gap-2">

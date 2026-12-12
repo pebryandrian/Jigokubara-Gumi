@@ -1001,7 +1001,7 @@ paling aman untuk keamanan dan operasional organisasi.
 178. **Tautan lama tetap hidup.** `?tab=withdraw` diarahkan ke tab
      Withdraw/PO Prepare, `?tab=ambil` juga, dan `?tab=setor` ke Deposit.
 
-## Fase 22 - Katalog PO Prepare (keputusan)
+## Fase 22 - Withdraw Prepare (keputusan)
 
 179. **Withdraw prepare menjadi menu tersendiri (`/po`).** Mengikuti contoh
      tampilan pengguna, prepare tidak lagi berupa form baris melainkan
@@ -1023,6 +1023,16 @@ paling aman untuk keamanan dan operasional organisasi.
 183. **Checkout memakai aksi yang sama.** `createOrderAction` dipanggil dengan
      daftar keranjang, catatan wajib, bukti opsional, dan status pembayaran —
      alur cadangan stok, persetujuan, dan audit tidak berubah.
+184. **Nama menu menjadi "Withdraw Prepare".** Istilah "Katalog PO" diganti
+     karena halaman ini memang jalur withdraw prepare, bukan pemesanan tanpa
+     stok. Label menu, judul halaman, metadata, dan dokumen ikut disesuaikan.
+185. **Urutan kartu ditentukan per kategori.** Senjata → Vest/Armor → Peluru →
+     Paket → Attachment → Alat Rampok/Heist, lalu nama barang di dalam
+     kategorinya. Alat heist sengaja paling belakang karena paling jarang
+     diambil. Kategori lain yang tidak terdaftar diletakkan setelah daftar.
+186. **Tombol "Tambah ke Keranjang" memakai aksen emas.** Sebelumnya berlatar
+     `secondary` dengan teks biasa sehingga menyatu dengan kartu. Kini bergaris
+     dan berlatar emas tipis agar terbaca sebagai tombol aksi.
 
 ## Fase berikutnya (belum dikerjakan)
 

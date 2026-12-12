@@ -9,6 +9,7 @@ import {
   Crosshair,
   History,
   Package,
+  PackageOpen,
 } from "lucide-react";
 import { requireActiveMember } from "@/lib/permissions";
 import { listCatalog } from "@/services/inventory";
@@ -54,7 +55,7 @@ const LEGACY_TABS: Record<string, Tab> = {
 };
 
 /**
- * Tab withdraw lama dipindahkan ke menu Katalog PO Prepare.
+ * Tab withdraw lama dipindahkan ke menu Withdraw Prepare.
  * Tautan lama tetap diarahkan ke sana.
  */
 const MOVED_TO_PO = new Set(["withdraw", "ambil", "prepare"]);
@@ -166,7 +167,7 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
 
   const requested = params.tab ?? "";
 
-  // Tautan lama ke tab withdraw diarahkan ke menu Katalog PO Prepare.
+  // Tautan lama ke tab withdraw diarahkan ke menu Withdraw Prepare.
   if (MOVED_TO_PO.has(requested)) redirect("/po");
 
   const tab: Tab = TABS.some((item) => item.value === requested)
@@ -221,6 +222,17 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
               <Link href="/brankas">
                 <Package className="size-4 text-gold" />
                 Lihat Brankas
+              </Link>
+            </Button>
+            <Button
+              asChild
+              size="sm"
+              variant="outline"
+              className="h-8 gap-1.5 border-gold/35 text-xs text-gold hover:border-gold/55"
+            >
+              <Link href="/po">
+                <PackageOpen className="size-4" />
+                Withdraw Prepare
               </Link>
             </Button>
             {tab === "riwayat" ? (

@@ -382,7 +382,7 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
     sudah ditandai bisa dijual; selama belum ada, tab menampilkan keterangan
     bahwa barangnya masih khusus deposit.
   - Tautan lama `?tab=setor` diarahkan ke Deposit; `?tab=withdraw` dan
-    `?tab=ambil` dialihkan ke menu **Katalog PO**.
+    `?tab=ambil` dialihkan ke menu **Withdraw Prepare**.
   - Daftar barang ringkas yang dapat dicentang di panel kiri; ringkasan,
     catatan, bukti, dan tombol kirim berada di panel kanan yang tetap terlihat
     (sticky).
@@ -404,7 +404,7 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
     pratinjau bukti, alasan penolakan, serta tombol **Batalkan** untuk withdraw
     yang masih menunggu.
   - Tautan lama `?tab=setor` diarahkan ke tab Deposit; `?tab=ambil` dan
-    `?tab=withdraw` dialihkan ke menu Katalog PO.
+    `?tab=withdraw` dialihkan ke menu Withdraw Prepare.
 - `/permintaan` — **dialihkan** ke `/persetujuan?tab=withdraw`.
 - `/persetujuan` — antrean peninjauan gabungan untuk Waka/Oyabun, dua tab:
   - **Permintaan Withdraw**: tab Menunggu, Disetujui, Selesai, dan Semua.
@@ -760,7 +760,7 @@ muncul di tab Withdraw pada `/order`:
 
 ---
 
-## 7o. Katalog PO Prepare (`/po`)
+## 7o. Withdraw Prepare (`/po`)
 
 Menu tersendiri untuk mengambil perlengkapan prepare, tampil sebagai etalase
 kartu:
@@ -768,11 +768,12 @@ kartu:
 - **Item Satuan / Paket & Bundle** — memisahkan barang lepas dari paket siap
   ambil (PAKET PYTHON, PAKET SMG MK2, FULL SET).
 - **Filter ketersediaan** — Semua Barang, Siap Ambil, Stok Habis.
-- **Pencarian** dan **pill kategori** dari sub-kategori barang (Senjata,
-  Amunisi, Armor, Paket, dan seterusnya).
+- **Pencarian** dan **pill kategori** dari sub-kategori barang. Urutannya
+  **Senjata → Vest/Armor → Peluru → Paket → Attachment → Alat Rampok/Heist**,
+  sehingga alat heist selalu di belakang.
 - **Kartu barang** memuat gambar, kategori, stok, harga, rincian komponen untuk
   paket, pilihan Uang Putih/Merah bila dua harga tersedia, kolom jumlah, dan
-  tombol **Tambah ke Keranjang**.
+  tombol **Tambah ke Keranjang** bergaya emas agar jelas terlihat.
 - **Keranjang menempel di bawah layar** dengan jumlah barang dan total, lalu
   **Checkout Permintaan** membuka dialog berisi catatan (wajib), bukti
   screenshot opsional, dan status pembayaran Lunas/Hutang.
