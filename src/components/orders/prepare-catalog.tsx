@@ -763,16 +763,27 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
                         ) : null}
                       </div>
                     ) : (
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={() => addToCart(item)}
-                        disabled={disabled}
-                        className="h-9 w-full gap-1.5 border border-gold/45 bg-gold/12 text-xs font-medium text-gold hover:border-gold/70 hover:bg-gold/22 disabled:cursor-not-allowed disabled:border-border disabled:bg-secondary disabled:text-muted-foreground disabled:opacity-60"
-                      >
-                        <ShoppingBasket className="size-3.5" />
-                        Tambah ke Keranjang
-                      </Button>
+                      <div className="space-y-1.5">
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => addToCart(item)}
+                          disabled={disabled}
+                          className="h-9 w-full gap-1.5 border border-gold/45 bg-gold/12 text-xs font-medium text-gold hover:border-gold/70 hover:bg-gold/22 disabled:cursor-not-allowed disabled:border-border disabled:bg-secondary disabled:text-muted-foreground disabled:opacity-60"
+                        >
+                          <ShoppingBasket className="size-3.5" />
+                          Tambah ke Keranjang
+                        </Button>
+                        {/* Tanpa harga tombol memang dimatikan, termasuk di tab
+                            preorder: total pesanan butuh harga. Jelaskan alasannya
+                            agar tidak terlihat seperti bug stok. */}
+                        {noPrice ? (
+                          <p className="text-[11px] leading-relaxed text-status-pending">
+                            Harga belum diisi di Kelola Barang, jadi barang ini
+                            belum bisa dipesan — termasuk lewat preorder.
+                          </p>
+                        ) : null}
+                      </div>
                     )}
                   </div>
                 </article>
