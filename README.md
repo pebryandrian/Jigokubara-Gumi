@@ -582,9 +582,9 @@ Masuk  : 2.000 Pcs Paketan Jamur
   serahkan) dan **Barang masuk** (kita terima). Keduanya bisa berisi beberapa
   jenis barang; maksimal 20 jenis per arah.
 - Pemilih barang hanya memuat **Paketan Jamur, Paketan Singkong, Paketan
-  Borax**, dan **seluruh barang kategori Prepare**. Rolex serta bahan mentah
-  Barang Haram tidak ikut. Aturan ini ditegakkan di RPC lewat
-  `business_item_allowed`, bukan hanya di antarmuka.
+  Borax**, **seluruh barang kategori Prepare**, dan **seluruh barang kategori
+  Attachment**. Rolex serta bahan mentah Barang Haram tidak ikut. Aturan ini
+  ditegakkan di RPC lewat `business_item_allowed`, bukan hanya di antarmuka.
 - **Nilai keluar/masuk** memakai harga deposit atau harga jual saat ini dibagi
   `pack_size` sebagai pembanding, bukan angka tagihan.
 - Barang keluar langsung **dicadangkan** selama menunggu. Cadangan ikut

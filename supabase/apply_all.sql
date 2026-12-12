@@ -12152,11 +12152,13 @@ notify pgrst, 'reload schema';
 --
 -- Sebelumnya seluruh kategori Barang Haram boleh dipakai, termasuk
 -- Rolex dan bahan mentah. Yang sebenarnya dipertukarkan dengan
--- kelompok lain hanya tiga paketan olahan plus perlengkapan Prepare.
+-- kelompok lain hanya tiga paketan olahan plus perlengkapan
+-- Prepare dan Attachment.
 --
 -- Aturan baru:
 --   Paketan Jamur, Paketan Singkong, Paketan Borax  (Barang Haram)
 --   seluruh barang kategori Prepare                  (senjata, amunisi, vest)
+--   seluruh barang kategori Attachment               (aksesori senjata)
 --
 -- Rolex dan bahan mentah Barang Haram tidak lagi muncul di pemilih
 -- maupun diterima RPC.
@@ -12185,8 +12187,8 @@ as $$
     where i.id = p_item_id
       and i.is_active
       and (
-        -- Seluruh perlengkapan Prepare.
-        lower(btrim(c.name)) = 'prepare'
+        -- Seluruh perlengkapan Prepare dan Attachment.
+        lower(btrim(c.name)) in ('prepare', 'attachment')
         -- Tiga paketan olahan Barang Haram.
         or (
           lower(btrim(c.name)) = 'barang haram'
@@ -12313,9 +12315,10 @@ begin
         using errcode = '22023';
     end if;
 
-    -- Cakupan menu Bisnis: tiga paketan olahan + seluruh Prepare.
+    -- Cakupan menu Bisnis: tiga paketan olahan + seluruh Prepare
+    -- dan Attachment.
     if not public.business_item_allowed(v_item.id) then
-      raise exception 'Menu Bisnis hanya untuk Paketan Jamur, Paketan Singkong, Paketan Borax, dan barang Prepare.'
+      raise exception 'Menu Bisnis hanya untuk Paketan Jamur, Paketan Singkong, Paketan Borax, serta barang Prepare dan Attachment.'
         using errcode = '22023';
     end if;
 

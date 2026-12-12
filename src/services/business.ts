@@ -269,9 +269,10 @@ const BUSINESS_PAKETAN = new Set([
 ]);
 
 /**
- * Barang yang boleh dipakai di menu Bisnis: seluruh kategori Prepare
- * plus tiga paketan olahan Barang Haram. Aturan yang sama ditegakkan
- * RPC `business_item_allowed`, jadi daftar di sini hanya untuk tampilan.
+ * Barang yang boleh dipakai di menu Bisnis: seluruh kategori Prepare dan
+ * Attachment plus tiga paketan olahan Barang Haram. Aturan yang sama
+ * ditegakkan RPC `business_item_allowed`, jadi daftar di sini hanya untuk
+ * tampilan.
  */
 export async function listBusinessItems(): Promise<{
   items: ItemStock[];
@@ -292,16 +293,20 @@ export async function listBusinessItems(): Promise<{
     rows.map((category) => [category.name.trim().toLowerCase(), category])
   );
 
-  const prepare = byKey.get("prepare");
-  const haram = byKey.get("barang haram");
-  const categoryIds = [prepare?.id, haram?.id].filter(
-    (id): id is string => Boolean(id)
+  const allowedCategories = [
+    byKey.get("prepare"),
+    byKey.get("attachment"),
+    byKey.get("barang haram"),
+  ].filter((category): category is { id: string; name: string } =>
+    Boolean(category)
   );
+
+  const categoryIds = allowedCategories.map((category) => category.id);
 
   if (categoryIds.length === 0) {
     return {
       items: [],
-      error: "Kategori Prepare dan Barang Haram belum tersedia.",
+      error: "Kategori Prepare, Attachment, dan Barang Haram belum tersedia.",
     };
   }
 
@@ -325,11 +330,7 @@ export async function listBusinessItems(): Promise<{
   }
 
   const categoryNameById = new Map(
-    [prepare, haram]
-      .filter((category): category is { id: string; name: string } =>
-        Boolean(category)
-      )
-      .map((category) => [category.id, category.name])
+    allowedCategories.map((category) => [category.id, category.name])
   );
 
   const items = ((data ?? []) as unknown as Record<string, unknown>[])
@@ -344,7 +345,9 @@ export async function listBusinessItems(): Promise<{
         .toLowerCase();
       const name = String(row.name ?? "").trim().toLowerCase();
 
-      if (categoryName === "prepare") return true;
+      if (categoryName === "prepare" || categoryName === "attachment") {
+        return true;
+      }
       return categoryName === "barang haram" && BUSINESS_PAKETAN.has(name);
     })
     .map((row) => ({

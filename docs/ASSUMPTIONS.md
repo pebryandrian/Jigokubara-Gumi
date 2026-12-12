@@ -897,11 +897,12 @@ paling aman untuk keamanan dan operasional organisasi.
      (`business_deal_items.direction`). Memisahkannya menjadi deposit + withdraw
      akan membuat cadangan stok lepas di antara dua langkah, sehingga barang
      yang sudah dijanjikan ke mitra bisa diambil order lain.
-176. **Cakupan barang dipersempit ke tiga paketan + Prepare (migrasi
-     `0041`).** Awalnya seluruh kategori Barang Haram boleh dipakai, sehingga
-     Rolex dan bahan mentah ikut muncul. Yang benar-benar dipertukarkan dengan
-     kelompok lain hanya **Paketan Jamur, Paketan Singkong, Paketan Borax**
-     dan **seluruh perlengkapan Prepare**. Aturannya dipusatkan di
+176. **Cakupan barang dipersempit ke tiga paketan + Prepare + Attachment
+     (migrasi `0041`).** Awalnya seluruh kategori Barang Haram boleh dipakai,
+     sehingga Rolex dan bahan mentah ikut muncul. Yang benar-benar
+     dipertukarkan dengan kelompok lain hanya **Paketan Jamur, Paketan
+     Singkong, Paketan Borax**, **seluruh perlengkapan Prepare**, dan
+     **seluruh Attachment**. Aturannya dipusatkan di
      `business_item_allowed(uuid)` supaya RPC dan pengujian memakai definisi
      yang sama; nama dicocokkan tanpa memandang huruf besar/kecil.
 177. **Cadangan bisnis masuk ke `reserved_stock_of`.** Fungsi itu sudah dipakai

@@ -2750,12 +2750,20 @@ await reset();
 const prepareItemId = await scalar(
   "select id from public.items where name = 'PYTHON'"
 );
+const attachmentId = await scalar(
+  "select id from public.items where name = 'EXTENDED SMG'"
+);
 check(
   "barang Prepare termasuk cakupan Bisnis",
   (await scalar("select public.business_item_allowed($1)", [prepareItemId])) ===
     true &&
     (await scalar("select public.business_item_allowed($1)", [singkongId])) ===
       true
+);
+check(
+  "barang Attachment termasuk cakupan Bisnis",
+  (await scalar("select public.business_item_allowed($1)", [attachmentId])) ===
+    true
 );
 
 // Stok keluar yang sudah habis tidak bisa diajukan.

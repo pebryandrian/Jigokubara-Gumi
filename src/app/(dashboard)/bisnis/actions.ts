@@ -21,7 +21,7 @@ function mapRpcError(message: string) {
   const normalized = message.toLowerCase();
 
   if (normalized.includes("menu bisnis")) {
-    return "Menu Bisnis hanya untuk Paketan Jamur, Paketan Singkong, Paketan Borax, dan barang Prepare.";
+    return "Menu Bisnis hanya untuk Paketan Jamur, Paketan Singkong, Paketan Borax, serta barang Prepare dan Attachment.";
   }
   if (normalized.includes("tidak punya stok sendiri")) {
     return "Paket tidak punya stok sendiri. Pilih barang komponennya.";
