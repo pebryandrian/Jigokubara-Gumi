@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import {
   STOCK_UNIT_LABEL,
+  bundleAvailability,
   packEquivalent,
   packSizeFromContents,
   proportionalAmount,
@@ -77,6 +78,45 @@ check("paket setara boleh pecahan", () => {
 check("nilai stok = stok pcs / isi paket × harga", () => {
   // 5.500 pcs Bulu Ayam @ Rp15.000/paket isi 100 = Rp825.000.
   assert.equal(proportionalAmount(15000, 5500, 100), 825000);
+});
+
+check("ketersediaan paket = komponen paling langka", () => {
+  // PAKET PYTHON: PYTHON 1, Magnum 50, Medium Armor 2.
+  assert.equal(
+    bundleAvailability([
+      { quantity: 1, available_stock: 3 },
+      { quantity: 50, available_stock: 200 },
+      { quantity: 2, available_stock: 6 },
+    ]),
+    3
+  );
+  // Magnum tinggal 120 → hanya 2 paket.
+  assert.equal(
+    bundleAvailability([
+      { quantity: 1, available_stock: 3 },
+      { quantity: 50, available_stock: 120 },
+      { quantity: 2, available_stock: 6 },
+    ]),
+    2
+  );
+});
+
+check("paket tanpa stok komponen tidak tersedia", () => {
+  assert.equal(
+    bundleAvailability([
+      { quantity: 1, available_stock: 0 },
+      { quantity: 2, available_stock: 10 },
+    ]),
+    0
+  );
+  assert.equal(bundleAvailability([]), 0);
+});
+
+check("kebutuhan nol tidak membuat paket tak terbatas", () => {
+  assert.equal(
+    bundleAvailability([{ quantity: 0, available_stock: 99 }]),
+    0
+  );
 });
 
 console.log(`\nSTOK LULUS — ${checks} pemeriksaan`);

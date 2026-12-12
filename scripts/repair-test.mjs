@@ -48,7 +48,7 @@ const runAll = async () => {
 };
 
 await runAll();
-check("kondisi awal 62 barang", (await scalar("select count(*)::int from public.items")) === 62);
+check("kondisi awal 65 barang", (await scalar("select count(*)::int from public.items")) === 65);
 
 // ------------------------------------------------------------
 // Simulasikan database rusak: kategori lama + duplikat
@@ -102,8 +102,8 @@ check(
   `)) === 0
 );
 check(
-  "jumlah barang kembali 62",
-  (await scalar("select count(*)::int from public.items")) === 62,
+  "jumlah barang kembali 65",
+  (await scalar("select count(*)::int from public.items")) === 65,
   String(await scalar("select count(*)::int from public.items"))
 );
 check(
@@ -117,8 +117,8 @@ check(
   (await scalar("select count(*)::int from public.categories")) === 5
 );
 check(
-  "distribusi kategori 23/12/16/4/4",
-  (await scalar("select count(*)::int from public.items where category_id = $1", [prepareId])) === 16 &&
+  "distribusi kategori 19 Prepare / 12 Haram",
+  (await scalar("select count(*)::int from public.items where category_id = $1", [prepareId])) === 19 &&
     (await scalar("select count(*)::int from public.items where category_id = $1", [haramId])) === 12
 );
 check(

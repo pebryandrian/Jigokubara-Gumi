@@ -54,3 +54,22 @@ export function packEquivalent(
   const size = safePackSize(packSize);
   return Math.round((quantity / size) * 100) / 100;
 }
+
+/**
+ * Berapa paket yang bisa diambil dari stok komponen:
+ * `min(floor(stok_komponen / kebutuhan_per_paket))`.
+ * Paket tanpa isi dianggap tidak tersedia.
+ */
+export function bundleAvailability(
+  parts: { quantity: number; available_stock?: number | null }[]
+): number {
+  if (parts.length === 0) return 0;
+
+  const possible = parts.map((part) =>
+    part.quantity > 0
+      ? Math.floor((part.available_stock ?? 0) / part.quantity)
+      : 0
+  );
+
+  return Math.max(0, Math.min(...possible));
+}

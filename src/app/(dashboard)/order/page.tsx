@@ -113,7 +113,10 @@ function buildHistory(deposits: Deposit[], orders: Order[]): HistoryEntry[] {
 
   for (const order of orders) {
     const lines = (order.items ?? [])
-      .map((item) => `${item.quantity} ${STOCK_UNIT_LABEL} ${item.item_name}`)
+      .map(
+        (item) =>
+          `${item.quantity} ${item.bundle_item_id ? "Paket" : STOCK_UNIT_LABEL} ${item.item_name}`
+      )
       .join(", ");
 
     entries.push({

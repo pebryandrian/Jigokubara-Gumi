@@ -310,7 +310,11 @@ export function DepositWithdrawForm({
 
     if (overStock) {
       setError(
-        `Jumlah ${overStock.item.name} melebihi stok tersedia (${formatNumber(overStock.item.available_stock)} ${STOCK_UNIT_LABEL}).`
+        `Jumlah ${overStock.item.name} melebihi stok tersedia (${formatNumber(overStock.item.available_stock)} ${
+          overStock.item.is_bundle
+            ? priceUnitLabel(overStock.item.unit)
+            : STOCK_UNIT_LABEL
+        }).`
       );
       return;
     }
@@ -497,7 +501,14 @@ export function DepositWithdrawForm({
                         </p>
                         <p className="truncate text-[10px] text-muted-foreground">
                           {item.is_bundle
-                            ? `Paket setoran · Isi: ${item.pack_contents ?? "—"}`
+                            ? `${item.bundle_kind === "withdraw" ? "Paket siap ambil" : "Paket setoran"} · ${
+                                (item.bundle_contents ?? [])
+                                  .map(
+                                    (part) =>
+                                      `${part.item_name} ${formatNumber(part.quantity)}`
+                                  )
+                                  .join(", ") || item.pack_contents || "—"
+                              }`
                             : soldOut
                               ? "Stok habis"
                               : noDepositPrice
@@ -516,20 +527,16 @@ export function DepositWithdrawForm({
                       </div>
 
                       <div className="hidden w-20 shrink-0 text-right sm:block">
-                        {item.is_bundle ? (
-                          <span className="text-[10px] text-muted-foreground">
-                            —
-                          </span>
-                        ) : (
-                          <>
-                            <span className="tnum text-[11px] font-medium text-foreground">
-                              {formatNumber(item.available_pcs)}
-                            </span>
-                            <span className="ml-0.5 text-[9px] text-muted-foreground">
-                              pcs
-                            </span>
-                          </>
-                        )}
+                        <span className="tnum text-[11px] font-medium text-foreground">
+                          {formatNumber(
+                            item.is_bundle
+                              ? item.bundle_available ?? 0
+                              : item.available_pcs
+                          )}
+                        </span>
+                        <span className="ml-0.5 text-[9px] text-muted-foreground">
+                          {item.is_bundle ? "paket" : "pcs"}
+                        </span>
                       </div>
 
                       <div className="w-[86px] shrink-0 text-right sm:w-[104px] xl:w-[124px]">
@@ -642,7 +649,7 @@ export function DepositWithdrawForm({
                     {overStock ? (
                       <p className="px-3 pb-2 pl-[3.25rem] text-[10px] text-destructive">
                         Melebihi stok ({formatNumber(item.available_stock)}{" "}
-                        {STOCK_UNIT_LABEL}).
+                        {item.is_bundle ? "paket" : STOCK_UNIT_LABEL}).
                       </p>
                     ) : null}
                   </li>
@@ -693,12 +700,18 @@ export function DepositWithdrawForm({
                 >
                   <span className="min-w-0 truncate text-foreground">
                     <span className="tnum text-muted-foreground">
-                      {quantity} {STOCK_UNIT_LABEL}×
+                      {quantity} {item.is_bundle ? "paket" : STOCK_UNIT_LABEL}×
                     </span>{" "}
                     {item.name}
                     {item.is_bundle ? (
                       <span className="block truncate text-[9px] text-muted-foreground">
-                        Isi: {item.pack_contents ?? "—"}
+                        Isi:{" "}
+                        {(item.bundle_contents ?? [])
+                          .map(
+                            (part) =>
+                              `${part.item_name} ${formatNumber(part.quantity)}`
+                          )
+                          .join(", ") || "—"}
                       </span>
                     ) : item.pack_size > 1 ? (
                       <span className="block truncate text-[9px] text-muted-foreground">

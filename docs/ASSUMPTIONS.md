@@ -730,6 +730,32 @@ paling aman untuk keamanan dan operasional organisasi.
      sehingga perilakunya tidak berubah: 1 setoran = 21 Emas + 42 Besi +
      56 Tembaga.
 
+## Fase 14 - Paket Withdraw (keputusan)
+
+152. **Paket punya `bundle_kind`.** Kolom `items.bundle_kind` membedakan
+     `deposit` (Paketan Tambang: stok masuk komponen saat setoran
+     diverifikasi) dan `withdraw` (PAKET PYTHON, PAKET SMG MK2, FULL SET:
+     stok keluar dari komponen saat order di-ACC). Sebelumnya jenis paket
+     hanya bisa ditebak dari `is_sellable`.
+153. **Paket withdraw tidak punya stok sendiri.** Ketersediaan dihitung
+     `min(floor(stok komponen / kebutuhan per paket))` — satu paket hanya bisa
+     diambil bila seluruh komponennya ada. Angka ini menggantikan
+     `available_stock` paket di service, sehingga pemeriksaan stok di form
+     withdraw, badge status, dan tampilan Kelola Barang otomatis benar tanpa
+     perlakuan khusus.
+154. **Satu baris order mewakili satu paket.** `order_items.bundle_item_id`
+     menandai baris paket. Cadangan stok (`reserved_stock_of`), view
+     `item_stock`, dan ACC (`decide_order`) memperluasnya menjadi kebutuhan
+     komponen. Dengan begitu riwayat order tetap menampilkan "PAKET PYTHON",
+     bukan tiga baris komponen, dan peninjau melihat isinya.
+155. **Harga paket = jumlah harga komponen.** Dihitung sekali saat migrasi
+     dengan rumus proporsional (`harga × jumlah / pack_size`), lalu disimpan
+     di `items.sell_price` sehingga bisa diubah Waka. Harga paket hanya dipakai
+     untuk total order; stok tetap dihitung per komponen.
+156. **Paket tidak bisa dipakai sebagai bahan crafting.** Pemilih bahan
+     menyaring `is_bundle`, jadi resep tidak bisa menunjuk paket yang tidak
+     punya stok fisik.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,

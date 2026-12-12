@@ -3,6 +3,7 @@ import { ITEM_UNIT_LABELS, type ItemUnit } from "@/types";
 export {
   STOCK_UNIT,
   STOCK_UNIT_LABEL,
+  bundleAvailability,
   packEquivalent,
   packSizeFromContents,
   proportionalAmount,

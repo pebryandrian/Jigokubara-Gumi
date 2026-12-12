@@ -63,17 +63,32 @@ async function attachItems(
 ): Promise<Order[]> {
   if (rows.length === 0) return rows;
 
-  const { data } = await supabase
-    .from("order_items")
-    .select(
-      "id, order_id, item_id, item_name, unit, quantity, price_snapshot, currency_snapshot, subtotal"
-    )
-    .in(
-      "order_id",
-      rows.map((row) => row.id)
-    );
+  const ITEM_COLUMNS =
+    "id, order_id, item_id, item_name, unit, quantity, price_snapshot, currency_snapshot, subtotal, bundle_item_id";
+  /** Dipakai bila migrasi 0034 (withdraw bundle) belum dijalankan. */
+  const ITEM_COLUMNS_LEGACY = ITEM_COLUMNS.replace(", bundle_item_id", "");
 
-  const rawItems = (data ?? []) as Record<string, unknown>[];
+  const fetchItems = (columns: string) =>
+    supabase
+      .from("order_items")
+      .select(columns)
+      .in(
+        "order_id",
+        rows.map((row) => row.id)
+      );
+
+  const first = await fetchItems(ITEM_COLUMNS);
+  let data = first.data;
+
+  // Kolom `bundle_item_id` baru ada sejak migrasi 0034. Tanpa fallback,
+  // seluruh daftar barang gagal dimuat dan kartu tampil kosong.
+  if (first.error?.code === "42703") {
+    data = (await fetchItems(ITEM_COLUMNS_LEGACY)).data;
+  }
+
+  // `data` bisa berbentuk galat bertipe saat fallback dipakai, jadi
+  // dilewatkan lewat `unknown` sebelum dibaca sebagai baris.
+  const rawItems = (data ?? []) as unknown as Record<string, unknown>[];
   const itemIds = [...new Set(rawItems.map((row) => String(row.item_id)))];
 
   // Ikon barang diambil dari katalog: order hanya menyimpan snapshot nama.
@@ -90,11 +105,58 @@ async function attachItems(
     )
   );
 
+  // Isi paket withdraw, agar peninjau tahu apa saja yang diserahkan.
+  const bundleIds = [
+    ...new Set(
+      rawItems
+        .map((row) => row.bundle_item_id)
+        .filter((id): id is string => typeof id === "string")
+    ),
+  ];
+  const { data: bundleRows } = bundleIds.length
+    ? await supabase
+        .from("item_bundle_contents")
+        .select("bundle_item_id, component_item_id, quantity")
+        .in("bundle_item_id", bundleIds)
+    : { data: [] as { bundle_item_id: string; component_item_id: string; quantity: number }[] };
+
+  const componentIds = [
+    ...new Set(((bundleRows ?? []) as { component_item_id: string }[]).map((row) => row.component_item_id)),
+  ];
+  const { data: componentItems } = componentIds.length
+    ? await supabase.from("items").select("id, name").in("id", componentIds)
+    : { data: [] as { id: string; name: string }[] };
+
+  const componentNames = new Map(
+    ((componentItems ?? []) as { id: string; name: string }[]).map((item) => [
+      item.id,
+      item.name,
+    ])
+  );
+
+  const bundleContents = new Map<string, { item_id: string; item_name: string; quantity: number }[]>();
+  for (const row of (bundleRows ?? []) as {
+    bundle_item_id: string;
+    component_item_id: string;
+    quantity: number;
+  }[]) {
+    const list = bundleContents.get(row.bundle_item_id) ?? [];
+    list.push({
+      item_id: row.component_item_id,
+      item_name: componentNames.get(row.component_item_id) ?? "Barang",
+      quantity: Number(row.quantity),
+    });
+    bundleContents.set(row.bundle_item_id, list);
+  }
+
   const grouped = new Map<string, OrderItem[]>();
   for (const raw of rawItems) {
+    const bundleId = typeof raw.bundle_item_id === "string" ? raw.bundle_item_id : null;
     const item: OrderItem = {
       ...normalizeItem(raw),
       item_image: imageMap.get(String(raw.item_id)) ?? null,
+      bundle_item_id: bundleId,
+      bundle_contents: bundleId ? (bundleContents.get(bundleId) ?? []) : undefined,
     };
     const list = grouped.get(item.order_id) ?? [];
     list.push(item);

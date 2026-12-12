@@ -107,7 +107,7 @@ export default async function PersetujuanPage({
                 return (
                   <span
                     key={item.value}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-border/60 px-2.5 py-1 text-[10px] text-muted-foreground/60"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-border/60 px-2.5 py-1 text-[11px] text-muted-foreground/70"
                     title="Tidak ada izin untuk tab ini"
                   >
                     <item.icon className="size-3" />
@@ -120,7 +120,7 @@ export default async function PersetujuanPage({
                 <Link
                   key={item.value}
                   href={buildUrl({ tab: item.value })}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
                     active
                       ? "border-gold/40 bg-gold/10 text-gold"
                       : "border-border/70 text-muted-foreground hover:text-foreground"

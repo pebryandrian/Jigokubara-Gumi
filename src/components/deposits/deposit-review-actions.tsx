@@ -119,7 +119,7 @@ export function DepositReviewActions({
           onClick={() => setMode("approve")}
           disabled={isSelf}
           title={isSelf ? "Setoran sendiri tidak dapat diverifikasi" : undefined}
-          className="h-7 gap-1 bg-status-approved/15 text-[11px] text-status-approved hover:bg-status-approved/25"
+          className="h-8 gap-1.5 bg-status-approved/15 text-xs font-medium text-status-approved hover:bg-status-approved/25"
         >
           <Check className="size-3.5" />
           {isBatch ? `Verifikasi ${depositIds.length}` : "Verifikasi"}
@@ -131,7 +131,7 @@ export function DepositReviewActions({
           onClick={() => setMode("reject")}
           disabled={isSelf}
           title={isSelf ? "Setoran sendiri tidak dapat diverifikasi" : undefined}
-          className="h-7 gap-1 text-[11px] text-status-rejected hover:bg-destructive/10 hover:text-status-rejected"
+          className="h-8 gap-1.5 text-xs text-status-rejected hover:bg-destructive/10 hover:text-status-rejected"
         >
           <X className="size-3.5" />
           Tolak
@@ -151,7 +151,7 @@ export function DepositReviewActions({
           </DialogHeader>
 
           {isBatch ? (
-            <p className="rounded-md border border-gold/20 bg-gold/5 px-3 py-2 text-[11px] text-muted-foreground">
+            <p className="rounded-md border border-gold/20 bg-gold/5 px-3 py-2 text-xs text-muted-foreground">
               {depositIds.length} barang diverifikasi sekaligus.
             </p>
           ) : null}
@@ -209,7 +209,7 @@ export function DepositReviewActions({
               maxLength={500}
               rows={3}
             />
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {reason.trim().length}/500 karakter (minimal 5).
             </p>
           </div>

@@ -307,16 +307,36 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                             )}
                           </TableCell>
                           <TableCell className="tnum text-right text-xs font-semibold text-foreground">
-                            {formatNumber(item.physical_stock)}{" "}
-                            <span className="text-[10px] font-normal text-muted-foreground">
-                              {STOCK_UNIT_LABEL}
-                            </span>
-                            {item.pack_size > 1 ? (
-                              <p className="text-[9px] font-normal text-muted-foreground">
-                                ≈ {formatNumber(packEquivalent(item.physical_stock, item.pack_size))}{" "}
-                                {priceUnitLabel(item.unit).toLowerCase()}
-                              </p>
-                            ) : null}
+                            {item.is_bundle ? (
+                              item.bundle_kind === "withdraw" ? (
+                                <>
+                                  {formatNumber(item.bundle_available ?? 0)}{" "}
+                                  <span className="text-[10px] font-normal text-muted-foreground">
+                                    paket
+                                  </span>
+                                  <p className="text-[9px] font-normal text-muted-foreground">
+                                    dari stok komponen
+                                  </p>
+                                </>
+                              ) : (
+                                <span className="text-[10px] font-normal text-muted-foreground">
+                                  paket setoran
+                                </span>
+                              )
+                            ) : (
+                              <>
+                                {formatNumber(item.physical_stock)}{" "}
+                                <span className="text-[10px] font-normal text-muted-foreground">
+                                  {STOCK_UNIT_LABEL}
+                                </span>
+                                {item.pack_size > 1 ? (
+                                  <p className="text-[9px] font-normal text-muted-foreground">
+                                    ≈ {formatNumber(packEquivalent(item.physical_stock, item.pack_size))}{" "}
+                                    {priceUnitLabel(item.unit).toLowerCase()}
+                                  </p>
+                                ) : null}
+                              </>
+                            )}
                           </TableCell>
                           <TableCell className="tnum text-right text-xs text-muted-foreground">
                             {item.min_stock}
@@ -326,7 +346,7 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                           </TableCell>
                           <TableCell className="text-right">
                             <div className="flex justify-end gap-1.5">
-                              {canManageStock ? (
+                              {canManageStock && !item.is_bundle ? (
                                 <RestockDialog
                                   item={{
                                     id: item.id,
@@ -391,7 +411,9 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                               {item.category_name ?? "—"}
                               {item.subcategory ? ` · ${item.subcategory}` : ""}
                               {item.is_bundle
-                                ? " · Paket setoran"
+                                ? item.bundle_kind === "withdraw"
+                                  ? " · Paket ambil"
+                                  : " · Paket setoran"
                                 : !item.is_sellable
                                   ? " · Khusus deposit"
                                   : ""}
@@ -402,14 +424,30 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                       </div>
                       <div className="mt-2 flex items-center justify-between text-[11px]">
                         <span className="text-muted-foreground">
-                          Stok{" "}
-                          <span className="tnum font-medium text-foreground">
-                            {formatNumber(item.physical_stock)} {STOCK_UNIT_LABEL}
-                          </span>
-                          {item.pack_size > 1
-                            ? ` (≈ ${formatNumber(packEquivalent(item.physical_stock, item.pack_size))} ${priceUnitLabel(item.unit).toLowerCase()})`
-                            : ""}{" "}
-                          · min {formatNumber(item.min_stock)} {STOCK_UNIT_LABEL}
+                          {item.is_bundle ? (
+                            item.bundle_kind === "withdraw" ? (
+                              <>
+                                Tersedia{" "}
+                                <span className="tnum font-medium text-foreground">
+                                  {formatNumber(item.bundle_available ?? 0)} paket
+                                </span>{" "}
+                                · dari stok komponen
+                              </>
+                            ) : (
+                              <>Stok masuk sebagai komponen saat setoran diverifikasi</>
+                            )
+                          ) : (
+                            <>
+                              Stok{" "}
+                              <span className="tnum font-medium text-foreground">
+                                {formatNumber(item.physical_stock)} {STOCK_UNIT_LABEL}
+                              </span>
+                              {item.pack_size > 1
+                                ? ` (≈ ${formatNumber(packEquivalent(item.physical_stock, item.pack_size))} ${priceUnitLabel(item.unit).toLowerCase()})`
+                                : ""}{" "}
+                              · min {formatNumber(item.min_stock)} {STOCK_UNIT_LABEL}
+                            </>
+                          )}
                         </span>
                         <Money
                           value={
@@ -422,7 +460,7 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                         />
                       </div>
                       <div className="mt-3 flex justify-end gap-1.5 border-t border-border/60 pt-2.5">
-                        {canManageStock ? (
+                        {canManageStock && !item.is_bundle ? (
                           <RestockDialog
                             item={{
                               id: item.id,

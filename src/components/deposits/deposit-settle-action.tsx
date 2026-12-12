@@ -74,7 +74,7 @@ export function DepositSettleAction({
             ? "Pembayaran setoran sendiri tidak dapat ditandai"
             : "Tandai nilai setoran sudah dibayar"
         }
-        className="h-7 gap-1 border-status-pending/35 text-[11px] text-status-pending hover:border-status-pending/55 hover:text-status-pending"
+        className="h-8 gap-1.5 border-status-pending/35 text-xs font-medium text-status-pending hover:border-status-pending/55 hover:text-status-pending"
       >
         <Wallet className="size-3.5" />
         Tandai lunas
@@ -96,7 +96,7 @@ export function DepositSettleAction({
             </DialogDescription>
           </DialogHeader>
 
-          <p className="rounded-md border border-gold/20 bg-gold/5 px-3 py-2 text-[11px] text-muted-foreground">
+          <p className="rounded-md border border-gold/20 bg-gold/5 px-3 py-2 text-xs text-muted-foreground">
             Setoran ini keluar dari antrean Pendapatan dan tidak dapat
             dikembalikan menjadi hutang.
           </p>

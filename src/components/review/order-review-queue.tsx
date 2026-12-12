@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 import {
   BadgeCheck,
   ClipboardList,
@@ -13,6 +12,7 @@ import {
 import { Pagination } from "@/components/layout/pagination";
 import { OrderReviewActions } from "@/components/orders/order-review-actions";
 import { ItemThumb } from "@/components/inventory/item-thumb";
+import { ProofPreview } from "@/components/ui/proof-preview";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Money } from "@/components/ui/money";
@@ -69,14 +69,14 @@ export async function OrderReviewQueue({
       <div className="flex flex-wrap items-center gap-2">
         <Badge
           variant="outline"
-          className="gap-1.5 border-status-pending/30 bg-status-pending/10 px-2.5 py-1 text-[10px] text-status-pending"
+          className="gap-1.5 border-status-pending/30 bg-status-pending/10 px-2.5 py-1 text-[11px] text-status-pending"
         >
           <Clock3 className="size-3" />
           {pendingCount} menunggu
         </Badge>
         <Badge
           variant="outline"
-          className="gap-1.5 border-status-completed/30 bg-status-completed/10 px-2.5 py-1 text-[10px] text-status-completed"
+          className="gap-1.5 border-status-completed/30 bg-status-completed/10 px-2.5 py-1 text-[11px] text-status-completed"
         >
           <BadgeCheck className="size-3" />
           {approvedCount} disetujui
@@ -97,7 +97,7 @@ export async function OrderReviewQueue({
             <item.icon className="size-3.5" />
             {item.label}
             {item.value === "menunggu" && pendingCount > 0 ? (
-              <span className="tnum rounded-full border border-status-pending/30 bg-status-pending/10 px-1.5 py-0.5 text-[10px] text-status-pending">
+              <span className="tnum rounded-full border border-status-pending/30 bg-status-pending/10 px-1.5 py-0.5 text-[11px] text-status-pending">
                 {pendingCount}
               </span>
             ) : null}
@@ -135,7 +135,7 @@ export async function OrderReviewQueue({
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex items-start gap-3">
                       <Avatar className="size-9 border border-gold/20">
-                        <AvatarFallback className="bg-gold/8 text-[10px] font-semibold text-gold">
+                        <AvatarFallback className="bg-gold/10 text-[11px] font-semibold text-gold">
                           {getInitials(requesterName)}
                         </AvatarFallback>
                       </Avatar>
@@ -147,7 +147,7 @@ export async function OrderReviewQueue({
                           {isSelf ? (
                             <Badge
                               variant="outline"
-                              className="border-gold/30 bg-gold/8 text-[9px] text-gold"
+                              className="border-gold/30 bg-gold/10 text-[10px] text-gold"
                             >
                               Milikmu
                             </Badge>
@@ -156,7 +156,7 @@ export async function OrderReviewQueue({
                           {order.payment_status === "hutang" ? (
                             <Badge
                               variant="outline"
-                              className="border-status-pending/35 bg-status-pending/10 text-[9px] text-status-pending"
+                              className="border-status-pending/35 bg-status-pending/10 text-[10px] text-status-pending"
                             >
                               Hutang
                             </Badge>
@@ -164,13 +164,13 @@ export async function OrderReviewQueue({
                             order.status === "selesai" ? (
                             <Badge
                               variant="outline"
-                              className="border-status-approved/30 bg-status-approved/10 text-[9px] text-status-approved"
+                              className="border-status-approved/30 bg-status-approved/10 text-[10px] text-status-approved"
                             >
                               Lunas
                             </Badge>
                           ) : null}
                         </div>
-                        <p className="mt-0.5 text-[10px] text-muted-foreground">
+                        <p className="mt-0.5 text-[11px] text-muted-foreground">
                           @{order.requester?.username ?? "—"}
                           {order.requester?.rank_name
                             ? ` · ${order.requester.rank_name}`
@@ -183,7 +183,7 @@ export async function OrderReviewQueue({
 
                     <div className="flex items-center gap-3">
                       <div className="text-right">
-                        <p className="text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+                        <p className="text-[11px] tracking-[0.16em] text-muted-foreground uppercase">
                           Total
                         </p>
                         {order.total_bersih > 0 ? (
@@ -191,9 +191,9 @@ export async function OrderReviewQueue({
                             <Money
                               value={order.total_bersih}
                               className="text-sm font-semibold text-gold"
-                              mutedClassName="text-[10px]"
+                              mutedClassName="text-[11px]"
                             />{" "}
-                            <span className="text-[10px] font-normal">
+                            <span className="text-[11px] font-normal">
                               Uang Putih
                             </span>
                           </p>
@@ -204,7 +204,7 @@ export async function OrderReviewQueue({
                               value={order.total_kotor}
                               className="text-sm font-semibold text-rose-300"
                             />{" "}
-                            <span className="text-[10px] font-normal">
+                            <span className="text-[11px] font-normal">
                               Uang Merah
                             </span>
                           </p>
@@ -212,7 +212,7 @@ export async function OrderReviewQueue({
                         {order.total_bersih <= 0 && order.total_kotor <= 0 ? (
                           <Money
                             value={null}
-                            mutedClassName="text-[10px]"
+                            mutedClassName="text-[11px]"
                           />
                         ) : null}
                       </div>
@@ -238,21 +238,34 @@ export async function OrderReviewQueue({
                             size="sm"
                             className="size-7"
                           />
-                          <span className="truncate text-foreground">
-                            {item.item_name}
+                          <span className="min-w-0">
+                            <span className="block truncate text-foreground">
+                              {item.item_name}
+                            </span>
+                            {item.bundle_contents && item.bundle_contents.length > 0 ? (
+                              <span className="block truncate text-[11px] text-muted-foreground">
+                                Isi:{" "}
+                                {item.bundle_contents
+                                  .map(
+                                    (part) =>
+                                      `${part.item_name} ${part.quantity}`
+                                  )
+                                  .join(", ")}
+                              </span>
+                            ) : null}
                           </span>
                           <span className="tnum shrink-0 text-muted-foreground">
-                            ×{item.quantity} {STOCK_UNIT_LABEL}
+                            ×{item.quantity} {item.bundle_item_id ? "paket" : STOCK_UNIT_LABEL}
                           </span>
                         </span>
                         <span className="shrink-0 text-right">
                           <Money
                             value={item.subtotal}
                             className="text-xs text-foreground"
-                            mutedClassName="text-[10px]"
+                            mutedClassName="text-[11px]"
                           />
                           {item.price_snapshot !== null ? (
-                            <span className="ml-1.5 text-[9px] tracking-wide text-muted-foreground uppercase">
+                            <span className="ml-1.5 text-[10px] tracking-wide text-muted-foreground uppercase">
                               {CURRENCY_LABELS[item.currency_snapshot]}
                             </span>
                           ) : null}
@@ -262,7 +275,7 @@ export async function OrderReviewQueue({
                   </div>
 
                   {order.note ? (
-                    <p className="rounded-md border border-border/60 bg-background/25 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
+                    <p className="rounded-md border border-border/60 bg-background/25 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
                       <span className="font-medium text-foreground">
                         Catatan:
                       </span>{" "}
@@ -271,32 +284,15 @@ export async function OrderReviewQueue({
                   ) : null}
 
                   {order.proof_url ? (
-                    <a
-                      href={order.proof_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="block w-fit overflow-hidden rounded-lg border border-border/70 transition-colors hover:border-gold/40"
-                    >
-                      <Image
-                        src={order.proof_url}
-                        alt="Bukti withdraw"
-                        width={640}
-                        height={360}
-                        unoptimized
-                        className="max-h-48 w-auto object-contain"
-                      />
-                      <span className="block border-t border-border/60 px-3 py-1.5 text-[10px] text-gold">
-                        Buka bukti
-                      </span>
-                    </a>
+                    <ProofPreview url={order.proof_url} alt="Bukti withdraw" />
                   ) : (
-                    <p className="text-[10px] text-muted-foreground italic">
+                    <p className="text-[11px] text-muted-foreground italic">
                       Tanpa bukti.
                     </p>
                   )}
 
                   {order.rejection_reason ? (
-                    <p className="rounded-md border border-status-rejected/25 bg-status-rejected/8 px-3 py-2 text-[11px] leading-relaxed text-status-rejected">
+                    <p className="rounded-md border border-status-rejected/25 bg-status-rejected/8 px-3 py-2 text-xs leading-relaxed text-status-rejected">
                       Alasan penolakan: {order.rejection_reason}
                     </p>
                   ) : null}
@@ -306,7 +302,7 @@ export async function OrderReviewQueue({
           })}
 
           <div className="flex flex-col gap-3 border-t border-border/60 pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Total{" "}
               <span className="tnum font-medium text-foreground">
                 {result.total}

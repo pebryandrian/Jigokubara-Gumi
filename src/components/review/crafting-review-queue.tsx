@@ -68,14 +68,14 @@ export async function CraftingReviewQueue({
       <div className="flex flex-wrap items-center gap-2">
         <Badge
           variant="outline"
-          className="gap-1.5 border-status-pending/30 bg-status-pending/10 px-2.5 py-1 text-[10px] text-status-pending"
+          className="gap-1.5 border-status-pending/30 bg-status-pending/10 px-2.5 py-1 text-[11px] text-status-pending"
         >
           <Clock3 className="size-3" />
           {pendingCount} menunggu
         </Badge>
         <Badge
           variant="outline"
-          className="gap-1.5 border-status-completed/30 bg-status-completed/10 px-2.5 py-1 text-[10px] text-status-completed"
+          className="gap-1.5 border-status-completed/30 bg-status-completed/10 px-2.5 py-1 text-[11px] text-status-completed"
         >
           <BadgeCheck className="size-3" />
           {approvedCount} disetujui
@@ -96,7 +96,7 @@ export async function CraftingReviewQueue({
             <item.icon className="size-3.5" />
             {item.label}
             {item.value === "menunggu" && pendingCount > 0 ? (
-              <span className="tnum rounded-full border border-status-pending/30 bg-status-pending/10 px-1.5 py-0.5 text-[10px] text-status-pending">
+              <span className="tnum rounded-full border border-status-pending/30 bg-status-pending/10 px-1.5 py-0.5 text-[11px] text-status-pending">
                 {pendingCount}
               </span>
             ) : null}
@@ -134,7 +134,7 @@ export async function CraftingReviewQueue({
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex items-start gap-3">
                       <Avatar className="size-9 border border-gold/20">
-                        <AvatarFallback className="bg-gold/8 text-[10px] font-semibold text-gold">
+                        <AvatarFallback className="bg-gold/10 text-[11px] font-semibold text-gold">
                           {getInitials(requesterName)}
                         </AvatarFallback>
                       </Avatar>
@@ -146,7 +146,7 @@ export async function CraftingReviewQueue({
                           {isSelf ? (
                             <Badge
                               variant="outline"
-                              className="border-gold/30 bg-gold/8 text-[9px] text-gold"
+                              className="border-gold/30 bg-gold/10 text-[10px] text-gold"
                             >
                               Milikmu
                             </Badge>
@@ -156,7 +156,7 @@ export async function CraftingReviewQueue({
                             label={CRAFTING_STATUS_LABELS[request.status]}
                           />
                         </div>
-                        <p className="mt-0.5 text-[10px] text-muted-foreground">
+                        <p className="mt-0.5 text-[11px] text-muted-foreground">
                           @{request.requester?.username ?? "—"}
                           {request.requester?.rank_name
                             ? ` · ${request.requester.rank_name}`
@@ -176,14 +176,14 @@ export async function CraftingReviewQueue({
                   </div>
 
                   <div className="rounded-md border border-gold/25 bg-gold/[0.06] px-3 py-2">
-                    <p className="text-[9px] tracking-[0.16em] text-muted-foreground uppercase">
+                    <p className="text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
                       Resep · {request.batches}× craft
                     </p>
                     <div className="mt-1 flex items-center justify-between gap-3">
                       <p className="truncate text-sm font-medium text-foreground">
                         {request.recipe_name}
                       </p>
-                      <span className="flex shrink-0 items-center gap-1.5 text-[11px] text-status-approved">
+                      <span className="flex shrink-0 items-center gap-1.5 text-xs text-status-approved">
                         <PackageCheck className="size-3.5" />
                         {formatNumber(request.output_quantity)}{" "}
                         {STOCK_UNIT_LABEL}{" "}
@@ -193,7 +193,7 @@ export async function CraftingReviewQueue({
                   </div>
 
                   <div className="space-y-1.5 rounded-md border border-border/60 bg-background/25 p-3">
-                    <p className="text-[9px] tracking-[0.16em] text-muted-foreground uppercase">
+                    <p className="text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
                       Bahan yang di-withdraw
                     </p>
                     {(request.items ?? []).map((item) => (
@@ -220,7 +220,7 @@ export async function CraftingReviewQueue({
                   </div>
 
                   {request.note ? (
-                    <p className="rounded-md border border-border/60 bg-background/25 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
+                    <p className="rounded-md border border-border/60 bg-background/25 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
                       <span className="font-medium text-foreground">
                         Catatan pemohon:
                       </span>{" "}
@@ -229,7 +229,7 @@ export async function CraftingReviewQueue({
                   ) : null}
 
                   {request.rejection_reason ? (
-                    <p className="rounded-md border border-status-rejected/25 bg-status-rejected/8 px-3 py-2 text-[11px] leading-relaxed text-status-rejected">
+                    <p className="rounded-md border border-status-rejected/25 bg-status-rejected/8 px-3 py-2 text-xs leading-relaxed text-status-rejected">
                       Alasan penolakan: {request.rejection_reason}
                     </p>
                   ) : null}
@@ -239,7 +239,7 @@ export async function CraftingReviewQueue({
           })}
 
           <div className="flex flex-col gap-3 border-t border-border/60 pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Total{" "}
               <span className="tnum font-medium text-foreground">
                 {result.total}

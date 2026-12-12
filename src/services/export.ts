@@ -190,7 +190,12 @@ export async function exportOrders(options: {
       label: "Barang",
       value: (row) =>
         (row.items ?? [])
-          .map((item) => `${item.item_name} ${item.quantity} ${STOCK_UNIT_LABEL}`)
+          .map(
+            (item) =>
+              `${item.item_name} ${item.quantity} ${
+                item.bundle_item_id ? "Paket" : STOCK_UNIT_LABEL
+              }`
+          )
           .join("; "),
     },
     { label: "Catatan", value: (row) => row.note },

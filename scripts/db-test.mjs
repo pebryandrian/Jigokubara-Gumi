@@ -504,8 +504,8 @@ check(
   (await scalar("select count(*)::int from public.categories")) === 5
 );
 check(
-  "62 barang awal dari PRD + komponen tambang",
-  (await scalar("select count(*)::int from public.items")) === 62
+  "65 barang awal dari PRD + komponen tambang + paket withdraw",
+  (await scalar("select count(*)::int from public.items")) === 65
 );
 const catalogCounts = await db.query(`
   select c.name, count(*)::int as n
@@ -516,10 +516,10 @@ const countsByCategory = Object.fromEntries(
   catalogCounts.rows.map((row) => [row.name, row.n])
 );
 check(
-  "jumlah item per kategori benar (26/12/16/4/4)",
+  "jumlah item per kategori benar (26/12/19/4/4)",
   countsByCategory["Disnaker"] === 26 &&
     countsByCategory["Barang Haram"] === 12 &&
-    countsByCategory["Prepare"] === 16 &&
+    countsByCategory["Prepare"] === 19 &&
     countsByCategory["Attachment"] === 4 &&
     countsByCategory["Alat Rampok/Heist"] === 4,
   JSON.stringify(countsByCategory)
@@ -599,8 +599,8 @@ check(
 );
 check(
   "seluruh stok awal 0 dan berstatus habis",
-  (await scalar("select count(*)::int from public.item_stock where physical_stock = 0")) === 62 &&
-    (await scalar("select count(*)::int from public.item_stock where stock_status = 'habis'")) === 62
+  (await scalar("select count(*)::int from public.item_stock where physical_stock = 0")) === 65 &&
+    (await scalar("select count(*)::int from public.item_stock where stock_status = 'habis'")) === 65
 );
 check(
   "ambang stok minimum terisi sesuai kategori",
@@ -615,7 +615,7 @@ check(
   (await scalar(
     "select min_stock from public.items where name = 'Paketan Tambang'"
   )) === 0 &&
-    (await scalar("select count(*)::int from public.items where min_stock = 0")) === 1
+    (await scalar("select count(*)::int from public.items where min_stock = 0")) === 4
 );
 check(
   "ambang stok mengikuti kategori untuk satuan non-pcs",
@@ -645,7 +645,7 @@ check(
 await setUser(aniki);
 check(
   "Aniki membaca katalog (inventory.read)",
-  (await scalar("select count(*)::int from public.items")) === 62
+  (await scalar("select count(*)::int from public.items")) === 65
 );
 await expectError(
   "Aniki tidak bisa membuat kategori",
@@ -2584,6 +2584,257 @@ check(
     "select count(*)::int from public.items where id in ($1, $2, $3) and is_active and not is_sellable",
     [emasId, besiId, tembagaId]
   )) === 3
+);
+
+// ============================================================
+// FASE 10c — Paket withdraw (PAKET PYTHON, PAKET SMG MK2, FULL SET)
+// ============================================================
+await reset();
+const paketPythonId = await scalar(
+  "select id from public.items where name = 'PAKET PYTHON'"
+);
+const paketSmgId = await scalar(
+  "select id from public.items where name = 'PAKET SMG MK2'"
+);
+const fullSetId = await scalar("select id from public.items where name = 'FULL SET'");
+const pythonId = await scalar("select id from public.items where name = 'PYTHON'");
+const smgId = await scalar("select id from public.items where name = 'SMG MK2'");
+const mediumArmorId = await scalar(
+  "select id from public.items where name = 'Medium Armor'"
+);
+const magnumId = await scalar(
+  "select id from public.items where name = 'Peluru .44 Magnum'"
+);
+const sembilanMmId = await scalar(
+  "select id from public.items where name = 'Peluru 9mm'"
+);
+
+check(
+  "tiga paket withdraw ada di katalog Prepare",
+  typeof paketPythonId === "string" &&
+    typeof paketSmgId === "string" &&
+    typeof fullSetId === "string" &&
+    (await scalar(`
+      select count(*)::int
+      from public.items i join public.categories c on c.id = i.category_id
+      where c.name = 'Prepare'
+        and i.name in ('PAKET PYTHON', 'PAKET SMG MK2', 'FULL SET')
+    `)) === 3
+);
+check(
+  "paket withdraw bertanda bundle_kind withdraw dan bisa dijual",
+  (await scalar(`
+    select count(*)::int from public.items
+    where name in ('PAKET PYTHON', 'PAKET SMG MK2', 'FULL SET')
+      and bundle_kind = 'withdraw' and is_sellable and is_active
+  `)) === 3 &&
+    (await scalar(
+      "select bundle_kind::text from public.items where name = 'Paketan Tambang'"
+    )) === "deposit"
+);
+check(
+  "PAKET PYTHON berisi PYTHON 1, Magnum 50, Medium Armor 2",
+  (await scalar(
+    "select quantity from public.item_bundle_contents where bundle_item_id = $1 and component_item_id = $2",
+    [paketPythonId, pythonId]
+  )) === 1 &&
+    (await scalar(
+      "select quantity from public.item_bundle_contents where bundle_item_id = $1 and component_item_id = $2",
+      [paketPythonId, magnumId]
+    )) === 50 &&
+    (await scalar(
+      "select quantity from public.item_bundle_contents where bundle_item_id = $1 and component_item_id = $2",
+      [paketPythonId, mediumArmorId]
+    )) === 2
+);
+check(
+  "PAKET SMG MK2 berisi SMG 1, 9mm 150, Medium Armor 2",
+  (await scalar(
+    "select quantity from public.item_bundle_contents where bundle_item_id = $1 and component_item_id = $2",
+    [paketSmgId, smgId]
+  )) === 1 &&
+    (await scalar(
+      "select quantity from public.item_bundle_contents where bundle_item_id = $1 and component_item_id = $2",
+      [paketSmgId, sembilanMmId]
+    )) === 150 &&
+    (await scalar(
+      "select quantity from public.item_bundle_contents where bundle_item_id = $1 and component_item_id = $2",
+      [paketSmgId, mediumArmorId]
+    )) === 2
+);
+check(
+  "FULL SET berisi lima komponen",
+  (await scalar(
+    "select count(*)::int from public.item_bundle_contents where bundle_item_id = $1",
+    [fullSetId]
+  )) === 5
+);
+check(
+  "paket withdraw ditandai is_bundle di view stok",
+  (await scalar(
+    "select count(*)::int from public.item_stock where id in ($1, $2, $3) and is_bundle",
+    [paketPythonId, paketSmgId, fullSetId]
+  )) === 3
+);
+
+// Harga komponen untuk menguji nilai paket.
+// Peluru .44 Magnum dihitung per clip isi 50 pcs.
+await db.exec(`
+  update public.items set sell_price = 300000 where name = 'PYTHON';
+  update public.items set sell_price = 150000 where name = 'SMG MK2';
+  update public.items set sell_price = 50000 where name = 'Medium Armor';
+  update public.items
+  set sell_price = 70000, unit = 'clip', pack_contents = '50 Pcs'
+  where name = 'Peluru .44 Magnum';
+  update public.items set sell_price = 500 where name = 'Peluru 9mm';
+`);
+// Harga paket = jumlah harga komponen (proporsional isi paket).
+await db.exec(`
+  update public.items i
+  set sell_price = t.total
+  from (
+    select bc.bundle_item_id,
+           sum(c.sell_price * bc.quantity / public.item_pack_size(c.pack_contents)) as total
+    from public.item_bundle_contents bc
+    join public.items c on c.id = bc.component_item_id
+    group by bc.bundle_item_id
+  ) t
+  where i.id = t.bundle_item_id
+    and i.bundle_kind = 'withdraw'
+`);
+check(
+  "harga PAKET PYTHON = jumlah harga komponen",
+  Number(
+    await scalar("select sell_price from public.items where id = $1", [paketPythonId])
+  ) === 470000
+);
+check(
+  "harga PAKET SMG MK2 = jumlah harga komponen",
+  Number(
+    await scalar("select sell_price from public.items where id = $1", [paketSmgId])
+  ) === 325000
+);
+
+// Stok komponen.
+await setUser(waka);
+for (const [itemId, qty] of [
+  [pythonId, 3],
+  [smgId, 2],
+  [mediumArmorId, 6],
+  [magnumId, 200],
+  [sembilanMmId, 400],
+]) {
+  await db.query(
+    "select public.record_stock_movement($1, 'restock', $2, 'Stok uji paket', null)",
+    [itemId, qty]
+  );
+}
+await reset();
+
+// Anggota memesan satu PAKET PYTHON.
+await setUser(aniki);
+const paketOrderId = await scalar(
+  "select public.create_order($1::jsonb, 'Ambil paket python', null)",
+  [JSON.stringify([{ item_id: paketPythonId, quantity: 1 }])]
+);
+await reset();
+
+check(
+  "order paket menyimpan satu baris paket",
+  (await scalar(
+    "select count(*)::int from public.order_items where order_id = $1",
+    [paketOrderId]
+  )) === 1 &&
+    (await scalar(
+      "select item_name from public.order_items where order_id = $1",
+      [paketOrderId]
+    )) === "PAKET PYTHON" &&
+    (await scalar(
+      "select bundle_item_id from public.order_items where order_id = $1",
+      [paketOrderId]
+    )) === paketPythonId
+);
+check(
+  "subtotal paket memakai harga paket",
+  Number(
+    await scalar("select total_bersih from public.orders where id = $1", [paketOrderId])
+  ) === 470000
+);
+check(
+  "paket mencadangkan stok komponen",
+  (await scalar("select public.reserved_stock_of($1)", [pythonId])) === 1 &&
+    (await scalar("select public.reserved_stock_of($1)", [magnumId])) === 50 &&
+    (await scalar("select public.reserved_stock_of($1)", [mediumArmorId])) === 2
+);
+check(
+  "stok tersedia komponen ikut berkurang karena cadangan paket",
+  (await scalar("select available_stock from public.item_stock where id = $1", [magnumId])) ===
+    150
+);
+
+// Waka menyetujui paket.
+await setUser(waka);
+await db.query("select public.decide_order($1, true, null)", [paketOrderId]);
+await reset();
+check(
+  "ACC paket mengurangi stok tiap komponen",
+  (await scalar("select physical_stock from public.item_stock where id = $1", [pythonId])) ===
+    2 &&
+    (await scalar(
+      "select physical_stock from public.item_stock where id = $1",
+      [magnumId]
+    )) === 150 &&
+    (await scalar(
+      "select physical_stock from public.item_stock where id = $1",
+      [mediumArmorId]
+    )) === 4
+);
+check(
+  "paket sendiri tidak punya stok fisik",
+  (await scalar(
+    "select physical_stock from public.item_stock where id = $1",
+    [paketPythonId]
+  )) === 0
+);
+check(
+  "ACC paket mencatat tiga pergerakan stok komponen",
+  (await scalar(
+    "select count(*)::int from public.stock_movements where movement_type = 'order' and reference_id = $1",
+    [paketOrderId]
+  )) === 3
+);
+
+// Stok tidak cukup: butuh 150 butir 9mm, tersedia 400 → cukup.
+// Setelah satu paket SMG (150) tersisa 250, lalu 2 paket harus gagal.
+await setUser(aniki);
+const smgOrderId = await scalar(
+  "select public.create_order($1::jsonb, 'Ambil paket smg', null)",
+  [JSON.stringify([{ item_id: paketSmgId, quantity: 2 }])]
+);
+await reset();
+check(
+  "dua paket SMG membutuhkan 300 butir 9mm dan berhasil",
+  typeof smgOrderId === "string"
+);
+
+await setUser(aniki);
+await expectError(
+  "paket ditolak bila stok komponen tidak cukup",
+  () =>
+    db.query("select public.create_order($1::jsonb, 'Paket terlalu banyak', null)", [
+      JSON.stringify([{ item_id: paketSmgId, quantity: 3 }]),
+    ]),
+  "tidak mencukupi"
+);
+await reset();
+
+// Batalkan order agar sisa pengujian tidak terganggu.
+await setUser(aniki);
+await db.query("select public.cancel_order($1)", [smgOrderId]);
+await reset();
+check(
+  "cadangan komponen lepas setelah order dibatalkan",
+  (await scalar("select public.reserved_stock_of($1)", [sembilanMmId])) === 0
 );
 
 // ------------------------------------------------------------

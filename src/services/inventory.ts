@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
+import { bundleAvailability } from "@/lib/stock-core";
 import type {
   Category,
   ItemStock,
@@ -48,7 +49,100 @@ function normalizeItem(row: Record<string, unknown>): ItemStock {
 }
 
 const ITEM_COLUMNS =
-  "id, category_id, name, subcategory, unit, pack_contents, sell_price, sell_price_kotor, deposit_price, currency, min_stock, image_path, description, requires_deposit, is_sellable, is_active, sort_order, created_at, updated_at, physical_stock, reserved_stock, available_stock, pack_size, physical_pcs, reserved_pcs, available_pcs, stock_status, stock_value, is_bundle";
+  "id, category_id, name, subcategory, unit, pack_contents, sell_price, sell_price_kotor, deposit_price, currency, min_stock, image_path, description, requires_deposit, is_sellable, is_active, sort_order, created_at, updated_at, physical_stock, reserved_stock, available_stock, pack_size, physical_pcs, reserved_pcs, available_pcs, stock_status, stock_value, is_bundle, bundle_kind";
+
+/** Dipakai bila migrasi 0034 (paket withdraw) belum dijalankan. */
+const ITEM_COLUMNS_LEGACY = ITEM_COLUMNS.replace(", bundle_kind", "");
+
+/**
+ * Paket withdraw tidak punya stok sendiri. Ketersediaannya dihitung dari
+ * komponen: `min(floor(stok_komponen / kebutuhan_per_paket))`.
+ * Hasilnya ditulis ke `available_stock`/`available_pcs` agar seluruh
+ * antarmuka (termasuk pemeriksaan stok di form withdraw) bekerja tanpa
+ * perlakuan khusus.
+ */
+async function attachBundleAvailability(
+  items: ItemStock[],
+  supabase: Awaited<ReturnType<typeof createClient>>
+): Promise<ItemStock[]> {
+  const bundles = items.filter((item) => item.bundle_kind === "withdraw");
+  if (bundles.length === 0) return items;
+
+  const { data: contents } = await supabase
+    .from("item_bundle_contents")
+    .select("bundle_item_id, component_item_id, quantity")
+    .in(
+      "bundle_item_id",
+      bundles.map((bundle) => bundle.id)
+    );
+
+  const rows = (contents ?? []) as {
+    bundle_item_id: string;
+    component_item_id: string;
+    quantity: number;
+  }[];
+
+  const componentIds = [...new Set(rows.map((row) => row.component_item_id))];
+  const { data: components } = componentIds.length
+    ? await supabase
+        .from("item_stock")
+        .select("id, name, available_stock")
+        .in("id", componentIds)
+    : { data: [] as { id: string; name: string; available_stock: number }[] };
+
+  const componentMap = new Map(
+    ((components ?? []) as { id: string; name: string; available_stock: number }[]).map(
+      (component) => [component.id, component]
+    )
+  );
+
+  return items.map((item) => {
+    if (item.bundle_kind !== "withdraw") return item;
+
+    const parts = rows.filter((row) => row.bundle_item_id === item.id);
+    if (parts.length === 0) {
+      return {
+        ...item,
+        bundle_available: 0,
+        bundle_contents: [],
+        available_stock: 0,
+        available_pcs: 0,
+        stock_status: "habis" as StockStatus,
+      };
+    }
+
+    const bundleContents = parts.map((part) => {
+      const component = componentMap.get(part.component_item_id);
+      return {
+        item_id: part.component_item_id,
+        item_name: component?.name ?? "Barang",
+        quantity: Number(part.quantity),
+        available_stock: Number(component?.available_stock ?? 0),
+      };
+    });
+
+    const bundleAvailable = bundleAvailability(
+      bundleContents.map((part) => ({
+        quantity: part.quantity,
+        available_stock: part.available_stock,
+      }))
+    );
+
+    return {
+      ...item,
+      bundle_available: bundleAvailable,
+      bundle_contents: bundleContents,
+      available_stock: bundleAvailable,
+      available_pcs: bundleAvailable,
+      stock_status:
+        bundleAvailable <= 0
+          ? ("habis" as StockStatus)
+          : item.min_stock > 0 && bundleAvailable <= item.min_stock
+            ? ("menipis" as StockStatus)
+            : ("tersedia" as StockStatus),
+    };
+  });
+}
 
 export async function listCategories(options?: {
   includeInactive?: boolean;
@@ -89,48 +183,67 @@ export async function listCatalog(options: {
   const from = (page - 1) * perPage;
   const search = sanitizeSearch(options.search ?? "");
 
-  let query = supabase
-    .from("item_stock")
-    .select(ITEM_COLUMNS, { count: "exact" });
+  // Satu fungsi untuk kedua percobaan: kolom lengkap dan kolom lama.
+  const fetchPage = async (columns: string) => {
+    let query = supabase
+      .from("item_stock")
+      .select(columns, { count: "exact" });
 
-  if (!options.includeInactive) {
-    query = query.eq("is_active", true);
+    if (!options.includeInactive) {
+      query = query.eq("is_active", true);
+    }
+
+    if (options.excludeBundles) {
+      query = query.eq("is_bundle", false);
+    }
+
+    if (options.categoryId) {
+      query = query.eq("category_id", options.categoryId);
+    }
+
+    if (options.status && options.status !== "all") {
+      query = query.eq("stock_status", options.status);
+    }
+
+    if (search) {
+      query = query.or(`name.ilike.%${search}%,subcategory.ilike.%${search}%`);
+    }
+
+    switch (options.sort) {
+      case "harga":
+        query = query
+          .order("sell_price", { ascending: true, nullsFirst: false })
+          .order("name", { ascending: true });
+        break;
+      case "stok":
+        query = query
+          .order("available_stock", { ascending: false })
+          .order("name", { ascending: true });
+        break;
+      default:
+        query = query.order("sort_order", { ascending: true }).order("name", {
+          ascending: true,
+        });
+    }
+
+    const { data, count, error } = await query.range(from, from + perPage - 1);
+
+    return {
+      data: (data ?? null) as unknown as Record<string, unknown>[] | null,
+      count: count ?? null,
+      error,
+    };
+  };
+
+  let result = await fetchPage(ITEM_COLUMNS);
+
+  // `bundle_kind` baru ada sejak migrasi 0034. Bila view belum
+  // diperbarui, ulangi tanpa kolom itu agar halaman tetap tampil.
+  if (result.error?.code === "42703") {
+    result = await fetchPage(ITEM_COLUMNS_LEGACY);
   }
 
-  if (options.excludeBundles) {
-    query = query.eq("is_bundle", false);
-  }
-
-  if (options.categoryId) {
-    query = query.eq("category_id", options.categoryId);
-  }
-
-  if (options.status && options.status !== "all") {
-    query = query.eq("stock_status", options.status);
-  }
-
-  if (search) {
-    query = query.or(`name.ilike.%${search}%,subcategory.ilike.%${search}%`);
-  }
-
-  switch (options.sort) {
-    case "harga":
-      query = query
-        .order("sell_price", { ascending: true, nullsFirst: false })
-        .order("name", { ascending: true });
-      break;
-    case "stok":
-      query = query
-        .order("available_stock", { ascending: false })
-        .order("name", { ascending: true });
-      break;
-    default:
-      query = query.order("sort_order", { ascending: true }).order("name", {
-        ascending: true,
-      });
-  }
-
-  const { data, count, error } = await query.range(from, from + perPage - 1);
+  const { data, count, error } = result;
 
   if (error) {
     return {
@@ -148,10 +261,13 @@ export async function listCatalog(options: {
     categories.items.map((category) => [category.id, category.name])
   );
 
-  const items = ((data ?? []) as Record<string, unknown>[]).map((row) => ({
-    ...normalizeItem(row),
-    category_name: categoryNames.get(String(row.category_id)) ?? null,
-  }));
+  const items = await attachBundleAvailability(
+    ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+      ...normalizeItem(row),
+      category_name: categoryNames.get(String(row.category_id)) ?? null,
+    })),
+    supabase
+  );
 
   return {
     items,
@@ -200,24 +316,35 @@ export async function getCatalogSummary() {
 
 export async function listLowStockItems(limit = 5): Promise<ItemStock[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("item_stock")
-    .select(ITEM_COLUMNS)
-    .in("stock_status", ["menipis", "habis"])
-    .eq("is_active", true)
-    .eq("is_bundle", false)
-    .order("available_stock", { ascending: true })
-    .order("name", { ascending: true })
-    .limit(Math.min(20, Math.max(1, limit)));
 
-  if (error || !data) return [];
+  const fetchLow = (columns: string) =>
+    supabase
+      .from("item_stock")
+      .select(columns)
+      .in("stock_status", ["menipis", "habis"])
+      .eq("is_active", true)
+      .eq("is_bundle", false)
+      .order("available_stock", { ascending: true })
+      .order("name", { ascending: true })
+      .limit(Math.min(20, Math.max(1, limit)));
+
+  const first = await fetchLow(ITEM_COLUMNS);
+  let data = first.data;
+
+  // `bundle_kind` baru ada sejak migrasi 0034.
+  if (first.error?.code === "42703") {
+    data = (await fetchLow(ITEM_COLUMNS_LEGACY)).data;
+  }
+
+  const rows = (data ?? null) as unknown as Record<string, unknown>[] | null;
+  if (!rows) return [];
 
   const categories = await listCategories({ includeInactive: true });
   const categoryNames = new Map(
     categories.items.map((category) => [category.id, category.name])
   );
 
-  return ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+  return rows.map((row) => ({
     ...normalizeItem(row),
     category_name: categoryNames.get(String(row.category_id)) ?? null,
   }));

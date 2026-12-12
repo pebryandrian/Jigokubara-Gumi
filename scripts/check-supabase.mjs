@@ -223,12 +223,12 @@ if (url) {
       secret
     );
     check(
-      "Seed 62 barang katalog",
-      response.ok && Array.isArray(body) && body.length === 62,
+      "Seed 65 barang katalog",
+      response.ok && Array.isArray(body) && body.length === 65,
       `HTTP ${response.status}, jumlah=${Array.isArray(body) ? body.length : "?"}`
     );
   } catch (error) {
-    check("Seed 62 barang katalog", false, error.message);
+    check("Seed 65 barang katalog", false, error.message);
   }
 
   try {
@@ -279,7 +279,7 @@ if (url) {
       "View item_stock menghitung status stok",
       response.ok &&
         Array.isArray(body) &&
-        body.length === 62 &&
+        body.length === 65 &&
         body.every((row) => valid.includes(row.stock_status)),
       `HTTP ${response.status}, jumlah=${Array.isArray(body) ? body.length : "?"}`
     );
@@ -425,6 +425,69 @@ if (url) {
     );
   } catch (error) {
     check("View item_stock: stok dalam pcs, harga per paket", false, error.message);
+  }
+
+  try {
+    const { response, body } = await getJson(
+      "/rest/v1/items?select=name,bundle_kind,is_sellable&bundle_kind=eq.withdraw",
+      secret
+    );
+    const rows = Array.isArray(body) ? body : [];
+    const names = rows.map((row) => row.name).sort();
+    check(
+      "Tiga paket withdraw terdaftar",
+      response.ok &&
+        rows.length === 3 &&
+        names.join(", ") === "FULL SET, PAKET PYTHON, PAKET SMG MK2" &&
+        rows.every((row) => row.is_sellable),
+      `HTTP ${response.status}, paket=${names.join(", ")}`
+    );
+  } catch (error) {
+    check("Tiga paket withdraw terdaftar", false, error.message);
+  }
+
+  try {
+    const { response, body } = await getJson(
+      "/rest/v1/items?select=name,bundle_kind&name=eq.Paketan%20Tambang",
+      secret
+    );
+    const row = Array.isArray(body) ? body[0] : null;
+    check(
+      "Paketan Tambang tetap paket setoran",
+      response.ok && row?.bundle_kind === "deposit",
+      `HTTP ${response.status}, kind=${String(row?.bundle_kind)}`
+    );
+  } catch (error) {
+    check("Paketan Tambang tetap paket setoran", false, error.message);
+  }
+
+  try {
+    const { response, body } = await getJson(
+      "/rest/v1/item_bundle_contents?select=quantity,bundle:items!item_bundle_contents_bundle_item_id_fkey(name,pack_contents),component:items!item_bundle_contents_component_item_id_fkey(name)&limit=200",
+      secret
+    );
+    const rows = Array.isArray(body) ? body : [];
+    const counts = rows.reduce((acc, row) => {
+      const name = row.bundle?.name;
+      if (name) acc[name] = (acc[name] ?? 0) + 1;
+      return acc;
+    }, {});
+    const python = rows
+      .filter((row) => row.bundle?.name === "PAKET PYTHON")
+      .map((row) => `${row.component?.name}=${row.quantity}`)
+      .sort()
+      .join(", ");
+    check(
+      "Isi paket withdraw lengkap",
+      response.ok &&
+        counts["PAKET PYTHON"] === 3 &&
+        counts["PAKET SMG MK2"] === 3 &&
+        counts["FULL SET"] === 5 &&
+        python === "Medium Armor=2, PYTHON=1, Peluru .44 Magnum=50",
+      `HTTP ${response.status}, PAKET PYTHON: ${python}`
+    );
+  } catch (error) {
+    check("Isi paket withdraw lengkap", false, error.message);
   }
 
   try {

@@ -7,10 +7,10 @@
 | `npm run lint` | Lulus, 0 error |
 | `npm run typecheck` | Lulus |
 | `npm run build` | Lulus, 33 rute + middleware |
-| `npm run test:db` | **287 pemeriksaan lulus**, 0 gagal (offline, PGlite) |
+| `npm run test:db` | **305 pemeriksaan lulus**, 0 gagal (offline, PGlite) |
 | `npm run test:csv` | **9 pemeriksaan lulus**, 0 gagal (pembentuk CSV) |
 | `npm run test:dates` | **7 pemeriksaan lulus**, 0 gagal (helper tanggal) |
-| `npm run test:stock` | **10 pemeriksaan lulus**, 0 gagal (stok & harga proporsional) |
+| `npm run test:stock` | **13 pemeriksaan lulus**, 0 gagal (stok, harga & paket) |
 | `npm run test:pcs` | **7 pemeriksaan lulus**, 0 gagal (konversi data lama) |
 | `npm run check:supabase` | **Semua lulus** terhadap proyek Supabase nyata |
 | `npm run check:security` | **48/48 lulus** terhadap proyek Supabase nyata |
@@ -27,10 +27,10 @@ Akun uji yang dipakai tercatat di [`TEST_ACCOUNTS.md`](TEST_ACCOUNTS.md).
 | `npm run lint` | Lulus, 0 error |
 | `npm run typecheck` (`tsc --noEmit`) | Lulus |
 | `npm run build` | Lulus, 33 rute + middleware |
-| `npm run test:db` | **269 pemeriksaan lulus**, 0 gagal |
+| `npm run test:db` | **287 pemeriksaan lulus**, 0 gagal |
 | `npm run test:csv` | **9 pemeriksaan lulus**, 0 gagal |
 | `npm run test:dates` | **7 pemeriksaan lulus**, 0 gagal |
-| `npm run test:stock` | **10 pemeriksaan lulus**, 0 gagal |
+| `npm run test:stock` | **13 pemeriksaan lulus**, 0 gagal |
 | `npm run test:pcs` | **7 pemeriksaan lulus**, 0 gagal |
 
 `npm run test:db` menjalankan PostgreSQL via **PGlite** dengan mock skema `auth`
@@ -61,7 +61,7 @@ keamanan. Cakupannya:
 
 ### Fase 2 — Brankas
 
-- Seed 5 kategori dan 62 barang (26 Disnaker, 12 Haram, 16 Prepare, 4 Attachment, 4 Alat Rampok/Heist).
+- Seed 5 kategori dan 65 barang (26 Disnaker, 12 Haram, 19 Prepare, 4 Attachment, 4 Alat Rampok/Heist).
 - Harga, jenis uang (`kotor` untuk 4 attachment), dan `NULL` untuk Rolex.
 - Stok awal 0 dan seluruh status `habis`.
 - Aniki dapat membaca katalog, tetapi ditolak `save_category`,
@@ -309,6 +309,36 @@ lama diisi, lalu `0032`–`0033` dijalankan:
 Diverifikasi manual: halaman `/crafting`, `/brankas`, `/order`, `/deposits`,
 `/kelola`, `/master`, dan `/persetujuan` merender label **Pcs** tanpa error.
 
+### Fase 14 — Paket Withdraw (migrasi 0034–0035)
+
+Diuji lewat `npm run test:stock` (formula ketersediaan paket):
+
+- Ketersediaan paket = komponen paling langka: PYTHON 3, Magnum 200, Armor 6
+  → 3 paket; Magnum tinggal 120 → 2 paket.
+- Paket tanpa stok komponen = 0 paket; paket tanpa isi = 0 paket.
+- Kebutuhan nol per paket tidak membuat ketersediaan tak terbatas.
+
+Diuji lewat `npm run test:db` (migrasi `0034`–`0035`):
+
+- Tiga paket ada di kategori Prepare, `bundle_kind = 'withdraw'`, bisa dijual.
+- `Paketan Tambang` tetap `bundle_kind = 'deposit'`.
+- Isi PAKET PYTHON (1/50/2), PAKET SMG MK2 (1/150/2), dan FULL SET (5 komponen).
+- Ketiganya bertanda `is_bundle` di view stok.
+- Harga paket = jumlah harga komponen: PAKET PYTHON Rp470.000,
+  PAKET SMG MK2 Rp325.000 (Magnum dihitung per clip 50 pcs).
+- Order paket menyimpan **satu baris** dengan `bundle_item_id` terisi dan
+  subtotal = harga paket.
+- Cadangan stok tercatat pada komponen (1 / 50 / 2), dan stok tersedia
+  komponen ikut turun.
+- ACC paket mengurangi stok tiap komponen (bukan paket), mencatat tiga
+  pergerakan stok, dan paket tetap tanpa stok fisik.
+- Paket ditolak bila salah satu komponen tidak cukup.
+- Pembatalan order melepas cadangan komponen.
+
+> Tampilan `/order?tab=withdraw` dan `/kelola` untuk ketiga paket baru perlu
+> diperiksa sekali setelah `apply_all.sql` dijalankan di Supabase, karena
+> datanya baru ada setelah migrasi `0034`.
+
 > Catatan: PGlite memvalidasi perilaku PostgreSQL, bukan Auth/PostgREST Supabase
 > sungguhan. Karena itu ada dua skrip tambahan yang berjalan terhadap proyek
 > Supabase nyata (bagian 2 dan 3 di bawah).
@@ -324,7 +354,7 @@ Diverifikasi manual: halaman `/crafting`, `/brankas`, `/order`, `/deposits`,
 - `organization_settings.org_name` ada.
 - `profiles`, `activity_logs`, dan view `active_member_directory` dapat dibaca.
 - `categories`, `items`, `stock_movements`, view `item_stock` dapat dibaca.
-- 5 kategori brankas dan 62 barang katalog.
+- 5 kategori brankas dan 65 barang katalog.
 - `orders`, `order_items` dapat dibaca.
 - `treasury_accounts`, `treasury_transactions`, view `treasury_overview` dapat dibaca.
 - 2 akun saldo (`putih`, `merah`) dengan saldo numerik.
@@ -332,14 +362,14 @@ Diverifikasi manual: halaman `/crafting`, `/brankas`, `/order`, `/deposits`,
 - Auth Admin API dapat diakses dengan secret key.
 - **Paket setoran:** `Paketan Tambang` bertanda `is_bundle`, isinya 21 Emas /
   42 Besi / 56 Tembaga; Paketan Jamur/Singkong/Borax memakai satuan `pcs`.
-- **Ikon:** 52 dari 62 barang punya berkas gambar, termasuk 9 ikon baru
+- **Ikon:** 52 dari 65 barang punya berkas gambar, termasuk 9 ikon baru
   migrasi `0029` (peluru, Alat Peretas, Singkong Mentah, Paketan).
 - **Crafting:** tabel `crafting_recipes`, `crafting_recipe_ingredients`,
   `crafting_requests`, `crafting_request_items`, `item_bundle_contents` ada;
   RPC `save_crafting_recipe`, `submit_crafting`, `decide_crafting`,
   `cancel_crafting` terdaftar di PostgREST.
-- **Ambang stok:** 61 dari 62 barang punya `min_stock > 0` (Paketan Tambang
-  sengaja 0 karena paket setoran).
+- **Ambang stok:** 61 dari 65 barang punya `min_stock > 0` (Paketan Tambang dan
+  tiga paket withdraw sengaja 0 karena stoknya dari komponen).
 
 `npm run check:security` — memakai akun uji sungguhan (JWT user):
 

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 import { BadgeCheck, Clock3, HandCoins } from "lucide-react";
 import {
   countDepositsByStatus,
@@ -9,6 +8,7 @@ import { Pagination } from "@/components/layout/pagination";
 import { DepositReviewActions } from "@/components/deposits/deposit-review-actions";
 import { DepositSettleAction } from "@/components/deposits/deposit-settle-action";
 import { ItemThumb } from "@/components/inventory/item-thumb";
+import { ProofPreview } from "@/components/ui/proof-preview";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Money } from "@/components/ui/money";
@@ -79,14 +79,14 @@ export async function DepositReviewQueue({
       <div className="flex flex-wrap items-center gap-2">
         <Badge
           variant="outline"
-          className="gap-1.5 border-status-pending/30 bg-status-pending/10 px-2.5 py-1 text-[10px] text-status-pending"
+          className="gap-1.5 border-status-pending/30 bg-status-pending/10 px-2.5 py-1 text-xs text-status-pending"
         >
           <Clock3 className="size-3" />
           {pendingCount} menunggu
         </Badge>
         <Badge
           variant="outline"
-          className="gap-1.5 border-status-approved/30 bg-status-approved/10 px-2.5 py-1 text-[10px] text-status-approved"
+          className="gap-1.5 border-status-approved/30 bg-status-approved/10 px-2.5 py-1 text-xs text-status-approved"
         >
           <BadgeCheck className="size-3" />
           {verifiedCount} terverifikasi
@@ -107,7 +107,7 @@ export async function DepositReviewQueue({
             <item.icon className="size-3.5" />
             {item.label}
             {item.value === "menunggu" && pendingCount > 0 ? (
-              <span className="tnum rounded-full border border-status-pending/30 bg-status-pending/10 px-1.5 py-0.5 text-[10px] text-status-pending">
+              <span className="tnum rounded-full border border-status-pending/30 bg-status-pending/10 px-1.5 py-0.5 text-xs text-status-pending">
                 {pendingCount}
               </span>
             ) : null}
@@ -161,7 +161,7 @@ export async function DepositReviewQueue({
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex items-start gap-3">
                       <Avatar className="size-9 border border-gold/20">
-                        <AvatarFallback className="bg-gold/8 text-[10px] font-semibold text-gold">
+                        <AvatarFallback className="bg-gold/10 text-xs font-semibold text-gold">
                           {getInitials(memberName)}
                         </AvatarFallback>
                       </Avatar>
@@ -173,7 +173,7 @@ export async function DepositReviewQueue({
                           {isSelf ? (
                             <Badge
                               variant="outline"
-                              className="border-gold/30 bg-gold/8 text-[9px] text-gold"
+                              className="border-gold/30 bg-gold/10 text-[11px] text-gold"
                             >
                               Setoran kamu
                             </Badge>
@@ -193,8 +193,8 @@ export async function DepositReviewQueue({
                               variant="outline"
                               className={
                                 isPaid
-                                  ? "border-status-approved/30 bg-status-approved/10 text-[9px] text-status-approved"
-                                  : "border-status-pending/30 bg-status-pending/10 text-[9px] text-status-pending"
+                                  ? "border-status-approved/30 bg-status-approved/10 text-[11px] text-status-approved"
+                                  : "border-status-pending/30 bg-status-pending/10 text-[11px] text-status-pending"
                               }
                             >
                               {isPaid ? "Lunas" : "Hutang"}
@@ -203,13 +203,13 @@ export async function DepositReviewQueue({
                           {isBatch ? (
                             <Badge
                               variant="outline"
-                              className="border-border/70 text-[9px] text-muted-foreground"
+                              className="border-border/70 text-[11px] text-muted-foreground"
                             >
                               {group.length} barang
                             </Badge>
                           ) : null}
                         </div>
-                        <p className="mt-0.5 text-[10px] text-muted-foreground">
+                        <p className="mt-1 text-xs text-muted-foreground">
                           @{first.requester?.username ?? "—"}
                           {" · "}
                           {formatDateTime(first.created_at)} · periode{" "}
@@ -221,7 +221,7 @@ export async function DepositReviewQueue({
 
                     <div className="flex items-center gap-3">
                       <div className="text-right">
-                        <p className="text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+                        <p className="text-xs tracking-[0.14em] text-muted-foreground uppercase">
                           Nilai
                         </p>
                         <Money
@@ -238,7 +238,7 @@ export async function DepositReviewQueue({
                         />
                       ) : first.status === "diverifikasi" ? (
                         isPaid ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-status-approved">
+                          <span className="inline-flex items-center gap-1 text-xs text-status-approved">
                             <BadgeCheck className="size-3.5" />
                             Sudah dibayar
                           </span>
@@ -254,29 +254,29 @@ export async function DepositReviewQueue({
                     </div>
                   </div>
 
-                  <div className="space-y-1.5 rounded-md border border-border/60 bg-background/25 p-3">
+                  <div className="space-y-2 rounded-md border border-border/60 bg-background/25 p-3">
                     {group.map((row) => (
                       <div
                         key={row.id}
-                        className="flex items-center justify-between gap-3 text-xs"
+                        className="flex items-center justify-between gap-3 text-sm"
                       >
                         <span className="flex min-w-0 items-center gap-2">
                           <ItemThumb
                             imagePath={row.item_image}
                             size="sm"
-                            className="size-7"
+                            className="size-8"
                           />
                           <span className="min-w-0">
-                            <span className="block truncate text-foreground">
+                            <span className="block truncate font-medium text-foreground">
                               {row.quantity}× {row.item_name ?? "Barang"}
                             </span>
                             {row.pack_contents ? (
-                              <span className="block truncate text-[10px] text-muted-foreground">
+                              <span className="block truncate text-xs text-muted-foreground">
                                 Isi: {row.pack_contents}
                               </span>
                             ) : null}
                           </span>
-                          <span className="shrink-0 text-muted-foreground">
+                          <span className="shrink-0 text-xs text-muted-foreground">
                             {STOCK_UNIT_LABEL}
                           </span>
                         </span>
@@ -285,14 +285,14 @@ export async function DepositReviewQueue({
                             <>
                               <Money
                                 value={row.unit_price}
-                                className="text-[10px] text-muted-foreground"
+                                className="text-xs text-muted-foreground"
                               />{" "}
                               ×{row.quantity}{" "}
                             </>
                           ) : null}
                           <Money
                             value={row.value}
-                            className="text-[11px] text-gold"
+                            className="text-xs font-medium text-gold"
                           />
                         </span>
                       </div>
@@ -300,7 +300,7 @@ export async function DepositReviewQueue({
                   </div>
 
                   {note ? (
-                    <p className="rounded-md border border-border/60 bg-background/25 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
+                    <p className="rounded-md border border-border/60 bg-background/25 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
                       <span className="font-medium text-foreground">
                         Catatan:
                       </span>{" "}
@@ -309,38 +309,21 @@ export async function DepositReviewQueue({
                   ) : null}
 
                   {batchId ? (
-                    <p className="text-[10px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Batch #{batchId.slice(0, 8).toUpperCase()}
                     </p>
                   ) : null}
 
                   {proofUrl ? (
-                    <a
-                      href={proofUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="block w-fit overflow-hidden rounded-lg border border-border/70 transition-colors hover:border-gold/40"
-                    >
-                      <Image
-                        src={proofUrl}
-                        alt="Bukti deposit"
-                        width={640}
-                        height={360}
-                        unoptimized
-                        className="max-h-40 w-auto object-contain"
-                      />
-                      <span className="block border-t border-border/60 px-3 py-1.5 text-[10px] text-gold">
-                        Buka bukti
-                      </span>
-                    </a>
+                    <ProofPreview url={proofUrl} alt="Bukti deposit" />
                   ) : (
-                    <p className="text-[10px] text-muted-foreground italic">
+                    <p className="text-xs text-muted-foreground italic">
                       Tanpa bukti.
                     </p>
                   )}
 
                   {rejectionReason ? (
-                    <p className="rounded-md border border-status-rejected/25 bg-status-rejected/8 px-3 py-2 text-[11px] leading-relaxed text-status-rejected">
+                    <p className="rounded-md border border-status-rejected/25 bg-status-rejected/8 px-3 py-2 text-xs leading-relaxed text-status-rejected">
                       Alasan penolakan: {rejectionReason}
                     </p>
                   ) : null}
@@ -350,7 +333,7 @@ export async function DepositReviewQueue({
           })}
 
           <div className="flex flex-col gap-3 border-t border-border/60 pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Total{" "}
               <span className="tnum font-medium text-foreground">
                 {result.total}

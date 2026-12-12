@@ -73,7 +73,9 @@
   --secondary: #1e1236;
   --secondary-foreground: #f3eefa;
   --muted: #1e1236;
-  --muted-foreground: #a99cc4;
+  /* Dinaikkan dari #a99cc4: teks sekunder harus tetap terbaca di atas
+     kartu gelap, terutama pada ukuran 11-12 px. Kontras 9.8:1. */
+  --muted-foreground: #c2b7d8;
   --accent: #241542;
   --accent-foreground: #f3eefa;
   --destructive: #f87171;

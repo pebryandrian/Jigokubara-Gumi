@@ -4,7 +4,7 @@ Sistem administrasi organisasi roleplay **Jigokubara-Gumi** untuk server
 **FiveM Kotakita**. Aplikasi ini adalah buku catatan resmi yang dapat diaudit;
 seluruh transaksi dan serah terima tetap dilakukan manual di dalam game.
 
-**Status: Fase 13 — stok berbasis pcs.** Berjalan di
+**Status: Fase 14 — paket withdraw.** Berjalan di
 **https://jigokubara-gumi.vercel.app**. Autentikasi (termasuk pemulihan kata
 sandi), pendaftaran pending, jabatan & permission, kerangka layout, manajemen
 anggota, audit log, **katalog brankas, stok, riwayat stok**,
@@ -12,7 +12,8 @@ anggota, audit log, **katalog brankas, stok, riwayat stok**,
 **setoran wajib dan pendapatan anggota**, **pengumuman internal dan arsip
 dokumen**, **master data dan pengaturan organisasi**, **crafting dengan
 persetujuan Waka**, **ekspor CSV dan ringkasan statistik dashboard**, serta
-**stok dalam pcs dengan harga per paket** sudah berfungsi.
+**stok dalam pcs dengan harga per paket**, dan **paket withdraw** (PAKET PYTHON,
+PAKET SMG MK2, FULL SET) sudah berfungsi.
 
 ---
 
@@ -621,6 +622,32 @@ Rp37.500. Stok 5.500 pcs → nilai stok Rp825.000.
 - `0033` menyesuaikan RPC `create_order`, `submit_deposit`, `submit_deposits`,
   dan `verify_deposit` agar memakai rumus proporsional di atas.
 
+## 7m. Paket Withdraw (migrasi 0034–0035)
+
+Selain paket setoran (`Paketan Tambang`), kini ada **paket siap ambil** yang
+muncul di tab Withdraw pada `/order`:
+
+| Paket | Isi |
+|---|---|
+| **PAKET PYTHON** | PYTHON 1, Peluru .44 Magnum 50, Medium Armor 2 |
+| **PAKET SMG MK2** | SMG MK2 1, Peluru 9mm 150, Medium Armor 2 |
+| **FULL SET** | PYTHON 1, Peluru .44 Magnum 50, Medium Armor 2, SMG MK2 1, Peluru 9mm 150 |
+
+- **Tanpa stok sendiri.** `items.bundle_kind = 'withdraw'`. Tersedia =
+  `min(floor(stok komponen / kebutuhan per paket))`, ditampilkan sebagai
+  "X paket" di form withdraw dan Kelola Barang.
+- **Harga = jumlah harga komponen**, dihitung sekali saat migrasi dan bisa
+  diubah Waka lewat Kelola Barang.
+- **Cadangan stok ikut komponen.** Satu baris `order_items` mewakili satu
+  paket (`bundle_item_id`), tetapi `reserved_stock_of` dan view stok
+  menghitungnya sebagai kebutuhan komponen.
+- **ACC mengurangi stok tiap komponen**, bukan paketnya. Penolakan/pembatalan
+  melepas cadangan seperti biasa.
+- Bahan crafting tidak bisa memakai paket (pemilih bahan menyaring
+  `is_bundle`).
+- `Paketan Tambang` tetap `bundle_kind = 'deposit'`: stok masuk komponen saat
+  setoran diverifikasi.
+
 ---
 
 ## 8. Database
@@ -730,8 +757,8 @@ npm run check:security  # uji RLS/RPC memakai akun uji (butuh akun di docs/TEST_
 node scripts/build-apply-all.mjs  # gabungkan ulang supabase/apply_all.sql
 ```
 
-Hasil verifikasi terakhir: **lint, typecheck, build lulus**, **287 pemeriksaan
-database offline + 9 CSV + 7 tanggal + 10 stok + 7 konversi pcs lulus**, serta
+Hasil verifikasi terakhir: **lint, typecheck, build lulus**, **305 pemeriksaan
+database offline + 9 CSV + 7 tanggal + 13 stok + 7 konversi pcs lulus**, serta
 **`check:supabase` dan `check:security` (48 pemeriksaan) lulus terhadap proyek
 Supabase nyata** (lihat `docs/TESTING.md`).
 

@@ -139,6 +139,18 @@ export interface Item {
   sort_order: number;
   created_at: string;
   updated_at: string;
+  /** Jenis paket: setoran atau paket ambil (withdraw). */
+  bundle_kind?: BundleKind | null;
+}
+
+/** Paket setoran: stok masuk komponen saat verifikasi. */
+export type BundleKind = "deposit" | "withdraw";
+
+export interface BundleContent {
+  item_id: string;
+  item_name: string;
+  quantity: number;
+  available_stock?: number;
 }
 
 export interface ItemStock extends Item {
@@ -152,8 +164,12 @@ export interface ItemStock extends Item {
   available_pcs: number;
   stock_status: StockStatus;
   stock_value: number | null;
-  /** Barang paket setoran: stoknya masuk sebagai komponen, bukan dirinya. */
+  /** Barang paket: stoknya dihitung dari komponen, bukan dirinya. */
   is_bundle: boolean;
+  /** Untuk paket withdraw: berapa paket yang bisa diambil sekarang. */
+  bundle_available?: number;
+  /** Isi paket, untuk ditampilkan di antarmuka. */
+  bundle_contents?: BundleContent[];
   category_name?: string | null;
 }
 
@@ -207,6 +223,9 @@ export interface OrderItem {
   subtotal: number | null;
   item_image?: string | null;
   category_name?: string | null;
+  /** Terisi bila baris ini mewakili satu paket withdraw. */
+  bundle_item_id?: string | null;
+  bundle_contents?: BundleContent[];
 }
 
 export interface Order {
