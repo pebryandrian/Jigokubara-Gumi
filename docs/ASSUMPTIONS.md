@@ -1080,6 +1080,25 @@ paling aman untuk keamanan dan operasional organisasi.
      `$KK` karena berkas itu untuk diolah (Excel/Sheets); format mata uang
      pada sel akan mengubah tipe datanya.
 
+## Fase 24 - Ikon Attachment (keputusan)
+
+197. **Empat ikon Attachment dipasang lewat migrasi `0044`, bukan ditanam di
+     kode.** Berkas `extended_pistol.webp`, `extended_smg.webp`,
+     `at_suppressor.webp`, dan `compensator.webp` sudah ada di
+     `public/images/item-inventory` sejak commit `af5dc2d`, tetapi tidak
+     dirujuk migrasi mana pun sehingga `image_path` keempat barang tetap
+     `null` dan antarmuka menampilkan ikon kategori kunci pas. Pemetaan
+     disimpan di migrasi (pola yang sama dengan `0017`/`0029`) agar database
+     baru ikut benar tanpa langkah manual.
+198. **Migrasi `0043` sempat menghapus cadangan stok Bisnis, diperbaiki di
+     `0045`.** Saat membuat ulang view `item_stock` untuk mengecualikan
+     preorder, cabang `business_deal_items` yang berstatus `menunggu` ikut
+     terbuang. Akibatnya `available_stock` tidak lagi memperhitungkan barang
+     keluar yang sudah dijanjikan ke mitra, sehingga stok bisa dijanjikan dua
+     kali. `0045` mengembalikan cabang itu sambil mempertahankan aturan
+     preorder. Uji regresi ditambahkan ("barang keluar dicadangkan selama
+     menunggu") agar kejadian serupa tertangkap.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,

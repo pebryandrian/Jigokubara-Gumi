@@ -819,6 +819,31 @@ check(
     where i.image_path = '/images/item-inventory/' || e.file_name
   `)) === 13
 );
+check(
+  "ikon attachment terpasang",
+  (await scalar(`
+    with expected (item_name, file_name) as (
+      values
+        ('EXTENDED PISTOL', 'extended_pistol.webp'),
+        ('EXTENDED SMG', 'extended_smg.webp'),
+        ('SUPRESOR SMG', 'at_suppressor.webp'),
+        ('COMPENSATOR PYTHON', 'compensator.webp')
+    )
+    select count(*)::int
+    from expected e
+    join public.items i on lower(btrim(i.name)) = lower(btrim(e.item_name))
+    where i.image_path = '/images/item-inventory/' || e.file_name
+  `)) === 4
+);
+check(
+  "semua barang Attachment punya ikon sendiri",
+  (await scalar(`
+    select count(*)::int
+    from public.items i
+    join public.categories c on c.id = i.category_id
+    where c.name = 'Attachment' and i.image_path is null
+  `)) === 0
+);
 await reset();
 check(
   "restock menulis audit log",
@@ -2647,14 +2672,18 @@ check(
     [dealId]
   )) === "menunggu"
 );
+const singkongReserved = await scalar(
+  "select public.business_reserved_stock_of($1)",
+  [singkongId]
+);
+const singkongAvailable = await scalar(
+  "select available_stock from public.item_stock where id = $1",
+  [singkongId]
+);
 check(
   "barang keluar dicadangkan selama menunggu",
-  (await scalar("select public.business_reserved_stock_of($1)", [singkongId])) ===
-    1000 &&
-    (await scalar(
-      "select available_stock from public.item_stock where id = $1",
-      [singkongId]
-    )) === 0
+  Number(singkongReserved) === 1000 && Number(singkongAvailable) === 0,
+  `reserved=${singkongReserved} available=${singkongAvailable}`
 );
 
 // Aniki tidak punya orders.review.
