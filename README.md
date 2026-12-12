@@ -235,6 +235,7 @@ Script bersifat idempoten dan menulis satu baris audit log
 | `/` | Publik — landing page (anggota aktif dialihkan ke `/dashboard`) |
 | `/login`, `/register` | Publik |
 | `/dashboard`, `/ringkasan`, `/brankas`, `/order`, `/deposits`, `/payroll`, `/announcements` | Anggota aktif |
+| `/ringkasan-keuangan` | `orders.review` atau `deposits.review` |
 | `/kelola` | `catalog.manage` atau `inventory.manage` |
 | `/treasury`, `/transactions` | `treasury.read` |
 | `/persetujuan` | `orders.review` atau `deposits.review` (tab menyesuaikan izin) |
@@ -678,6 +679,24 @@ muncul di tab Withdraw pada `/order`:
 - Menu **Ringkasan Saya** tampil di grup Utama untuk semua anggota.
 - Bukan pengganti `/treasury`/`/transactions`; kedua halaman itu tetap khusus
   pemegang `treasury.read` dan mencatat uang tunai organisasi.
+
+## 7o. Ringkasan Keuangan (`/ringkasan-keuangan`)
+
+- Halaman pengelola (izin `orders.review` atau `deposits.review`; Oyabun
+  otomatis) untuk melihat **semua** hutang anggota dalam satu tempat.
+- Kartu ringkasan: total setoran belum dibayar, total hutang withdraw, posisi
+  bersih (selisih keduanya, hanya informasi), dan jumlah withdraw hutang yang
+  masih menunggu keputusan.
+- **Setoran Belum Dibayar** — dikelompokkan per anggota, dengan jumlah setoran,
+  total nilai, rincian singkat, dan tombol **Tandai lunas**
+  (`settle_deposit_payment`). Setoran milik sendiri ditandai dan tombolnya mati.
+- **Hutang Withdraw** — daftar order `payment_status = 'hutang'` yang sudah
+  disetujui/selesai, lengkap isi barang dan tombol **Tandai lunas**
+  (`settle_order_payment`). Order hutang yang masih `menunggu` ikut tampil
+  sebagai "Belum jadi hutang" tanpa tombol.
+- Opsi **Hutang** juga tersedia sebagai sub-tab di `/persetujuan`: pada
+  Withdraw (order disetujui/selesai yang belum dibayar) dan pada Setoran
+  (setoran terverifikasi yang belum dibayar).
 
 ---
 

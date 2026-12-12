@@ -821,6 +821,27 @@ paling aman untuk keamanan dan operasional organisasi.
      peramban mencatat peringatan. `animatableColor()` di `brand-flight.tsx`
      mengubahnya menjadi `rgb()`/`rgba()` lewat canvas.
 
+## Fase 18 - Ringkasan Keuangan Pengelola (keputusan)
+
+164. **Waka/Oyabun punya satu halaman utang anggota (`/ringkasan-keuangan`).**
+     Sebelumnya setoran belum dibayar hanya terlihat sebagai rekap per anggota
+     di `/payroll`, sedangkan hutang withdraw hanya daftar per order tanpa
+     total. Halaman baru menggabungkan keduanya: kartu total, setoran belum
+     dibayar per anggota, dan daftar hutang withdraw per order — masing-masing
+     dengan tombol **Tandai lunas**.
+165. **Sub-tab "Hutang" di Persetujuan.** Withdraw menampilkan order
+     `payment_status = 'hutang'` yang sudah disetujui/selesai (hutang baru
+     terjadi setelah ACC). Setoran menampilkan setoran terverifikasi yang
+     belum dibayar. Keduanya memakai filter `payment` yang sama dengan
+     Ringkasan Keuangan.
+166. **Order hutang yang masih menunggu tetap ditampilkan, tanpa tombol.**
+     Di Ringkasan Keuangan ia berlabel "Belum jadi hutang" dan tidak dihitung
+     dalam total hutang, supaya angka utang hanya berisi yang sudah pasti.
+167. **Pelunasan dari Ringkasan Keuangan memakai RPC yang sudah ada.**
+     Setoran memakai `settle_deposit_payment` (tanpa membuat payroll), withdraw
+     memakai `settle_order_payment`. Keduanya idempoten dan menolak pelunasan
+     bila status belum memenuhi syarat.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,

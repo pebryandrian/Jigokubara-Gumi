@@ -79,6 +79,7 @@ function mapRpcError(message: string) {
 function revalidateOrders() {
   revalidatePath("/order");
   revalidatePath("/persetujuan");
+  revalidatePath("/ringkasan-keuangan");
   revalidatePath("/brankas");
   revalidatePath("/kelola");
   revalidatePath("/dashboard");

@@ -2,7 +2,7 @@ import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
 import { getProofUrls } from "@/services/proofs";
-import type { Order, OrderItem, OrderStatus } from "@/types";
+import type { Order, OrderItem, OrderPaymentStatus, OrderStatus } from "@/types";
 
 export interface OrderListResult {
   items: Order[];
@@ -347,6 +347,10 @@ export async function getMyWithdrawDebt(): Promise<MyWithdrawDebt> {
 
 export async function listOrdersForReview(options: {
   status?: OrderStatus | "all";
+  /** Saring status pembayaran; `hutang` dipakai opsi "Hutang". */
+  payment?: OrderPaymentStatus | "all";
+  /** Batasi ke order yang sudah disetujui/selesai (hutang sudah terjadi). */
+  debtOnly?: boolean;
   search?: string;
   page?: number;
   perPage?: number;
@@ -356,22 +360,35 @@ export async function listOrdersForReview(options: {
   const perPage = options.perPage ?? 15;
   const from = (page - 1) * perPage;
 
-  const buildQuery = (columns: string) => {
+  const buildQuery = (columns: string, withPayment: boolean) => {
     let query = supabase.from("orders").select(columns, { count: "exact" });
 
     if (options.status && options.status !== "all") {
       query = query.eq("status", options.status);
     }
 
+    // Hutang baru dianggap ada setelah withdraw disetujui.
+    if (options.debtOnly) {
+      query = query.in("status", ["disetujui", "selesai"]);
+    }
+
+    if (withPayment && options.payment && options.payment !== "all") {
+      query = query.eq("payment_status", options.payment);
+    }
+
     return query
-      .order("created_at", { ascending: options.status === "menunggu" })
+      .order("created_at", {
+        ascending: options.status === "menunggu" || Boolean(options.debtOnly),
+      })
       .range(from, from + perPage - 1);
   };
 
-  let { data, count, error } = await buildQuery(ORDER_COLUMNS);
+  let { data, count, error } = await buildQuery(ORDER_COLUMNS, true);
 
+  // Kolom `payment_status` belum ada sebelum migrasi 0022: ulangi tanpa
+  // filter pembayaran agar daftar tetap tampil.
   if (isMissingPaymentColumn(error)) {
-    ({ data, count, error } = await buildQuery(ORDER_COLUMNS_LEGACY));
+    ({ data, count, error } = await buildQuery(ORDER_COLUMNS_LEGACY, false));
   }
 
   if (error) {
@@ -425,4 +442,61 @@ export async function countOrdersByStatus(
     .eq("status", status);
 
   return count ?? 0;
+}
+
+export interface WithdrawDebtSummary {
+  items: Order[];
+  totalAmount: number;
+  count: number;
+  /** Order hutang yang masih menunggu keputusan (belum menjadi hutang). */
+  pending: Order[];
+  pendingCount: number;
+  error?: string;
+}
+
+/**
+ * Seluruh hutang withdraw yang sudah terjadi (order disetujui/selesai),
+ * plus yang masih menunggu keputusan. Dipakai Ringkasan Keuangan agar
+ * Waka/Oyabun melihat satu daftar utang anggota beserta tombol pelunasan.
+ */
+export async function listWithdrawDebts(
+  limit = 200
+): Promise<WithdrawDebtSummary> {
+  const [result, pending] = await Promise.all([
+    listOrdersForReview({
+      status: "all",
+      payment: "hutang",
+      debtOnly: true,
+      page: 1,
+      perPage: limit,
+    }),
+    listOrdersForReview({
+      status: "menunggu",
+      payment: "hutang",
+      page: 1,
+      perPage: limit,
+    }),
+  ]);
+
+  if (result.error) {
+    return {
+      items: [],
+      totalAmount: 0,
+      count: 0,
+      pending: [],
+      pendingCount: 0,
+      error: result.error,
+    };
+  }
+
+  return {
+    items: result.items,
+    totalAmount: result.items.reduce(
+      (sum, order) => sum + order.total_bersih,
+      0
+    ),
+    count: result.items.length,
+    pending: pending.error ? [] : pending.items,
+    pendingCount: pending.error ? 0 : pending.total,
+  };
 }

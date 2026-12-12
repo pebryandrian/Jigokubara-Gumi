@@ -11,6 +11,7 @@ import type {
   DepositStatus,
   EarningsRow,
   ItemUnit,
+  OrderPaymentStatus,
   Payroll,
 } from "@/types";
 
@@ -317,6 +318,8 @@ export async function getMyDepositProgress(): Promise<{
 
 export async function listDepositsForReview(options: {
   status?: DepositStatus | "all";
+  /** Saring status pembayaran; `hutang` dipakai opsi "Hutang". */
+  payment?: OrderPaymentStatus | "all";
   page?: number;
   perPage?: number;
 }): Promise<{
@@ -332,11 +335,15 @@ export async function listDepositsForReview(options: {
   const perPage = options.perPage ?? 15;
   const from = (page - 1) * perPage;
 
-  const buildQuery = (columns: string) => {
+  const buildQuery = (columns: string, withPayment: boolean) => {
     let query = supabase.from("deposits").select(columns, { count: "exact" as const });
 
     if (options.status && options.status !== "all") {
       query = query.eq("status", options.status);
+    }
+
+    if (withPayment && options.payment && options.payment !== "all") {
+      query = query.eq("payment_status", options.payment);
     }
 
     return query
@@ -344,11 +351,12 @@ export async function listDepositsForReview(options: {
       .range(from, from + perPage - 1);
   };
 
-  let result = await buildQuery(DEPOSIT_COLUMNS);
+  let result = await buildQuery(DEPOSIT_COLUMNS, true);
 
   if (result.error && isMissingPaymentColumn(result.error.message)) {
     result = (await buildQuery(
-      DEPOSIT_COLUMNS_LEGACY
+      DEPOSIT_COLUMNS_LEGACY,
+      false
     )) as unknown as typeof result;
   }
 
@@ -427,6 +435,62 @@ export async function countDepositsByStatus(
     .eq("status", status);
 
   return count ?? 0;
+}
+
+/** Banyak setoran terverifikasi yang nilainya masih hutang. */
+export async function countUnpaidDeposits(): Promise<number> {
+  const supabase = await createClient();
+  const { count, error } = await supabase
+    .from("deposits")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "diverifikasi")
+    .eq("payment_status", "hutang")
+    .is("payroll_id", null);
+
+  // Sebelum migrasi 0025, semua setoran terverifikasi dianggap belum dibayar.
+  if (error) {
+    return countDepositsByStatus("diverifikasi");
+  }
+
+  return count ?? 0;
+}
+
+export interface UnpaidDepositSummary {
+  items: Deposit[];
+  totalAmount: number;
+  /** Anggota yang masih punya setoran belum dibayar. */
+  memberCount: number;
+  error?: string;
+}
+
+/**
+ * Seluruh setoran terverifikasi yang belum dibayar, lengkap dengan data
+ * anggota. Dipakai Ringkasan Keuangan untuk mengelompokkan utang kantor
+ * per anggota dan menyediakan tombol pelunasan.
+ */
+export async function listUnpaidDeposits(
+  limit = 300
+): Promise<UnpaidDepositSummary> {
+  const result = await listDepositsForReview({
+    status: "diverifikasi",
+    payment: "hutang",
+    page: 1,
+    perPage: limit,
+  });
+
+  if (result.error) {
+    return { items: [], totalAmount: 0, memberCount: 0, error: result.error };
+  }
+
+  const items = result.items.filter(
+    (row) => row.payment_status === "hutang" && !row.payroll_id
+  );
+
+  return {
+    items,
+    totalAmount: items.reduce((sum, row) => sum + row.value, 0),
+    memberCount: new Set(items.map((row) => row.user_id)).size,
+  };
 }
 
 export async function listEarnings(): Promise<{

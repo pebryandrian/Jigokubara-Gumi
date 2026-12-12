@@ -20,6 +20,7 @@ export interface NavItem {
   icon:
     | "dashboard"
     | "summary"
+    | "finance"
     | "organization"
     | "treasury"
     | "inventory"
@@ -75,12 +76,25 @@ export const NAVIGATION: NavGroup[] = [
         anyPermission: ["orders.review", "deposits.review"],
       },
       { href: "/deposits", label: "Setoran Wajib", icon: "deposits" },
-      { href: "/payroll", label: "Pendapatan", icon: "payroll" },
+      {
+        // Pendapatan adalah alat pembayaran Waka/Oyabun. Anggota biasa
+        // memakai Ringkasan Saya, yang juga memuat status pembayarannya.
+        href: "/payroll",
+        label: "Pendapatan",
+        icon: "payroll",
+        permission: "payroll.pay",
+      },
     ],
   },
   {
     label: "Keuangan",
     items: [
+      {
+        href: "/ringkasan-keuangan",
+        label: "Ringkasan Keuangan",
+        icon: "finance",
+        anyPermission: ["orders.review", "deposits.review"],
+      },
       {
         href: "/treasury",
         label: "Brankas Uang",

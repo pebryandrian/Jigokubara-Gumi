@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { BadgeCheck, Clock3, HandCoins } from "lucide-react";
+import { BadgeCheck, Clock3, HandCoins, Wallet } from "lucide-react";
 import {
   countDepositsByStatus,
+  countUnpaidDeposits,
   listDepositsForReview,
 } from "@/services/deposits";
 import { Pagination } from "@/components/layout/pagination";
@@ -20,12 +21,13 @@ import { STOCK_UNIT_LABEL } from "@/lib/stock";
 import type { Deposit, DepositStatus } from "@/types";
 
 const SUB_TABS: {
-  value: DepositStatus | "all";
+  value: DepositStatus | "all" | "hutang";
   label: string;
   icon: typeof Clock3;
 }[] = [
   { value: "menunggu", label: "Menunggu", icon: Clock3 },
   { value: "diverifikasi", label: "Diverifikasi", icon: BadgeCheck },
+  { value: "hutang", label: "Hutang", icon: Wallet },
   { value: "all", label: "Semua", icon: HandCoins },
 ];
 
@@ -59,7 +61,7 @@ function groupDeposits(rows: Deposit[]): Deposit[][] {
 
 interface DepositReviewQueueProps {
   currentUserId: string;
-  sub: DepositStatus | "all";
+  sub: DepositStatus | "all" | "hutang";
   page: number;
 }
 
@@ -68,10 +70,17 @@ export async function DepositReviewQueue({
   sub,
   page,
 }: DepositReviewQueueProps) {
-  const [result, pendingCount, verifiedCount] = await Promise.all([
-    listDepositsForReview({ status: sub, page, perPage: 15 }),
+  const isDebt = sub === "hutang";
+
+  const [result, pendingCount, verifiedCount, unpaidCount] = await Promise.all([
+    listDepositsForReview(
+      isDebt
+        ? { status: "diverifikasi", payment: "hutang", page, perPage: 15 }
+        : { status: sub as DepositStatus | "all", page, perPage: 15 }
+    ),
     countDepositsByStatus("menunggu"),
     countDepositsByStatus("diverifikasi"),
+    countUnpaidDeposits(),
   ]);
 
   return (
@@ -81,16 +90,25 @@ export async function DepositReviewQueue({
           variant="outline"
           className="gap-1.5 border-status-pending/30 bg-status-pending/10 px-2.5 py-1 text-xs text-status-pending"
         >
-          <Clock3 className="size-3" />
+          <Clock3 className="size-3.5" />
           {pendingCount} menunggu
         </Badge>
         <Badge
           variant="outline"
           className="gap-1.5 border-status-approved/30 bg-status-approved/10 px-2.5 py-1 text-xs text-status-approved"
         >
-          <BadgeCheck className="size-3" />
+          <BadgeCheck className="size-3.5" />
           {verifiedCount} terverifikasi
         </Badge>
+        {unpaidCount > 0 ? (
+          <Badge
+            variant="outline"
+            className="gap-1.5 border-status-pending/30 bg-status-pending/10 px-2.5 py-1 text-xs text-status-pending"
+          >
+            <Wallet className="size-3.5" />
+            {unpaidCount} belum dibayar
+          </Badge>
+        ) : null}
       </div>
 
       <div className="flex flex-wrap items-center gap-2 border-b border-border/70 pb-1">
@@ -104,7 +122,7 @@ export async function DepositReviewQueue({
                 : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
-            <item.icon className="size-3.5" />
+            <item.icon className="size-4" />
             {item.label}
             {item.value === "menunggu" && pendingCount > 0 ? (
               <span className="tnum rounded-full border border-status-pending/30 bg-status-pending/10 px-1.5 py-0.5 text-xs text-status-pending">
@@ -127,7 +145,9 @@ export async function DepositReviewQueue({
               title={
                 sub === "menunggu"
                   ? "Tidak ada setoran menunggu"
-                  : "Tidak ada setoran pada filter ini"
+                  : sub === "hutang"
+                    ? "Tidak ada setoran belum dibayar"
+                    : "Tidak ada setoran pada filter ini"
               }
             />
           </CardContent>
@@ -173,7 +193,7 @@ export async function DepositReviewQueue({
                           {isSelf ? (
                             <Badge
                               variant="outline"
-                              className="border-gold/30 bg-gold/10 text-[11px] text-gold"
+                              className="border-gold/30 bg-gold/10 text-xs text-gold"
                             >
                               Setoran kamu
                             </Badge>
@@ -193,8 +213,8 @@ export async function DepositReviewQueue({
                               variant="outline"
                               className={
                                 isPaid
-                                  ? "border-status-approved/30 bg-status-approved/10 text-[11px] text-status-approved"
-                                  : "border-status-pending/30 bg-status-pending/10 text-[11px] text-status-pending"
+                                  ? "border-status-approved/30 bg-status-approved/10 text-xs text-status-approved"
+                                  : "border-status-pending/30 bg-status-pending/10 text-xs text-status-pending"
                               }
                             >
                               {isPaid ? "Lunas" : "Hutang"}
@@ -203,7 +223,7 @@ export async function DepositReviewQueue({
                           {isBatch ? (
                             <Badge
                               variant="outline"
-                              className="border-border/70 text-[11px] text-muted-foreground"
+                              className="border-border/70 text-xs text-muted-foreground"
                             >
                               {group.length} barang
                             </Badge>
@@ -239,7 +259,7 @@ export async function DepositReviewQueue({
                       ) : first.status === "diverifikasi" ? (
                         isPaid ? (
                           <span className="inline-flex items-center gap-1 text-xs text-status-approved">
-                            <BadgeCheck className="size-3.5" />
+                            <BadgeCheck className="size-4" />
                             Sudah dibayar
                           </span>
                         ) : (

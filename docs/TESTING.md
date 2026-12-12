@@ -6,7 +6,7 @@
 |---|---|
 | `npm run lint` | Lulus, 0 error |
 | `npm run typecheck` | Lulus |
-| `npm run build` | Lulus, 34 rute + proxy |
+| `npm run build` | Lulus, 35 rute + proxy |
 | `npm run test:db` | **305 pemeriksaan lulus**, 0 gagal (offline, PGlite) |
 | `npm run test:csv` | **9 pemeriksaan lulus**, 0 gagal (pembentuk CSV) |
 | `npm run test:dates` | **7 pemeriksaan lulus**, 0 gagal (helper tanggal) |
@@ -27,7 +27,7 @@ Akun uji yang dipakai tercatat di [`TEST_ACCOUNTS.md`](TEST_ACCOUNTS.md).
 |---|---|
 | `npm run lint` | Lulus, 0 error |
 | `npm run typecheck` (`tsc --noEmit`) | Lulus |
-| `npm run build` | Lulus, 34 rute + proxy |
+| `npm run build` | Lulus, 35 rute + proxy |
 | `npm run test:db` | **287 pemeriksaan lulus**, 0 gagal |
 | `npm run test:csv` | **9 pemeriksaan lulus**, 0 gagal |
 | `npm run test:dates` | **7 pemeriksaan lulus**, 0 gagal |
@@ -649,6 +649,12 @@ Diukur dari dalam fungsi Vercel (region `sin1`) dan dari peramban.
       login. Menu **Ringkasan Saya** tampil untuk semua anggota aktif.
 - [ ] Withdraw `hutang` yang masih `menunggu` hanya muncul sebagai "menunggu"
       dan belum masuk total hutang.
+- [ ] `/ringkasan-keuangan` (Waka/Oyabun): setoran belum dibayar dikelompokkan
+      per anggota dan hutang withdraw tampil per order, masing-masing dengan
+      tombol **Tandai lunas**. Aniki ditolak ke `/no-access`.
+- [ ] Sub-tab **Hutang** di `/persetujuan?tab=withdraw` hanya menampilkan order
+      disetujui/selesai berstatus hutang; sub-tab **Hutang** di
+      `?tab=setoran` hanya setoran terverifikasi yang belum dibayar.
 
 ### 2.5 Uji RPC langsung (bukan UI)
 
