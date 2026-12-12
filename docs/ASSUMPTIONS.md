@@ -1033,6 +1033,13 @@ paling aman untuk keamanan dan operasional organisasi.
 186. **Tombol "Tambah ke Keranjang" memakai aksen emas.** Sebelumnya berlatar
      `secondary` dengan teks biasa sehingga menyatu dengan kartu. Kini bergaris
      dan berlatar emas tipis agar terbaca sebagai tombol aksi.
+187. **Kartu terpilih harus berlatar solid.** `bg-gold/[0.07]` dan `bg-card`
+     sama-sama menulis `background-color`, sehingga kelas emas transparan
+     menimpa latar kartu. Akibatnya pola seigaiha di `body` menembus kartu dan
+     kolom jumlah yang semula `bg-secondary` ikut menyatu. Kartu terpilih kini
+     memakai `color-mix(in oklab, var(--card), var(--gold) 10%)` (dengan
+     fallback `var(--card)`), dan kolom jumlah menjadi sumur `bg-background`
+     bergaris emas dengan angka lebih besar.
 
 ## Fase berikutnya (belum dikerjakan)
 

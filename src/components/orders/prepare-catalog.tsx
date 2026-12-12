@@ -518,7 +518,10 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
                   key={item.id}
                   className={`relative flex flex-col gap-3 rounded-xl border p-3.5 transition-colors ${
                     active
-                      ? "border-gold/55 bg-gold/[0.07]"
+                      ? // Latar harus solid: `bg-gold/..` saja akan menimpa
+                        // `bg-card` sehingga pola seigaiha di body tembus dan
+                        // seluruh isi kartu terlihat menyatu dengan halaman.
+                        "border-gold/60 bg-[color-mix(in_oklab,var(--card),var(--gold)_10%)]"
                       : "border-border bg-card hover:border-gold/30"
                   } ${disabled ? "opacity-70" : ""}`}
                 >
@@ -597,7 +600,7 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
                       </div>
 
                       {dualPrice ? (
-                        <div className="flex rounded-md border border-border bg-secondary/60 p-0.5">
+                        <div className="flex rounded-md border border-gold/20 bg-background/70 p-0.5">
                           {(
                             [
                               { value: "bersih" as const, label: "Putih" },
@@ -628,17 +631,23 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
                     {active ? (
                       <div className="space-y-1.5">
                         <div className="flex items-center gap-2">
-                          <Input
-                            inputMode="numeric"
-                            value={quantity}
-                            onChange={(event) =>
-                              setQuantity(item, event.target.value)
-                            }
-                            aria-label={`Jumlah ${item.name}`}
-                            className={`h-9 border-border bg-secondary px-2 text-center text-sm ${
-                              overStock ? "border-destructive" : ""
+                          <div
+                            className={`flex flex-1 items-center rounded-md border bg-background transition-colors ${
+                              overStock
+                                ? "border-destructive/70"
+                                : "border-gold/30 focus-within:border-gold/70"
                             }`}
-                          />
+                          >
+                            <Input
+                              inputMode="numeric"
+                              value={quantity}
+                              onChange={(event) =>
+                                setQuantity(item, event.target.value)
+                              }
+                              aria-label={`Jumlah ${item.name}`}
+                              className="h-9 border-0 bg-transparent px-2 text-center text-base font-semibold text-foreground shadow-none focus-visible:ring-0 dark:bg-transparent"
+                            />
+                          </div>
                           <span className="shrink-0 text-[11px] text-muted-foreground">
                             {stockUnit(item)}
                           </span>
@@ -648,7 +657,7 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
                             size="sm"
                             onClick={() => removeFromCart(item)}
                             aria-label={`Hapus ${item.name} dari keranjang`}
-                            className="h-9 shrink-0 px-2 text-muted-foreground hover:text-destructive"
+                            className="h-9 shrink-0 px-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                           >
                             <Trash2 className="size-4" />
                           </Button>
