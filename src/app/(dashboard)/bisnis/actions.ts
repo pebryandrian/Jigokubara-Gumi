@@ -23,6 +23,9 @@ function mapRpcError(message: string) {
   if (normalized.includes("barang haram")) {
     return "Menu Bisnis hanya untuk barang kategori Barang Haram.";
   }
+  if (normalized.includes("tidak punya stok sendiri")) {
+    return "Paket tidak punya stok sendiri. Pilih barang komponennya.";
+  }
   if (normalized.includes("mitra")) {
     return "Nama kelompok mitra harus 2–80 karakter.";
   }

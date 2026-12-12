@@ -309,19 +309,22 @@ export async function listBusinessItems(): Promise<{
 
   const items = (
     (data ?? []) as unknown as Record<string, unknown>[]
-  ).map((row) => ({
-    ...(row as unknown as ItemStock),
-    sell_price: toNullableNumber(row.sell_price),
-    sell_price_kotor: toNullableNumber(row.sell_price_kotor),
-    deposit_price: toNullableNumber(row.deposit_price),
-    physical_stock: toNumber(row.physical_stock),
-    reserved_stock: toNumber(row.reserved_stock),
-    available_stock: toNumber(row.available_stock),
-    available_pcs: toNumber(row.available_pcs),
-    pack_size: Math.max(1, toNumber(row.pack_size ?? 1)),
-    is_bundle: Boolean(row.is_bundle),
-    category_name: haram.name,
-  }));
+  )
+    // Paket tidak punya stok sendiri; RPC juga menolaknya.
+    .filter((row) => !row.is_bundle)
+    .map((row) => ({
+      ...(row as unknown as ItemStock),
+      sell_price: toNullableNumber(row.sell_price),
+      sell_price_kotor: toNullableNumber(row.sell_price_kotor),
+      deposit_price: toNullableNumber(row.deposit_price),
+      physical_stock: toNumber(row.physical_stock),
+      reserved_stock: toNumber(row.reserved_stock),
+      available_stock: toNumber(row.available_stock),
+      available_pcs: toNumber(row.available_pcs),
+      pack_size: Math.max(1, toNumber(row.pack_size ?? 1)),
+      is_bundle: Boolean(row.is_bundle),
+      category_name: haram.name,
+    }));
 
   return { items };
 }

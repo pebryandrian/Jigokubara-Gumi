@@ -386,6 +386,18 @@ begin
         using errcode = '22023';
     end if;
 
+    -- Paket tidak punya stok sendiri: stoknya milik komponen. Memilih paket
+    -- akan membuat stok hantu, jadi arahkan ke komponennya.
+    if exists (
+      select 1
+      from public.item_bundle_contents bc
+      where bc.bundle_item_id = v_item.id
+    ) then
+      raise exception 'Paket "%" tidak punya stok sendiri. Pilih barang komponennya.',
+        v_item.name
+        using errcode = '22023';
+    end if;
+
     -- Harga per pcs saat ini, dipakai sebagai pembanding nilai barter.
     v_price := null;
     if coalesce(v_item.deposit_price, v_item.sell_price, v_item.sell_price_kotor) is not null then

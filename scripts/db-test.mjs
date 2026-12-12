@@ -2734,7 +2734,34 @@ await expectError(
     ),
   "tidak mencukupi"
 );
+
+// Paket tidak punya stok sendiri, jadi tidak boleh dipakai.
+// Paketan Tambang ada di kategori Disnaker, jadi untuk menguji aturan paket
+// di Barang Haram, salah satu barang dijadikan paket sementara.
 await reset();
+await db.query(
+  "insert into public.item_bundle_contents (bundle_item_id, component_item_id, quantity) values ($1, $2, 1)",
+  [jamurId, singkongId]
+);
+await setUser(aniki);
+await expectError(
+  "paket ditolak di menu Bisnis",
+  () =>
+    db.query(
+      "select public.submit_business_deal($1, $2::jsonb, $3::jsonb, null)",
+      [
+        "Mitra Paket",
+        JSON.stringify([{ item_id: jamurId, quantity: 1 }]),
+        "[]",
+      ]
+    ),
+  "stok sendiri"
+);
+await reset();
+await db.query(
+  "delete from public.item_bundle_contents where bundle_item_id = $1",
+  [jamurId]
+);
 
 // Penolakan melepas cadangan.
 await setUser(waka);
