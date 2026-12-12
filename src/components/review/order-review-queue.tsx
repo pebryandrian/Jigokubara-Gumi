@@ -226,24 +226,24 @@ export async function OrderReviewQueue({
                     </div>
                   </div>
 
-                  <div className="space-y-1.5 rounded-md border border-border/60 bg-background/25 p-3">
+                  <div className="space-y-2 rounded-md border border-border/60 bg-background/25 p-3">
                     {(order.items ?? []).map((item) => (
                       <div
                         key={item.id}
-                        className="flex items-center justify-between gap-3 text-xs"
+                        className="flex flex-col gap-1.5 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3"
                       >
-                        <span className="flex min-w-0 items-center gap-2">
+                        <span className="flex min-w-0 items-start gap-2 sm:items-center">
                           <ItemThumb
                             imagePath={item.item_image}
                             size="sm"
-                            className="size-7"
+                            className="mt-0.5 size-8 shrink-0 sm:mt-0"
                           />
                           <span className="min-w-0">
-                            <span className="block truncate text-foreground">
+                            <span className="block font-medium text-foreground">
                               {item.item_name}
                             </span>
                             {item.bundle_contents && item.bundle_contents.length > 0 ? (
-                              <span className="block truncate text-[11px] text-muted-foreground">
+                              <span className="block text-xs text-muted-foreground">
                                 Isi:{" "}
                                 {item.bundle_contents
                                   .map(
@@ -254,18 +254,19 @@ export async function OrderReviewQueue({
                               </span>
                             ) : null}
                           </span>
-                          <span className="tnum shrink-0 text-muted-foreground">
-                            ×{item.quantity} {item.bundle_item_id ? "paket" : STOCK_UNIT_LABEL}
+                          <span className="tnum shrink-0 text-xs text-muted-foreground">
+                            ×{item.quantity}{" "}
+                            {item.bundle_item_id ? "paket" : STOCK_UNIT_LABEL}
                           </span>
                         </span>
-                        <span className="shrink-0 text-right">
+                        <span className="shrink-0 pl-10 text-right sm:pl-0">
                           <Money
                             value={item.subtotal}
-                            className="text-xs text-foreground"
-                            mutedClassName="text-[11px]"
+                            className="text-sm font-medium text-foreground"
+                            mutedClassName="text-xs"
                           />
                           {item.price_snapshot !== null ? (
-                            <span className="ml-1.5 text-[10px] tracking-wide text-muted-foreground uppercase">
+                            <span className="ml-1.5 text-[11px] tracking-wide text-muted-foreground uppercase">
                               {CURRENCY_LABELS[item.currency_snapshot]}
                             </span>
                           ) : null}
