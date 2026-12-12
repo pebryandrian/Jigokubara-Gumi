@@ -25,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { formatCurrency } from "@/lib/currency";
 import type { TreasuryAccount, TreasuryTransactionType } from "@/types";
 
 interface TransactionDialogProps {
@@ -97,7 +98,9 @@ export function TransactionDialog({
     }
     if (type === "keluar" && account && parsedAmount > account.balance) {
       setError(
-        `Saldo ${account.name} tidak mencukupi (tersedia ${account.balance}).`
+        `Saldo ${account.name} tidak mencukupi (tersedia ${formatCurrency(
+          account.balance
+        )}).`
       );
       return;
     }

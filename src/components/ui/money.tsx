@@ -1,4 +1,8 @@
 import { cn } from "@/lib/utils";
+import {
+  CURRENCY_PREFIX,
+  formatCurrencyAmount,
+} from "@/lib/currency";
 
 interface MoneyProps {
   value: number | null | undefined;
@@ -28,17 +32,15 @@ export function Money({
   }
 
   const negative = value < 0;
-  const formatted = new Intl.NumberFormat("id-ID", {
-    maximumFractionDigits: 0,
-  }).format(Math.abs(value));
+  const formatted = formatCurrencyAmount(value);
 
   return (
     <span
       className={cn("tnum tabular-nums", className)}
-      aria-label={`${negative ? "minus " : ""}${formatted} dolar in-game`}
+      aria-label={`${negative ? "minus " : ""}${formatted} dolar KK in-game`}
     >
       {negative ? "-" : ""}
-      {showCurrency ? "$" : ""}
+      {showCurrency ? CURRENCY_PREFIX : ""}
       {formatted}
     </span>
   );

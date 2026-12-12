@@ -1062,6 +1062,24 @@ paling aman untuk keamanan dan operasional organisasi.
      "pesan walau kosong" tidak punya arti yang jelas; `create_order` menolak
      preorder untuk `bundle_kind = 'withdraw'`.
 
+## Fase 23 - Mata uang $KK (keputusan)
+
+193. **Semua harga ditulis dengan awalan `$KK`.** Uang in-game Kotakita
+     disebut "dolar KK", tetapi antarmuka hanya menulis `$`, sehingga anggota
+     ragu apakah angka itu dolar biasa atau uang KK. Sekarang setiap harga
+     tampil sebagai `$KK490.000`.
+194. **Satu sumber definisi.** `src/lib/currency.ts` menyimpan
+     `CURRENCY_PREFIX`, `formatCurrency`, dan `formatCurrencyAmount`. Komponen
+     `Money` memakai helper itu, jadi seluruh halaman ikut tanpa perlu
+     menyentuh puluhan pemanggil.
+195. **Pesan kesalahan saldo ikut memakai helper.** Dua tempat sebelumnya
+     menempel `$` manual (`transaction-dialog`, `withdrawal-dialog`), sehingga
+     akan tertinggal saat awalan berubah. Keduanya kini memakai
+     `formatCurrency`.
+196. **Ekspor CSV tetap angka mentah.** Kolom harga di CSV tidak memakai
+     `$KK` karena berkas itu untuk diolah (Excel/Sheets); format mata uang
+     pada sel akan mengubah tipe datanya.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,

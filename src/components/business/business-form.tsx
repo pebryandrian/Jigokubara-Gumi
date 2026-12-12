@@ -21,6 +21,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Money } from "@/components/ui/money";
 import { EmptyState } from "@/components/ui/empty-state";
 import { STOCK_UNIT_LABEL } from "@/lib/stock";
+import { formatCurrency } from "@/lib/currency";
 import { formatNumber } from "@/lib/utils";
 import type { BusinessDirection, ItemStock } from "@/types";
 
@@ -167,7 +168,7 @@ export function BusinessForm({ items, balances }: BusinessFormProps) {
         if (parsedMoney > available) {
           return `Saldo Uang ${
             moneyCurrency === "putih" ? "Putih" : "Merah"
-          } tidak cukup: tersedia $${formatNumber(available)}.`;
+          } tidak cukup: tersedia ${formatCurrency(available)}.`;
         }
       }
     }
@@ -549,7 +550,7 @@ export function BusinessForm({ items, balances }: BusinessFormProps) {
                 <p>
                   Saldo{" "}
                   <span className="font-medium text-foreground">
-                    ${formatNumber(balances[moneyCurrency])}
+                    {formatCurrency(balances[moneyCurrency])}
                   </span>
                   {moneyMode === "keluar" &&
                   validMoney &&

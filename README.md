@@ -12,8 +12,9 @@ anggota, audit log, **katalog brankas, stok, riwayat stok**,
 **setoran wajib dan pendapatan anggota**, **pengumuman internal dan arsip
 dokumen**, **master data dan pengaturan organisasi**, **crafting dengan
 persetujuan Waka**, **ekspor CSV dan ringkasan statistik dashboard**, serta
-**stok dalam pcs dengan harga per paket**, dan **paket withdraw** (PAKET PYTHON,
-PAKET SMG MK2, FULL SET) sudah berfungsi.
+**stok dalam pcs dengan harga per paket**, **paket withdraw** (PAKET PYTHON,
+PAKET SMG MK2, FULL SET), **Bisnis antar kelompok** (barter barang, tambah
+uang Uang Putih/Merah), dan **mata uang $KK** sudah berfungsi.
 
 ---
 
@@ -619,6 +620,23 @@ punya tiga pilihan:
   dalam satu transaksi. Penolakan atau pembatalan melepas cadangan.
 - Tab **Riwayat** menampilkan transaksi milik sendiri beserta alasannya bila
   ditolak.
+
+## 7i-c. Mata uang $KK
+
+Seluruh harga di antarmuka ditulis dengan awalan **`$KK`**, mis.
+`$KK490.000`. Awalan ini bukan sekadar hiasan: uang in-game Kotakita memang
+disebut "dolar KK", dan menuliskan `$` saja membuat anggota ragu apakah angka
+itu dolar biasa atau uang KK.
+
+- Satu tempat definisi: `src/lib/currency.ts` (`CURRENCY_PREFIX`,
+  `formatCurrency`, `formatCurrencyAmount`).
+- Komponen `Money` memakai helper itu, sehingga setiap harga — kartu brankas,
+  tabel katalog, order, setoran, pendapatan, brankas uang, transaksi, dan
+  Bisnis — otomatis ikut.
+- Pesan kesalahan saldo juga memakai `formatCurrency`, tidak lagi menempel
+  `$` manual.
+- Ekspor CSV tetap memakai angka mentah (tanpa `$KK`) supaya bisa diolah di
+  Excel; kolomnya sudah jelas berisi harga.
 
 ## 7j. Fitur Fase 11 - Ekspor CSV & Dashboard Statistik
 
