@@ -19,6 +19,7 @@ export interface NavItem {
   label: string;
   icon:
     | "dashboard"
+    | "summary"
     | "organization"
     | "treasury"
     | "inventory"
@@ -51,6 +52,7 @@ export const NAVIGATION: NavGroup[] = [
     label: "Utama",
     items: [
       { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
+      { href: "/ringkasan", label: "Ringkasan Saya", icon: "summary" },
       {
         href: "/organization",
         label: "Organisasi",

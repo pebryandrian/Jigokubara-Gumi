@@ -256,6 +256,95 @@ export async function listMyOrders(options?: {
   return { items: await withProofUrls(await attachItems(rows, supabase)) };
 }
 
+export interface MyWithdrawDebt {
+  /** Total nilai withdraw hutang yang sudah disetujui/selesai. */
+  amount: number;
+  /** Banyak order yang membentuk hutang tersebut. */
+  count: number;
+  /** Order hutang yang masih menunggu keputusan (belum menjadi hutang). */
+  pendingCount: number;
+  /** Order hutang yang sudah disetujui atau selesai. */
+  items: Order[];
+  /** Order hutang yang masih menunggu persetujuan. */
+  pending: Order[];
+  error?: string;
+}
+
+/**
+ * Hutang withdraw milik anggota yang sedang masuk.
+ *
+ * Hutang baru dianggap ada setelah order disetujui (barang diserahkan);
+ * order berstatus menunggu hanya dihitung sebagai `pendingCount` agar
+ * anggota tidak melihat angka hutang yang belum tentu terjadi.
+ */
+export async function getMyWithdrawDebt(): Promise<MyWithdrawDebt> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return {
+      amount: 0,
+      count: 0,
+      pendingCount: 0,
+      items: [],
+      pending: [],
+      error: "Sesi tidak valid.",
+    };
+  }
+
+  const { data, error } = await supabase
+    .from("orders")
+    .select(ORDER_COLUMNS)
+    .eq("user_id", user.id)
+    .eq("payment_status", "hutang")
+    .in("status", ["menunggu", "disetujui", "selesai"])
+    .order("created_at", { ascending: false })
+    .limit(200);
+
+  // Sebelum migrasi 0022, kolom `payment_status` belum ada dan konsep
+  // hutang withdraw belum berlaku: tampilkan nol, bukan galat.
+  if (isMissingPaymentColumn(error)) {
+    return {
+      amount: 0,
+      count: 0,
+      pendingCount: 0,
+      items: [],
+      pending: [],
+    };
+  }
+
+  if (error) {
+    return {
+      amount: 0,
+      count: 0,
+      pendingCount: 0,
+      items: [],
+      pending: [],
+      error: "Hutang withdraw tidak dapat dimuat.",
+    };
+  }
+
+  const rows = ((data ?? []) as unknown as Record<string, unknown>[]).map(
+    normalizeOrder
+  );
+  const withItems = await attachItems(rows, supabase);
+
+  const debt = withItems.filter(
+    (order) => order.status === "disetujui" || order.status === "selesai"
+  );
+  const pending = withItems.filter((order) => order.status === "menunggu");
+
+  return {
+    amount: debt.reduce((sum, order) => sum + order.total_bersih, 0),
+    count: debt.length,
+    pendingCount: pending.length,
+    items: debt,
+    pending,
+  };
+}
+
 export async function listOrdersForReview(options: {
   status?: OrderStatus | "all";
   search?: string;

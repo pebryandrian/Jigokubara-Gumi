@@ -766,6 +766,25 @@ paling aman untuk keamanan dan operasional organisasi.
      database yang belum menjalankan `0036` tidak menampilkan gambar rusak;
      berkas itu bisa dihapus setelah semua lingkungan memakai pemetaan baru.
 
+## Fase 15 - Ringkasan Anggota (keputusan)
+
+158. **Anggota punya satu halaman ringkasan sendiri (`/ringkasan`).** Sebelumnya
+     hasil setoran, status pembayaran, dan hutang withdraw tersebar di
+     `/dashboard`, `/deposits`, `/payroll`, dan `/order`. Halaman baru
+     menggabungkannya untuk anggota yang sedang login: pendapatan belum
+     dibayar, sudah dibayar, jumlah setoran menunggu, total hutang withdraw,
+     saldo bersih, setoran terakhir, daftar withdraw hutang, dan riwayat
+     pembayaran. Semua data dibaca lewat kueri "milik sendiri".
+159. **Saldo bersih hanya informasi, tidak mengurangi pembayaran.** Angka
+     `pendapatan belum dibayar − hutang withdraw` ditampilkan, tetapi Payroll
+     tetap membayar penuh nilai setoran dan pelunasan withdraw tetap dicatat
+     terpisah. Sistem belum melakukan netting otomatis; keputusan memotong
+     hutang dilakukan Waka di luar alur pembayaran.
+160. **Hutang withdraw baru dihitung setelah order disetujui.** Order
+     berstatus `menunggu` dengan pembayaran hutang hanya ditampilkan sebagai
+     "menunggu", bukan bagian dari total hutang. Bila kolom `payment_status`
+     belum ada (sebelum migrasi `0022`), totalnya nol tanpa galat.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,

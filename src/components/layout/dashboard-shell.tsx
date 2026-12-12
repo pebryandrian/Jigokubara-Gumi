@@ -17,6 +17,7 @@ import {
   LogOut,
   Megaphone,
   Menu,
+  NotebookText,
   Package,
   ReceiptText,
   ScrollText,
@@ -41,6 +42,7 @@ import { cn } from "@/lib/utils";
 
 const ICONS = {
   dashboard: LayoutDashboard,
+  summary: NotebookText,
   organization: Building2,
   treasury: Wallet,
   inventory: Package,

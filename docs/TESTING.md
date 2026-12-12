@@ -644,6 +644,11 @@ Diukur dari dalam fungsi Vercel (region `sin1`) dan dari peramban.
       → ditolak; dashboard/inventaris/order/setoran/pendapatan/pengumuman →
       dapat dibuka.
 - [ ] Menu hanya menampilkan halaman yang diizinkan.
+- [ ] `/ringkasan` menampilkan pendapatan belum dibayar, sudah dibayar, jumlah
+      setoran menunggu, hutang withdraw, dan saldo bersih — hanya milik akun yang
+      login. Menu **Ringkasan Saya** tampil untuk semua anggota aktif.
+- [ ] Withdraw `hutang` yang masih `menunggu` hanya muncul sebagai "menunggu"
+      dan belum masuk total hutang.
 
 ### 2.5 Uji RPC langsung (bukan UI)
 

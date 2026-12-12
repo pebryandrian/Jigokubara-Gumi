@@ -234,7 +234,7 @@ Script bersifat idempoten dan menulis satu baris audit log
 |---|---|
 | `/` | Publik — landing page (anggota aktif dialihkan ke `/dashboard`) |
 | `/login`, `/register` | Publik |
-| `/dashboard`, `/brankas`, `/order`, `/deposits`, `/payroll`, `/announcements` | Anggota aktif |
+| `/dashboard`, `/ringkasan`, `/brankas`, `/order`, `/deposits`, `/payroll`, `/announcements` | Anggota aktif |
 | `/kelola` | `catalog.manage` atau `inventory.manage` |
 | `/treasury`, `/transactions` | `treasury.read` |
 | `/persetujuan` | `orders.review` atau `deposits.review` (tab menyesuaikan izin) |
@@ -658,6 +658,22 @@ muncul di tab Withdraw pada `/order`:
   `is_bundle`).
 - `Paketan Tambang` tetap `bundle_kind = 'deposit'`: stok masuk komponen saat
   setoran diverifikasi.
+
+## 7n. Ringkasan Anggota (`/ringkasan`)
+
+- Halaman untuk **setiap anggota aktif**, berisi data miliknya sendiri:
+  - Pendapatan belum dibayar, sudah dibayar, dan jumlah setoran menunggu.
+  - **Hutang withdraw**: total nilai order `payment_status = 'hutang'` yang
+    sudah disetujui/selesai. Order yang masih menunggu hanya dihitung sebagai
+    "menunggu", belum masuk total.
+  - **Saldo bersih** = pendapatan belum dibayar − hutang withdraw. Angka ini
+    hanya informasi; Payroll tetap membayar penuh dan pelunasan withdraw
+    dicatat terpisah (belum ada netting otomatis).
+  - Setoran terakhir (dengan penanda lunas/hutang), daftar withdraw hutang, dan
+    riwayat pembayaran pendapatan.
+- Menu **Ringkasan Saya** tampil di grup Utama untuk semua anggota.
+- Bukan pengganti `/treasury`/`/transactions`; kedua halaman itu tetap khusus
+  pemegang `treasury.read` dan mencatat uang tunai organisasi.
 
 ---
 
