@@ -204,8 +204,8 @@ export function BusinessForm({ items }: BusinessFormProps) {
     return (
       <EmptyState
         icon={Handshake}
-        title="Belum ada barang Barang Haram"
-        description="Tambahkan barang berkategori Barang Haram di Kelola Barang terlebih dahulu."
+        title="Belum ada barang untuk Bisnis"
+        description="Tambahkan Paketan Jamur, Paketan Singkong, Paketan Borax, atau barang Prepare di Kelola Barang."
       />
     );
   }
@@ -284,7 +284,7 @@ export function BusinessForm({ items }: BusinessFormProps) {
                           .filter((other) => other.key !== line.key)
                           .map((other) => other.itemId)
                           .filter(Boolean)}
-                        placeholder="Pilih barang Barang Haram…"
+                        placeholder="Pilih paketan atau barang Prepare…"
                         ariaLabel={`Barang ${isOut ? "keluar" : "masuk"}`}
                       />
                     </div>

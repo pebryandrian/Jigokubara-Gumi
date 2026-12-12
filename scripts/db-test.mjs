@@ -2704,10 +2704,10 @@ check(
   (await scalar("select public.business_reserved_stock_of($1)", [singkongId])) === 0
 );
 
-// Kategori selain Barang Haram ditolak.
+// Cakupan barang: tiga paketan + seluruh Prepare, Rolex dikecualikan.
 await setUser(aniki);
 await expectError(
-  "bisnis hanya untuk kategori Barang Haram",
+  "barang di luar cakupan Bisnis ditolak",
   () =>
     db.query(
       "select public.submit_business_deal($1, $2::jsonb, $3::jsonb, null)",
@@ -2717,10 +2717,49 @@ await expectError(
         "[]",
       ]
     ),
-  "Barang Haram"
+  "Menu Bisnis"
+);
+await reset();
+
+const rolexId = await scalar("select id from public.items where name = 'Rolex'");
+const bibitJamurId = await scalar(
+  "select id from public.items where name = 'Bibit jamur'"
+);
+check(
+  "Rolex tidak termasuk cakupan Bisnis",
+  (await scalar("select public.business_item_allowed($1)", [rolexId])) === false &&
+    (await scalar("select public.business_item_allowed($1)", [bibitJamurId])) ===
+      false
+);
+await setUser(aniki);
+await expectError(
+  "Rolex ditolak di menu Bisnis",
+  () =>
+    db.query(
+      "select public.submit_business_deal($1, $2::jsonb, $3::jsonb, null)",
+      [
+        "Mitra Rolex",
+        JSON.stringify([{ item_id: rolexId, quantity: 1 }]),
+        "[]",
+      ]
+    ),
+  "Menu Bisnis"
+);
+await reset();
+
+const prepareItemId = await scalar(
+  "select id from public.items where name = 'PYTHON'"
+);
+check(
+  "barang Prepare termasuk cakupan Bisnis",
+  (await scalar("select public.business_item_allowed($1)", [prepareItemId])) ===
+    true &&
+    (await scalar("select public.business_item_allowed($1)", [singkongId])) ===
+      true
 );
 
 // Stok keluar yang sudah habis tidak bisa diajukan.
+await setUser(aniki);
 await expectError(
   "barang keluar melebihi stok ditolak",
   () =>

@@ -20,8 +20,8 @@ export type BusinessActionResult = {
 function mapRpcError(message: string) {
   const normalized = message.toLowerCase();
 
-  if (normalized.includes("barang haram")) {
-    return "Menu Bisnis hanya untuk barang kategori Barang Haram.";
+  if (normalized.includes("menu bisnis")) {
+    return "Menu Bisnis hanya untuk Paketan Jamur, Paketan Singkong, Paketan Borax, dan barang Prepare.";
   }
   if (normalized.includes("tidak punya stok sendiri")) {
     return "Paket tidak punya stok sendiri. Pilih barang komponennya.";

@@ -568,10 +568,10 @@ Saat setoran diverifikasi, stok yang masuk adalah komponennya: 21 Emas, 42 Besi,
 56 Tembaga. Paket disembunyikan dari daftar stok dan pemilih resep, tetapi tetap
 tampil saat setoran.
 
-## 7i-b. Fitur Bisnis antar kelompok (migrasi 0038)
+## 7i-b. Fitur Bisnis antar kelompok (migrasi 0038, cakupan 0041)
 
-Menu `/bisnis` mencatat **barter barang Barang Haram** dengan kelompok lain.
-Satu transaksi punya dua arah sekaligus:
+Menu `/bisnis` mencatat **barter barang dengan kelompok lain**. Satu transaksi
+punya dua arah sekaligus:
 
 ```
 Keluar : 1.000 Pcs Paketan Singkong + 1.000 Pcs Paketan Borax
@@ -581,8 +581,10 @@ Masuk  : 2.000 Pcs Paketan Jamur
 - Tab **Ajukan** memilih kelompok mitra, lalu baris **Barang keluar** (kita
   serahkan) dan **Barang masuk** (kita terima). Keduanya bisa berisi beberapa
   jenis barang; maksimal 20 jenis per arah.
-- Pemilih barang hanya memuat kategori **Barang Haram** — aturan ini juga
-  ditegakkan di RPC, bukan hanya di antarmuka.
+- Pemilih barang hanya memuat **Paketan Jamur, Paketan Singkong, Paketan
+  Borax**, dan **seluruh barang kategori Prepare**. Rolex serta bahan mentah
+  Barang Haram tidak ikut. Aturan ini ditegakkan di RPC lewat
+  `business_item_allowed`, bukan hanya di antarmuka.
 - **Nilai keluar/masuk** memakai harga deposit atau harga jual saat ini dibagi
   `pack_size` sebagai pembanding, bukan angka tagihan.
 - Barang keluar langsung **dicadangkan** selama menunggu. Cadangan ikut

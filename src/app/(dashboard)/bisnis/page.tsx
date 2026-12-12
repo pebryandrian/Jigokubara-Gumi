@@ -61,7 +61,7 @@ export default async function BisnisPage({ searchParams }: BisnisPageProps) {
       <PageHeader
         eyebrow="Bisnis Antar Kelompok"
         title="Bisnis"
-        description="Tukar barang Barang Haram dengan kelompok lain."
+        description="Tukar paketan dan perlengkapan Prepare dengan kelompok lain."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {pendingCount > 0 ? (

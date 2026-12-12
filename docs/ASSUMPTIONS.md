@@ -897,11 +897,13 @@ paling aman untuk keamanan dan operasional organisasi.
      (`business_deal_items.direction`). Memisahkannya menjadi deposit + withdraw
      akan membuat cadangan stok lepas di antara dua langkah, sehingga barang
      yang sudah dijanjikan ke mitra bisa diambil order lain.
-176. **Hanya kategori Barang Haram.** Menu Bisnis khusus perdagangan antar
-     kelompok. Kategori dicocokkan lewat nama tanpa memandang huruf besar/kecil
-     (`lower(btrim(name)) = 'barang haram'`) agar tetap jalan bila nama diubah,
-     dan aturan ini ditegakkan di RPC `submit_business_deal`, bukan hanya di
-     antarmuka.
+176. **Cakupan barang dipersempit ke tiga paketan + Prepare (migrasi
+     `0041`).** Awalnya seluruh kategori Barang Haram boleh dipakai, sehingga
+     Rolex dan bahan mentah ikut muncul. Yang benar-benar dipertukarkan dengan
+     kelompok lain hanya **Paketan Jamur, Paketan Singkong, Paketan Borax**
+     dan **seluruh perlengkapan Prepare**. Aturannya dipusatkan di
+     `business_item_allowed(uuid)` supaya RPC dan pengujian memakai definisi
+     yang sama; nama dicocokkan tanpa memandang huruf besar/kecil.
 177. **Cadangan bisnis masuk ke `reserved_stock_of`.** Fungsi itu sudah dipakai
      seluruh pemeriksaan ketersediaan (`create_order`, `submit_crafting`,
      `guard_stock_not_negative`), jadi menambahkan cadangan bisnis di sana

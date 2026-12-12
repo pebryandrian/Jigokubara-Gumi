@@ -261,10 +261,17 @@ export async function countBusinessByStatus(
   return count ?? 0;
 }
 
+/** Tiga paketan olahan Barang Haram yang boleh dipertukarkan. */
+const BUSINESS_PAKETAN = new Set([
+  "paketan jamur",
+  "paketan singkong",
+  "paketan borax",
+]);
+
 /**
- * Barang kategori Barang Haram yang boleh dipakai di menu Bisnis.
- * Kategori dicocokkan tanpa memandang huruf besar/kecil, sama seperti
- * pemeriksaan di RPC submit_business_deal.
+ * Barang yang boleh dipakai di menu Bisnis: seluruh kategori Prepare
+ * plus tiga paketan olahan Barang Haram. Aturan yang sama ditegakkan
+ * RPC `business_item_allowed`, jadi daftar di sini hanya untuk tampilan.
  */
 export async function listBusinessItems(): Promise<{
   items: ItemStock[];
@@ -280,19 +287,29 @@ export async function listBusinessItems(): Promise<{
     return { items: [], error: "Kategori barang tidak dapat dimuat." };
   }
 
-  const haram = (
-    (categories ?? []) as { id: string; name: string }[]
-  ).find((category) => category.name.trim().toLowerCase() === "barang haram");
+  const rows = (categories ?? []) as { id: string; name: string }[];
+  const byKey = new Map(
+    rows.map((category) => [category.name.trim().toLowerCase(), category])
+  );
 
-  if (!haram) {
-    return { items: [], error: "Kategori Barang Haram belum tersedia." };
+  const prepare = byKey.get("prepare");
+  const haram = byKey.get("barang haram");
+  const categoryIds = [prepare?.id, haram?.id].filter(
+    (id): id is string => Boolean(id)
+  );
+
+  if (categoryIds.length === 0) {
+    return {
+      items: [],
+      error: "Kategori Prepare dan Barang Haram belum tersedia.",
+    };
   }
 
   const build = (columns: string) =>
     supabase
       .from("item_stock")
       .select(columns)
-      .eq("category_id", haram.id)
+      .in("category_id", categoryIds)
       .eq("is_active", true)
       .order("name", { ascending: true });
 
@@ -307,11 +324,29 @@ export async function listBusinessItems(): Promise<{
     return { items: [], error: "Daftar barang tidak dapat dimuat." };
   }
 
-  const items = (
-    (data ?? []) as unknown as Record<string, unknown>[]
-  )
-    // Paket tidak punya stok sendiri; RPC juga menolaknya.
-    .filter((row) => !row.is_bundle)
+  const categoryNameById = new Map(
+    [prepare, haram]
+      .filter((category): category is { id: string; name: string } =>
+        Boolean(category)
+      )
+      .map((category) => [category.id, category.name])
+  );
+
+  const items = ((data ?? []) as unknown as Record<string, unknown>[])
+    .filter((row) => {
+      // Paket tidak punya stok sendiri; RPC juga menolaknya.
+      if (row.is_bundle) return false;
+
+      const categoryName = String(
+        categoryNameById.get(String(row.category_id)) ?? ""
+      )
+        .trim()
+        .toLowerCase();
+      const name = String(row.name ?? "").trim().toLowerCase();
+
+      if (categoryName === "prepare") return true;
+      return categoryName === "barang haram" && BUSINESS_PAKETAN.has(name);
+    })
     .map((row) => ({
       ...(row as unknown as ItemStock),
       sell_price: toNullableNumber(row.sell_price),
@@ -323,7 +358,7 @@ export async function listBusinessItems(): Promise<{
       available_pcs: toNumber(row.available_pcs),
       pack_size: Math.max(1, toNumber(row.pack_size ?? 1)),
       is_bundle: Boolean(row.is_bundle),
-      category_name: haram.name,
+      category_name: categoryNameById.get(String(row.category_id)) ?? null,
     }));
 
   return { items };
