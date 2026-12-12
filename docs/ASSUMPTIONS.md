@@ -787,17 +787,16 @@ paling aman untuk keamanan dan operasional organisasi.
 
 ## Fase 16 - Laporan Crafting dalam Pcs (keputusan)
 
-161. **Anggota mengisi laporan crafting dalam pcs, bukan jumlah craft.**
-     Sebelumnya formulir meminta "jumlah percobaan craft" sehingga satu
-     percobaan tampil sebagai "672 pcs" dan anggota harus menghitung sendiri.
-     Sekarang input "Jumlah hasil craft" memakai pcs; jumlah pemakaian resep
-     diturunkan `ceil(pcs / hasil per craft)` hanya untuk menghitung bahan.
-     Angka craft tidak ditampilkan sebagai input maupun label utama.
-162. **Pembulatan ke atas diumumkan, bukan disembunyikan.** Bila pcs yang
-     diisi bukan kelipatan hasil resep, antarmuka menampilkan "Bahan dihitung
-     untuk N× craft" agar selisih kebutuhan bahan tidak mengejutkan. Database
-     tetap menyimpan `batches` hasil pembulatan karena `submit_crafting`
-     mengalikan bahan per craft.
+161. **Satu laporan crafting = satu kali resep.** Tidak ada input jumlah
+     craft maupun jumlah pcs. Jumlah bahan dan hasil resep sudah tetap dari
+     resep, sehingga menambah input hanya membuka peluang laporan dikalikan
+     tanpa dasar. Anggota hanya mengisi **hasil jadi** (boleh 0 bila gagal).
+     `batches` selalu dikirim `1`.
+162. **Hasil di atas resep tetap diterima, tetapi ditandai.** Crafting di
+     dalam game bisa memberi hasil lebih banyak dari template (mis. bonus
+     server). Karena itu hasil di atas `output_quantity` tidak ditolak,
+     melainkan diberi keterangan "Di atas hasil resep" agar peninjau
+     memeriksa. Bahan tetap dipotong sebesar satu resep.
 
 ## Fase berikutnya (belum dikerjakan)
 

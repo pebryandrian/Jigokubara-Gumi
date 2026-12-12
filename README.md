@@ -541,18 +541,20 @@ Resep hanya template bahan; hasil crafting tidak menentu karena bisa gagal.
 Karena itu hasil tidak dihitung otomatis dari resep.
 
 - Anggota crafting di dalam game lebih dulu. Bahan sudah terpakai di sana.
-- Lalu anggota mengirim **laporan** di tab Lapor: resep, **jumlah hasil craft
-  dalam pcs**, dan **hasil jadi** yang benar-benar diperoleh (boleh **0** bila
+- Lalu anggota mengirim **laporan** di tab Lapor: satu laporan = **satu kali
+  resep**. Jumlah bahan dan hasil resep sudah tetap dari resep, jadi anggota
+  hanya mengisi **hasil jadi** yang benar-benar diperoleh (boleh **0** bila
   semua gagal). Bila hasil 0, catatan wajib diisi.
-- Jumlah pcs yang diisi menentukan berapa kali resep dipakai: bahan dihitung
-  dari `ceil(pcs / hasil per craft)`. Tidak ada input "jumlah craft" terpisah.
+- Tidak ada input jumlah craft maupun jumlah pcs: keduanya sudah ditentukan
+  resep, sehingga laporan tidak bisa dikalikan diam-diam.
 - Selama menunggu, bahan **dicadangkan** (`reserved_stock`) supaya stok yang
   sudah terpakai di game tidak bisa diambil order lain.
 - Waka/Oyabun memverifikasi di `/persetujuan?tab=crafting`. Saat disetujui,
   bahan dipotong **seluruhnya** dan **hasil nyata** masuk stok. Bila hasil 0,
   hanya pemotongan bahan yang dicatat. Penolakan melepas cadangan.
-- `output_quantity` tetap disimpan sebagai **perkiraan** (hasil resep × jumlah
-  percobaan) untuk pembanding; `actual_output_quantity` adalah hasil nyata.
+- `output_quantity` menyimpan hasil resep sebagai pembanding;
+  `actual_output_quantity` adalah hasil nyata. Hasil di atas resep tetap
+  diterima tetapi ditandai di antrean verifikasi.
 - Resep hanya dikelola pemegang `catalog.manage`; peninjauan butuh
   `orders.review`.
 - Jumlah bahan memakai satuan stok barang apa adanya (Pcs/Paket/Clip), bukan

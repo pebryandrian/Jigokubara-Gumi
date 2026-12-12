@@ -32,7 +32,6 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
 
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [plannedPcs, setPlannedPcs] = useState("");
   const [actualOutput, setActualOutput] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -53,37 +52,20 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
 
   const selected = recipes.find((recipe) => recipe.id === selectedId) ?? null;
 
-  // Input utama dalam pcs. Jumlah craft hanya dipakai untuk menghitung bahan,
-  // karena satu kali craft selalu memakai bahan sebesar satu resep penuh.
-  const perCraft = selected?.output_quantity ?? 0;
-  const parsedPcs = Number(plannedPcs);
-  const validPcs =
-    plannedPcs.trim() !== "" &&
-    Number.isInteger(parsedPcs) &&
-    parsedPcs > 0 &&
-    parsedPcs <= 999999;
-  const batches =
-    validPcs && perCraft > 0 ? Math.ceil(parsedPcs / perCraft) : 0;
-  const validBatches = batches >= 1 && batches <= 999;
-  const roundedUp =
-    validPcs && perCraft > 0 && parsedPcs % perCraft !== 0;
-
+  // Satu laporan = satu kali resep. Jumlah bahan dan hasil maksimal sudah
+  // ditentukan resep, jadi anggota hanya perlu mengisi hasil nyata.
   const requirements = useMemo(() => {
     if (!selected) return [];
-    const multiplier = validBatches ? batches : 0;
 
-    return selected.ingredients.map((ingredient) => {
-      const needed = ingredient.quantity * multiplier;
-      return {
-        ...ingredient,
-        needed,
-        shortage: needed > ingredient.available_stock,
-      };
-    });
-  }, [selected, batches, validBatches]);
+    return selected.ingredients.map((ingredient) => ({
+      ...ingredient,
+      needed: ingredient.quantity,
+      shortage: ingredient.quantity > ingredient.available_stock,
+    }));
+  }, [selected]);
 
   const hasShortage = requirements.some((row) => row.shortage);
-  const estimate = batches * perCraft;
+  const estimate = selected?.output_quantity ?? 0;
 
   const parsedActual = Number(actualOutput);
   const validActual =
@@ -97,13 +79,11 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
   function selectRecipe(recipe: CraftingRecipe) {
     setError(null);
     setSelectedId(recipe.id);
-    setPlannedPcs(String(recipe.output_quantity));
     setActualOutput("");
   }
 
   function clear() {
     setSelectedId(null);
-    setPlannedPcs("");
     setActualOutput("");
     setNote("");
     setError(null);
@@ -116,16 +96,8 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
       setError("Pilih resep crafting terlebih dahulu.");
       return;
     }
-    if (!validPcs) {
-      setError("Jumlah hasil craft harus bilangan bulat lebih dari 0 pcs.");
-      return;
-    }
-    if (!validBatches) {
-      setError("Jumlah pcs terlalu besar untuk satu laporan.");
-      return;
-    }
     if (hasShortage) {
-      setError("Stok bahan belum cukup. Kurangi jumlah pcs.");
+      setError("Stok bahan belum cukup untuk resep ini.");
       return;
     }
     if (!validActual) {
@@ -144,7 +116,7 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
     startTransition(async () => {
       const result = await submitCraftingAction({
         recipe_id: selected.id,
-        batches,
+        batches: 1,
         actual_output: parsedActual,
         note: note.trim() || undefined,
       });
@@ -306,49 +278,16 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
                     {selected.output_item_name}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {validPcs ? (
-                      <>
-                        Target{" "}
-                        <span className="font-medium text-gold">
-                          {formatNumber(parsedPcs)} {STOCK_UNIT_LABEL}
-                        </span>
-                      </>
-                    ) : (
-                      "Isi jumlah pcs di bawah."
-                    )}
+                    Hasil resep{" "}
+                    <span className="font-medium text-gold">
+                      {formatNumber(estimate)} {STOCK_UNIT_LABEL}
+                    </span>
                   </p>
                 </div>
               </div>
               {selected.description ? (
                 <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                   {selected.description}
-                </p>
-              ) : null}
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="crafting-pcs" className="text-xs">
-                Jumlah hasil craft
-              </Label>
-              <div className="relative">
-                <Input
-                  id="crafting-pcs"
-                  inputMode="numeric"
-                  value={plannedPcs}
-                  onChange={(event) => setPlannedPcs(event.target.value)}
-                  placeholder="Total pcs"
-                  className="h-9 border-border bg-secondary pr-12 text-sm"
-                />
-                <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted-foreground">
-                  {STOCK_UNIT_LABEL}
-                </span>
-              </div>
-              <p className="text-[11px] text-muted-foreground">
-                Total pcs yang dicraft. Bahan dihitung otomatis.
-              </p>
-              {roundedUp && validBatches ? (
-                <p className="text-[11px] text-status-pending">
-                  Bahan dihitung untuk {batches}× resep penuh.
                 </p>
               ) : null}
             </div>
@@ -363,7 +302,7 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
                   inputMode="numeric"
                   value={actualOutput}
                   onChange={(event) => setActualOutput(event.target.value)}
-                  placeholder="Pcs yang didapat"
+                  placeholder={`Maksimal ${formatNumber(estimate)}`}
                   className="h-9 border-gold/35 bg-secondary pr-12 text-sm"
                 />
                 <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted-foreground">
@@ -375,7 +314,7 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
               </p>
               {actualIsAboveEstimate ? (
                 <p className="text-[11px] text-status-pending">
-                  Di atas target ({formatNumber(estimate)}). Peninjau akan
+                  Di atas hasil resep ({formatNumber(estimate)}). Peninjau akan
                   memeriksa laporan ini.
                 </p>
               ) : null}
@@ -444,7 +383,6 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
               onClick={handleSubmit}
               disabled={
                 isPending ||
-                !validBatches ||
                 hasShortage ||
                 !validActual ||
                 (parsedActual === 0 && note.trim().length === 0)
