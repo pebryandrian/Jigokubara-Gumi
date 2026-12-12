@@ -258,20 +258,20 @@ export async function DepositReviewQueue({
                     {group.map((row) => (
                       <div
                         key={row.id}
-                        className="flex items-center justify-between gap-3 text-sm"
+                        className="flex flex-col gap-1.5 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3"
                       >
-                        <span className="flex min-w-0 items-center gap-2">
+                        <span className="flex min-w-0 items-start gap-2 sm:items-center">
                           <ItemThumb
                             imagePath={row.item_image}
                             size="sm"
-                            className="size-8"
+                            className="mt-0.5 size-8 shrink-0 sm:mt-0"
                           />
                           <span className="min-w-0">
-                            <span className="block truncate font-medium text-foreground">
+                            <span className="block font-medium text-foreground">
                               {row.quantity}× {row.item_name ?? "Barang"}
                             </span>
                             {row.pack_contents ? (
-                              <span className="block truncate text-xs text-muted-foreground">
+                              <span className="block text-xs text-muted-foreground">
                                 Isi: {row.pack_contents}
                               </span>
                             ) : null}
@@ -280,7 +280,7 @@ export async function DepositReviewQueue({
                             {STOCK_UNIT_LABEL}
                           </span>
                         </span>
-                        <span className="shrink-0 text-right text-muted-foreground">
+                        <span className="shrink-0 pl-10 text-right text-muted-foreground sm:pl-0">
                           {row.quantity > 1 ? (
                             <>
                               <Money
