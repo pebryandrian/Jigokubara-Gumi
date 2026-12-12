@@ -25,12 +25,15 @@ interface LoginFormProps {
   discordEnabled: boolean;
   configError?: string;
   successMessage?: string;
+  /** Halaman internal yang dituju sebelum diarahkan ke masuk. */
+  nextPath?: string | null;
 }
 
 export function LoginForm({
   discordEnabled,
   configError,
   successMessage,
+  nextPath,
 }: LoginFormProps) {
   const [serverError, setServerError] = useState<string | null>(configError ?? null);
   const [discordError, setDiscordError] = useState<string | null>(null);
@@ -46,7 +49,7 @@ export function LoginForm({
   function onSubmit(values: LoginInput) {
     setServerError(null);
     startTransition(async () => {
-      const result = await loginAction(values);
+      const result = await loginAction(values, nextPath);
       if (result?.error) {
         setServerError(result.error);
       }

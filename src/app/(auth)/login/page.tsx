@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { LoginForm } from "@/components/auth/login-form";
 import { isDiscordAuthEnabled } from "@/lib/env";
+import { safeNextPath } from "@/lib/redirect";
 
 export const metadata: Metadata = {
   title: "Masuk",
 };
 
 interface LoginPageProps {
-  searchParams: Promise<{ error?: string; pesan?: string }>;
+  searchParams: Promise<{ error?: string; pesan?: string; next?: string }>;
 }
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
@@ -28,6 +29,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       discordEnabled={isDiscordAuthEnabled()}
       configError={configError}
       successMessage={successMessage}
+      nextPath={safeNextPath(params.next)}
     />
   );
 }

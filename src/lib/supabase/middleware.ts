@@ -86,7 +86,14 @@ export async function updateSession(request: NextRequest) {
 
       const url = request.nextUrl.clone();
       url.pathname = "/login";
-      url.search = pathname === "/" ? "" : `?next=${encodeURIComponent(pathname)}`;
+      // Sertakan query agar filter/tab yang sedang dibuka tidak hilang
+      // setelah pengguna masuk.
+      url.search =
+        pathname === "/"
+          ? ""
+          : `?next=${encodeURIComponent(
+              `${request.nextUrl.pathname}${request.nextUrl.search}`
+            )}`;
       return NextResponse.redirect(url);
     }
 

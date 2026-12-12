@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSiteUrl } from "@/lib/env";
+import { safeNextPath } from "@/lib/redirect";
 import {
   checkRateLimit,
   getClientIp,
@@ -68,7 +69,8 @@ function mapAuthError(message: string) {
 }
 
 export async function loginAction(
-  input: LoginInput
+  input: LoginInput,
+  next?: string | null
 ): Promise<AuthActionResult> {
   const parsed = loginSchema.safeParse(input);
 
@@ -147,7 +149,9 @@ export async function loginAction(
     redirect("/pending");
   }
 
-  redirect("/dashboard");
+  // Kembalikan pengguna ke halaman yang tadi dituju (mis. tautan dalam
+  // menuju /persetujuan), bukan selalu ke dashboard.
+  redirect(safeNextPath(next, "/dashboard") ?? "/dashboard");
 }
 
 export async function registerAction(

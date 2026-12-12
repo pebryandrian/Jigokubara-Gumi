@@ -905,6 +905,25 @@ paling aman untuk keamanan dan operasional organisasi.
      `0008` (`deposit_price = sell_price`), dengan paket withdraw dikecualikan.
      Dengan harga ini PAKET SMG MK2 menjadi Rp780.000 dan FULL SET Rp1.100.000.
 
+## Fase 20 - Kembali ke Halaman Tujuan (keputusan)
+
+171. **Parameter `next` akhirnya dipakai.** Proxy sudah lama mengalihkan
+     pengguna tanpa sesi ke `/login?next=...`, tetapi `loginAction` selalu
+     mengarahkan ke `/dashboard` dan halaman masuk tidak membaca `next` sama
+     sekali. Akibatnya tautan dalam menuju halaman tertentu selalu berakhir di
+     dashboard, dan parameter itu hanya menumpuk di URL. Kini `next` diteruskan
+     dari halaman masuk ke aksi, lalu dipakai setelah status anggota diperiksa.
+172. **Query string ikut dipertahankan.** Proxy menyertakan `pathname` **dan**
+     `search`, sehingga `/persetujuan?tab=withdraw&sub=hutang` kembali ke tab
+     yang sama, bukan ke halaman tanpa filter.
+173. **`next` divalidasi lewat satu helper.** `safeNextPath()` di
+     `src/lib/redirect.ts` menolak alamat luar, path protokol-relatif
+     (`//host`, `/\host`), dan karakter kontrol — mencegah *open redirect*.
+     Helper yang sama dipakai halaman masuk dan `/auth/callback`; nilai yang
+     ditolak jatuh ke tujuan bawaan (`/dashboard` atau `/pending`).
+174. **Akun belum aktif tetap ke `/pending`.** Pemeriksaan status dijalankan
+     lebih dulu, jadi `next` tidak bisa dipakai melewati gerbang persetujuan.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
