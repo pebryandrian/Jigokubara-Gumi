@@ -1147,6 +1147,26 @@ paling aman untuk keamanan dan operasional organisasi.
 209. **Transaksi otomatis tetap immutable.** Trigger proteksi lama berlaku, jadi
      koreksi dilakukan dengan transaksi baru, bukan dengan mengubah nominal.
 
+## Fase 27 - Favicon (keputusan)
+
+210. **`favicon.ico` ternyata masih logo "N" bawaan Next.js.** `icon.png` dan
+     `apple-icon.png` sudah memakai lambang Jigokubara-Gumi, tetapi Chromium
+     hanya meminta `/favicon.ico` untuk ikon tab, sehingga yang terlihat adalah
+     huruf "N" hitam. Berkas itu diganti dengan lambang yang sama.
+211. **Favicon dibuat khusus, bukan sekadar menyalin `icon.png`.** Gambar penuh
+     (topeng oni, dua wajah, bunga) tidak terbaca pada 16 px. Karena itu
+     favicon memakai **potongan tengah 62%** (wajah) di dalam lingkaran dengan
+     cincin emas `#E0BC47` dan latar `#0B0614`; sudut kotak membulat 16%
+     mengikuti gaya kartu aplikasi.
+212. **Tiga ukuran, format BMP 32-bit.** Berkas berisi 16/32/48 px agar tajam di
+     tab, bookmark, dan taskbar. Tiap ukuran dirender 8x lebih besar lalu
+     diperkecil dengan Lanczos supaya tepinya halus.
+213. **Tidak ada skrip pembuat favicon yang disimpan.** `sharp` hanya dependency
+     transitif Next.js, bukan dependency langsung, sehingga skrip permanen akan
+     rapuh bila Next.js mengganti versinya. Favicon dibuat sekali dan hasilnya
+     di-commit sebagai berkas biner; bila perlu diubah, prosesnya diulang
+     manual.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
