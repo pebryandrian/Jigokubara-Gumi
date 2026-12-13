@@ -45,7 +45,7 @@ export default async function PreparePage() {
           <div className="flex flex-wrap items-center gap-2">
             <Badge
               variant="outline"
-              className="gap-1.5 border-gold/30 bg-gold/8 px-2.5 py-1 text-[10px] text-gold"
+              className="gap-1.5 border-gold/30 bg-gold/8 px-2.5 py-1 text-[11px] text-gold"
             >
               <PackageOpen className="size-3" />
               {items.length} barang

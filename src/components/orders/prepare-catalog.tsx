@@ -443,7 +443,7 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
               }`}
             >
               {option.label}
-              <span className="tnum rounded-full bg-foreground/10 px-1.5 text-[10px]">
+              <span className="tnum rounded-full bg-foreground/10 px-1.5 text-[11px]">
                 {option.count}
               </span>
             </button>
@@ -488,7 +488,7 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
               }`}
             >
               {option.label}
-              <span className="tnum text-[10px] opacity-80">
+              <span className="tnum text-[11px] opacity-80">
                 ({option.count})
               </span>
             </button>
@@ -580,19 +580,21 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
                         // `bg-card` sehingga pola seigaiha di body tembus dan
                         // seluruh isi kartu terlihat menyatu dengan halaman.
                         "border-gold/60 bg-[color-mix(in_oklab,var(--card),var(--gold)_10%)]"
-                      : "border-border bg-card hover:border-gold/30"
-                  } ${disabled ? "opacity-70" : ""}`}
+                      : // Sama dengan kartu Brankas: garis tepi lembut dan latar
+                        // tipis, bukan `bg-card` yang menyatu dengan halaman.
+                        "border-border/70 bg-background/30 hover:border-gold/35"
+                  } ${disabled ? "opacity-80" : ""}`}
                 >
                   {active ? (
                     <span className="absolute top-3 right-3 flex size-5 items-center justify-center rounded-full bg-gold text-[#0B0614]">
                       <Check className="size-3.5" strokeWidth={3} />
                     </span>
                   ) : soldOut && !isPreorderLine ? (
-                    <span className="absolute top-3 right-3 rounded-md bg-destructive/15 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-destructive uppercase">
+                    <span className="absolute top-3 right-3 rounded-md bg-destructive/15 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-destructive uppercase">
                       Stok habis
                     </span>
                   ) : isPreorderLine ? (
-                    <span className="absolute top-3 right-3 rounded-md border border-gold/40 bg-gold/12 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-gold uppercase">
+                    <span className="absolute top-3 right-3 rounded-md border border-gold/40 bg-gold/12 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-gold uppercase">
                       PO
                     </span>
                   ) : null}
@@ -605,7 +607,7 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
                       className="shrink-0"
                     />
                     <div className="min-w-0 pr-14">
-                      <p className="text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
+                      <p className="text-[11px] tracking-[0.16em] text-muted-foreground uppercase">
                         {groupLabel(item)}
                       </p>
                       <h3 className="mt-0.5 truncate text-sm font-semibold text-foreground">
@@ -628,7 +630,7 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
 
                   {item.is_bundle && (item.bundle_contents ?? []).length > 0 ? (
                     <div className="rounded-lg border border-border/70 bg-background/40 px-2.5 py-2">
-                      <p className="mb-1 text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
+                      <p className="mb-1 text-[11px] tracking-[0.14em] text-muted-foreground uppercase">
                         Rincian komponen
                       </p>
                       <ul className="space-y-0.5">
@@ -652,7 +654,7 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
                   <div className="mt-auto space-y-2">
                     <div className="flex items-end justify-between gap-2">
                       <div>
-                        <p className="text-[9px] tracking-[0.14em] text-muted-foreground uppercase">
+                        <p className="text-[11px] tracking-[0.14em] text-muted-foreground uppercase">
                           Harga
                         </p>
                         {price === null ? (
@@ -669,7 +671,7 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
                       </div>
 
                       {dualPrice ? (
-                        <div className="flex rounded-md border border-gold/20 bg-background/70 p-0.5">
+                        <div className="flex rounded-md border border-border/70 bg-background/60 p-0.5">
                           {(
                             [
                               { value: "bersih" as const, label: "Putih" },
@@ -682,7 +684,7 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
                               onClick={() => setCurrency(item, option.value)}
                               disabled={disabled}
                               aria-pressed={currency === option.value}
-                              className={`rounded px-2 py-0.5 text-[10px] font-medium transition-colors disabled:cursor-not-allowed ${
+                              className={`rounded px-2.5 py-1 text-[11px] font-medium transition-colors disabled:cursor-not-allowed ${
                                 currency === option.value
                                   ? option.value === "kotor"
                                     ? "bg-rose-400/20 text-rose-300"
@@ -735,7 +737,7 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
                           <span className="flex items-center gap-1.5 text-muted-foreground">
                             Subtotal
                             {line?.preorder ? (
-                              <span className="rounded border border-gold/40 bg-gold/12 px-1 py-px text-[9px] font-semibold tracking-wide text-gold uppercase">
+                              <span className="rounded border border-gold/40 bg-gold/12 px-1 py-px text-[11px] font-semibold tracking-wide text-gold uppercase">
                                 PO
                               </span>
                             ) : null}
@@ -769,7 +771,7 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
                           size="sm"
                           onClick={() => addToCart(item)}
                           disabled={disabled}
-                          className="h-9 w-full gap-1.5 border border-gold/45 bg-gold/12 text-xs font-medium text-gold hover:border-gold/70 hover:bg-gold/22 disabled:cursor-not-allowed disabled:border-border disabled:bg-secondary disabled:text-muted-foreground disabled:opacity-60"
+                          className="h-9 w-full gap-1.5 border border-gold/50 bg-gold/10 text-xs font-semibold text-gold hover:border-gold/80 hover:bg-gold/20 disabled:border-border/70 disabled:bg-secondary/60 disabled:text-muted-foreground disabled:opacity-100"
                         >
                           <ShoppingBasket className="size-3.5" />
                           Tambah ke Keranjang
@@ -779,8 +781,7 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
                             agar tidak terlihat seperti bug stok. */}
                         {noPrice ? (
                           <p className="text-[11px] leading-relaxed text-status-pending">
-                            Harga belum diisi di Kelola Barang, jadi barang ini
-                            belum bisa dipesan — termasuk lewat preorder.
+                            Harga belum diisi di Kelola Barang.
                           </p>
                         ) : null}
                       </div>
@@ -800,12 +801,12 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
             <div className="flex items-center gap-3">
               <span className="relative flex size-10 items-center justify-center rounded-lg border border-gold/30 bg-gold/10">
                 <ShoppingBasket className="size-5 text-gold" />
-                <span className="tnum absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full bg-gold text-[10px] font-bold text-[#0B0614]">
+                <span className="tnum absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full bg-gold text-[11px] font-bold text-[#0B0614]">
                   {lineCount}
                 </span>
               </span>
               <div>
-                <p className="text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
+                <p className="text-[11px] tracking-[0.14em] text-muted-foreground uppercase">
                   {lineCount} barang dalam keranjang
                 </p>
                 <div className="flex flex-wrap items-baseline gap-2">
@@ -892,7 +893,7 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
                     </span>{" "}
                     {item.name}
                     {preorder ? (
-                      <span className="ml-1 rounded border border-gold/40 bg-gold/12 px-1 py-px text-[9px] font-semibold tracking-wide text-gold uppercase">
+                      <span className="ml-1 rounded border border-gold/40 bg-gold/12 px-1 py-px text-[11px] font-semibold tracking-wide text-gold uppercase">
                         PO
                       </span>
                     ) : null}
@@ -960,7 +961,7 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
               rows={2}
               className="text-xs"
             />
-            <p className="text-[10px] text-muted-foreground">
+            <p className="text-[11px] text-muted-foreground">
               {note.trim().length}/300 (minimal 5)
             </p>
           </div>
@@ -1034,7 +1035,7 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
                 </button>
               ))}
             </div>
-            <p className="text-[10px] text-muted-foreground">
+            <p className="text-[11px] text-muted-foreground">
               {paymentStatus === "hutang"
                 ? "Belum dibayar; Waka menandai lunas nanti."
                 : "Dibayar saat barang diambil."}

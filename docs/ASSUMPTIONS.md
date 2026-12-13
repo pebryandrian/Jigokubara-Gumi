@@ -1099,6 +1099,30 @@ paling aman untuk keamanan dan operasional organisasi.
      preorder. Uji regresi ditambahkan ("barang keluar dicadangkan selama
      menunggu") agar kejadian serupa tertangkap.
 
+## Fase 25 - Keterbacaan etalase Withdraw Prepare (keputusan)
+
+199. **Etalase `/po` tertinggal dari pass keterbacaan.** Halaman ini masih
+     memakai teks 9–10 px (label HARGA 9 px, badge PO 9 px, tombol
+     Putih/Merah 10 px, penghitung filter 10 px) padahal aturan proyek
+     minimal 11 px. Semuanya dinaikkan ke 11 px, dan badge PO di dialog
+     checkout ikut naik dari 9 px.
+200. **Kartu barang disamakan dengan kartu Brankas.** Sebelumnya memakai
+     `bg-card` + `border-border`, sehingga menyatu dengan pola seigaiha di
+     body dan tepinya tidak terlihat. Sekarang memakai
+     `border-border/70 bg-background/30` seperti `/brankas`. Kartu terpilih
+     tetap memakai latar campuran emas yang solid.
+201. **Tombol "Tambah ke Keranjang" jadi outline emas, bukan kuning solid.**
+     Percobaan pertama memakai tombol emas solid; hasilnya enam tombol kuning
+     sekaligus mendominasi layar dan harga justru tenggelam. Sekarang tombol
+     memakai `border-gold/50 bg-gold/10 text-gold` dengan teks tebal, sehingga
+     hierarki tetap: hanya **Checkout Permintaan** yang solid.
+202. **Tombol nonaktif tidak lagi pudar.** `disabled:opacity-60` membuat teks
+     pada barang tanpa harga nyaris tak terbaca. Diganti `opacity-100` dengan
+     warna `disabled:bg-secondary/60 disabled:text-muted-foreground`, jadi
+     tombol tetap jelas bahwa ia mati.
+203. **Pesan barang tanpa harga dipersingkat** menjadi "Harga belum diisi di
+     Kelola Barang." — satu baris, tanpa mengulang penjelasan preorder.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
