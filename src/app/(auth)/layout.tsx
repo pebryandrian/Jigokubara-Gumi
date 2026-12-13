@@ -17,11 +17,12 @@ export default function AuthLayout({
         {/* Lambang sebagai latar panel: titik tujuan penerbangan dari beranda.
             `data-flight` dibaca `BrandFlight` untuk mengukur kotaknya. */}
         <Image
-          src="/images/jigokubara-logo.png"
+          src="/images/jigokubara-logo.webp"
           alt=""
           aria-hidden
           fill
           priority
+          unoptimized
           data-flight="emblem"
           sizes="(min-width: 1024px) 55vw, 0px"
           className="pointer-events-none object-cover object-[62%_center] opacity-[0.34]"

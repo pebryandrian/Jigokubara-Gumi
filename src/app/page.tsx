@@ -103,11 +103,12 @@ export default function HomePage() {
             className="anim-float relative w-[min(44vw,200px)] sm:w-[min(50vw,300px)] md:w-[min(28vw,300px)] lg:w-[min(30vw,320px)] xl:w-full xl:max-w-[420px] 2xl:max-w-[500px]"
           >
             <Image
-              src="/images/jigokubara-logo.png"
+              src="/images/jigokubara-logo.webp"
               alt="Lambang Jigokubara-Gumi"
               width={1024}
               height={1181}
               priority
+              unoptimized
               sizes="(min-width: 1280px) 420px, (min-width: 768px) 300px, 50vw"
               className="h-auto w-full object-contain drop-shadow-[0_40px_60px_rgba(0,0,0,0.55)]"
             />

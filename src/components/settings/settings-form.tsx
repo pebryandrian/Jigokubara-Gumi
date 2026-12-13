@@ -85,7 +85,7 @@ export function SettingsForm({ settings }: SettingsFormProps) {
               id="settings-logo"
               value={logoUrl}
               onChange={(event) => setLogoUrl(event.target.value)}
-              placeholder="/images/jigokubara-mark.png"
+              placeholder="/images/jigokubara-mark.webp"
               maxLength={300}
             />
           </div>

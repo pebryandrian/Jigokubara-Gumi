@@ -148,7 +148,7 @@ const FACE_FADE = 0.32;
    supaya tidak tampil dua kali. */
 const HIDE_ATTRIBUTE = "flightHide";
 
-const EMBLEM_SRC = "/images/jigokubara-logo.png";
+const EMBLEM_SRC = "/images/jigokubara-logo.webp";
 
 /* Rute yang punya identitas lengkap. Rute lain — dasbor, misalnya — tidak,
    jadi penerbangan tidak dijalankan sama sekali. */
@@ -283,13 +283,20 @@ export function BrandFlight() {
   const finished = useRef(0);
   const [legs, setLegs] = useState<Leg[]>([]);
 
-  /* Lambang di lapisan melayang memakai next/image dengan URL optimizer yang
+  /* Lambang di lapisan melayang memakai `next/image` dengan URL optimizer yang
      sama seperti halaman, tetapi kalau belum pernah diambil ia bisa kosong
-     pada frame pertama. */
+     pada frame pertama.
+
+     Hanya dipanaskan di rute yang benar-benar memulai penerbangan. Sebelumnya
+     ini berjalan di setiap halaman dan menunjuk berkas mentah, sehingga
+     dasbor — yang tidak pernah menjalankan animasi — tetap mengunduh seluruh
+     gambar lambang. */
   useEffect(() => {
+    if (!BRAND_ROUTES.has(pathname)) return;
+
     const preload = new window.Image();
     preload.src = EMBLEM_SRC;
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
     const handleClick = (event: MouseEvent) => {
@@ -534,7 +541,14 @@ function EmblemLeg({ leg, onDone }: { leg: Leg; onDone: () => void }) {
         transition={{ duration: FACE_FADE, ease: "easeInOut" }}
         className="absolute inset-0"
       >
-        <Image src={EMBLEM_SRC} alt="" fill sizes="100vw" style={HERO_IMAGE} />
+        <Image
+          src={EMBLEM_SRC}
+          alt=""
+          fill
+          sizes="100vw"
+          unoptimized
+          style={HERO_IMAGE}
+        />
         {CORNERS.map((corner) => (
           <span
             key={corner}
@@ -550,7 +564,14 @@ function EmblemLeg({ leg, onDone }: { leg: Leg; onDone: () => void }) {
         className="absolute inset-0 overflow-hidden"
         style={PANEL_MASK_STYLE}
       >
-        <Image src={EMBLEM_SRC} alt="" fill sizes="100vw" style={PANEL_IMAGE} />
+        <Image
+          src={EMBLEM_SRC}
+          alt=""
+          fill
+          sizes="100vw"
+          unoptimized
+          style={PANEL_IMAGE}
+        />
       </motion.div>
     </motion.div>
   );

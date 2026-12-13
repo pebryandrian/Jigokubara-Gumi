@@ -19,7 +19,7 @@ export function Logo({
   showText = true,
   name = "Jigokubara",
   subtitle = "Administrasi Organisasi",
-  src = "/images/jigokubara-mark.png",
+  src = "/images/jigokubara-mark.webp",
   className,
   priority = false,
 }: LogoProps) {
