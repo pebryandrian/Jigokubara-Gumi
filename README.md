@@ -367,6 +367,9 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
 - Stok **dihitung dari riwayat** (`item_stock`), bukan kolom yang bisa diubah.
 - Setiap barang punya **ikon** dari `public/images/item-inventory`. Barang yang
   belum punya berkas gambar memakai ikon kategori.
+- Lambang organisasi memakai **WebP** (`jigokubara-logo.webp` 192 KB,
+  `jigokubara-mark.webp` 14 KB). Versi PNG lama dibiarkan sebagai cadangan
+  tetapi tidak lagi dirujuk kode, sehingga tidak ikut diunduh.
 - Empat barang Attachment (EXTENDED PISTOL, EXTENDED SMG, SUPRESOR SMG,
   COMPENSATOR PYTHON) memakai ikon masing-masing sejak migrasi `0044`;
   sebelumnya keempatnya masih menampilkan ikon kategori (kunci pas).

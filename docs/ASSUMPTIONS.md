@@ -1167,6 +1167,33 @@ paling aman untuk keamanan dan operasional organisasi.
      di-commit sebagai berkas biner; bila perlu diubah, prosesnya diulang
      manual.
 
+## Fase 28 - Berat halaman (keputusan)
+
+214. **Penyebab utama bukan kode, melainkan satu berkas gambar 1.295 KB.**
+     Pengukuran jaringan menunjukkan `jigokubara-logo.png` dimuat di **setiap**
+     halaman — termasuk dasbor yang tidak memakainya — dan menyumbang sekitar
+     90% dari total unduhan. Berkas itu kini WebP 192 KB (85% lebih kecil).
+215. **Preload lambang menunjuk alamat yang salah.** `BrandFlight` memanaskan
+     cache dengan `new Image()` ke berkas mentah, sementara lapisan animasi
+     memakai `next/image` (URL optimizer). Jadi preload itu tidak pernah
+     berguna, tetapi tetap mengunduh gambar penuh di semua rute. Sekarang ia
+     hanya berjalan di rute yang memang memulai penerbangan, dan gambarnya
+     memakai `unoptimized` agar URL-nya sama dengan preload.
+216. **`unoptimized` dipakai agar hanya ada satu URL.** Tanpa itu, `/login`
+     mengunduh gambar dua kali: berkas mentah (192 KB) plus hasil optimizer
+     (117 KB). Berkasnya sudah WebP terkompresi, jadi optimizer hanya menambah
+     permintaan.
+217. **`jigokubara-mark.png` (281 KB) hanya tampil 44 px.** Diganti WebP
+     160 px sebesar 14 KB. `logo.tsx` memakai berkas baru sebagai bawaan.
+218. **Kualitas WebP lambang dipertahankan di q82.** Percobaan q68 hanya
+     menghemat 32 KB tetapi menurunkan ketajaman garis ilustrasi, sementara
+     lambang tampil besar di beranda. Penghematan besar sudah didapat dari
+     konversi format, bukan dari menurunkan kualitas.
+219. **TTFB yang tampak lambat ternyata jaringan penguji, bukan query.**
+     Pengukuran berulang pada halaman yang sama memberi 0,5–7 detik secara
+     acak, sehingga tidak ada indikasi query server yang lambat. Catatan ini
+     disimpan agar pengukuran berikutnya tidak salah menyimpulkan.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
