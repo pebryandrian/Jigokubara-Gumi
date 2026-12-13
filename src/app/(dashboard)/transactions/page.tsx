@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   ArrowLeftRight,
   Receipt,
+  Zap,
 } from "lucide-react";
 import { requirePermission } from "@/lib/permissions";
 import { parseDateParam } from "@/lib/dates";
@@ -325,9 +326,21 @@ export default async function TransactionsPage({
                             </span>
                           </td>
                           <td className="max-w-[240px] px-2 py-2.5">
-                            <p className="truncate text-foreground">
-                              {trx.description}
-                            </p>
+                            <div className="flex items-center gap-1.5">
+                              <p className="truncate text-foreground">
+                                {trx.description}
+                              </p>
+                              {trx.order_id ? (
+                                <Badge
+                                  variant="outline"
+                                  className="shrink-0 gap-1 border-gold/40 bg-gold/12 px-1.5 py-0 text-[9px] font-semibold tracking-wide text-gold uppercase"
+                                  title="Dicatat otomatis saat pembayaran withdraw selesai"
+                                >
+                                  <Zap className="size-2.5" />
+                                  Otomatis
+                                </Badge>
+                              ) : null}
+                            </div>
                             {trx.reference ? (
                               <p className="truncate text-xs text-muted-foreground">
                                 Ref: {trx.reference}

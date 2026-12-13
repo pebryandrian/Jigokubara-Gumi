@@ -1334,9 +1334,18 @@ check(
   "2 akun saldo tersedia",
   (await scalar("select count(*)::int from public.treasury_accounts")) === 2
 );
+// Withdraw yang disetujui di Fase 3 sudah otomatis menambah saldo (0046).
+// Seluruh asersi di bawah dihitung sebagai selisih dari saldo awal ini.
+const basePutih = Number(
+  await scalar("select balance from public.treasury_overview where code = 'putih'")
+);
+const baseMerah = Number(
+  await scalar("select balance from public.treasury_overview where code = 'merah'")
+);
 check(
-  "saldo awal Uang Putih 0",
-  Number(await scalar("select balance from public.treasury_overview where code = 'putih'")) === 0
+  "ACC withdraw lunas otomatis menambah saldo",
+  basePutih > 0,
+  `putih=${basePutih}`
 );
 
 const putihId = await scalar(
@@ -1366,11 +1375,13 @@ await db.query(
 await reset();
 check(
   "pemasukan menambah saldo",
-  Number(await scalar("select balance from public.treasury_overview where code = 'putih'")) === 100000
+  Number(await scalar("select balance from public.treasury_overview where code = 'putih'")) ===
+    basePutih + 100000
 );
 check(
   "pemasukan Uang Putih tidak mengubah Uang Merah",
-  Number(await scalar("select balance from public.treasury_overview where code = 'merah'")) === 0
+  Number(await scalar("select balance from public.treasury_overview where code = 'merah'")) ===
+    baseMerah
 );
 check(
   "pemasukan langsung berstatus disetujui",
@@ -1385,8 +1396,8 @@ await expectError(
   "pengeluaran melebihi saldo ditolak",
   () =>
     db.query(
-      "select public.record_treasury_transaction($1, 'keluar', 500000, 'Beli stok besar', null)",
-      [putihId]
+      "select public.record_treasury_transaction($1, 'keluar', $2, 'Beli stok besar', null)",
+      [putihId, basePutih + 100000 + 1]
     ),
   "tidak mencukupi"
 );
@@ -1397,11 +1408,13 @@ await db.query(
 await reset();
 check(
   "pengeluaran mengurangi saldo",
-  Number(await scalar("select balance from public.treasury_overview where code = 'putih'")) === 70000
+  Number(await scalar("select balance from public.treasury_overview where code = 'putih'")) ===
+    basePutih + 70000
 );
 check(
   "total masuk tidak menghitung penarikan",
-  Number(await scalar("select total_masuk from public.treasury_overview where code = 'putih'")) === 100000,
+  Number(await scalar("select total_masuk from public.treasury_overview where code = 'putih'")) ===
+    basePutih + 100000,
   String(await scalar("select total_masuk from public.treasury_overview where code = 'putih'"))
 );
 
@@ -1421,7 +1434,8 @@ check(
 );
 check(
   "penarikan menunggu belum mengurangi saldo",
-  Number(await scalar("select balance from public.treasury_overview where code = 'putih'")) === 70000
+  Number(await scalar("select balance from public.treasury_overview where code = 'putih'")) ===
+    basePutih + 70000
 );
 
 await setUser(aniki);
@@ -1442,7 +1456,8 @@ await db.query("select public.decide_withdrawal($1, true, null)", [withdrawalId]
 await reset();
 check(
   "persetujuan Oyabun mengurangi saldo tepat sekali",
-  Number(await scalar("select balance from public.treasury_overview where code = 'putih'")) === 50000
+  Number(await scalar("select balance from public.treasury_overview where code = 'putih'")) ===
+    basePutih + 50000
 );
 check(
   "penarikan disetujui tercatat di audit log",
@@ -1466,7 +1481,8 @@ await db.query(
 await reset();
 check(
   "penolakan penarikan tidak mengubah saldo",
-  Number(await scalar("select balance from public.treasury_overview where code = 'putih'")) === 50000 &&
+  Number(await scalar("select balance from public.treasury_overview where code = 'putih'")) ===
+    basePutih + 50000 &&
     (await scalar(
       "select status::text from public.treasury_transactions where id = $1",
       [rejectedWithdrawal]
@@ -1498,8 +1514,10 @@ await db.query(
 await reset();
 check(
   "setoran Uang Merah hanya menambah akun Merah",
-  Number(await scalar("select balance from public.treasury_overview where code = 'merah'")) === 40000 &&
-    Number(await scalar("select balance from public.treasury_overview where code = 'putih'")) === 50000
+  Number(await scalar("select balance from public.treasury_overview where code = 'merah'")) ===
+    baseMerah + 40000 &&
+    Number(await scalar("select balance from public.treasury_overview where code = 'putih'")) ===
+      basePutih + 50000
 );
 
 // Integritas riwayat

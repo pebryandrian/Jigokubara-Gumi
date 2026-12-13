@@ -456,6 +456,8 @@ export interface TreasuryTransaction {
   amount: number;
   description: string;
   reference: string | null;
+  /** Terisi bila pemasukan dicatat otomatis dari ACC/Tandai lunas withdraw. */
+  order_id: string | null;
   created_by: string | null;
   decided_by: string | null;
   decided_at: string | null;

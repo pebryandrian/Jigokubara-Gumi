@@ -7,7 +7,7 @@
 | `npm run lint` | Lulus, 0 error |
 | `npm run typecheck` | Lulus |
 | `npm run build` | Lulus, 35 rute + proxy |
-| `npm run test:db` | **315 pemeriksaan lulus**, 0 gagal (offline, PGlite) |
+| `npm run test:db` | **329 pemeriksaan lulus**, 0 gagal (offline, PGlite) |
 | `npm run test:csv` | **9 pemeriksaan lulus**, 0 gagal (pembentuk CSV) |
 | `npm run test:dates` | **7 pemeriksaan lulus**, 0 gagal (helper tanggal) |
 | `npm run test:stock` | **13 pemeriksaan lulus**, 0 gagal (stok, harga & paket) |
@@ -15,6 +15,7 @@
 | `npm run test:ammo` | **4 pemeriksaan lulus**, 0 gagal (ikon amunisi) |
 | `npm run test:redirect` | **8 pemeriksaan lulus**, 0 gagal (validasi tujuan `next`) |
 | `npm run test:preorder` | **19 pemeriksaan lulus**, 0 gagal (preorder senjata) |
+| `npm run test:income` | **20 pemeriksaan lulus**, 0 gagal (pemasukan withdraw otomatis) |
 | `npm run check:supabase` | **Semua lulus** terhadap proyek Supabase nyata |
 | `npm run check:security` | **48/48 lulus** terhadap proyek Supabase nyata |
 | Uji browser lokal (desktop + mobile) | Lulus, 0 console error, 0 HTTP ≥ 400 |
@@ -30,7 +31,7 @@ Akun uji yang dipakai tercatat di [`TEST_ACCOUNTS.md`](TEST_ACCOUNTS.md).
 | `npm run lint` | Lulus, 0 error |
 | `npm run typecheck` (`tsc --noEmit`) | Lulus |
 | `npm run build` | Lulus, 35 rute + proxy |
-| `npm run test:db` | **287 pemeriksaan lulus**, 0 gagal |
+| `npm run test:db` | **329 pemeriksaan lulus**, 0 gagal |
 | `npm run test:csv` | **9 pemeriksaan lulus**, 0 gagal |
 | `npm run test:dates` | **7 pemeriksaan lulus**, 0 gagal |
 | `npm run test:stock` | **13 pemeriksaan lulus**, 0 gagal |
@@ -38,6 +39,7 @@ Akun uji yang dipakai tercatat di [`TEST_ACCOUNTS.md`](TEST_ACCOUNTS.md).
 | `npm run test:ammo` | **4 pemeriksaan lulus**, 0 gagal |
 | `npm run test:redirect` | **8 pemeriksaan lulus**, 0 gagal |
 | `npm run test:preorder` | **19 pemeriksaan lulus**, 0 gagal |
+| `npm run test:income` | **20 pemeriksaan lulus**, 0 gagal |
 
 `npm run test:db` menjalankan PostgreSQL via **PGlite** dengan mock skema `auth`
 Supabase, lalu mengeksekusi seluruh migrasi, seed, bootstrap, dan skenario
@@ -151,6 +153,9 @@ keamanan. Cakupannya:
 - Tab **Preorder Senjata** di `/po` memuat semua senjata termasuk yang stoknya
   kosong; baris preorder tidak mencadangkan stok dan ACC ditolak bila stok belum
   cukup. `/po/daftar` menampilkan siapa memesan apa.
+- **Pemasukan withdraw otomatis (0046)**: ACC order lunas menambah Uang Putih/
+  Merah saat itu juga; order hutang baru menambah saldo ketika **Tandai lunas**.
+  Order ditolak tidak menambah saldo, dan ACC berulang tidak menggandakan saldo.
 - Deposit/withdraw banyak barang: satu batch, catatan wajib, bukti screenshot.
 - `/brankas` tidak memiliki tombol aksi (hanya melihat stok).
 - Ikon barang terisi di `items.image_path` untuk 53 barang; 12 barang memakai

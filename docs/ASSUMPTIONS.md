@@ -1123,6 +1123,30 @@ paling aman untuk keamanan dan operasional organisasi.
 203. **Pesan barang tanpa harga dipersingkat** menjadi "Harga belum diisi di
      Kelola Barang." — satu baris, tanpa mengulang penjelasan preorder.
 
+## Fase 26 - Pemasukan Withdraw Otomatis (keputusan)
+
+204. **Saldo bertambah saat pembayaran selesai, bukan saat barang diserahkan.**
+     Keputusan pengguna: order **lunas** dicatat sebagai pemasukan saat ACC,
+     sedangkan order **hutang** baru dicatat ketika Waka menekan **Tandai
+     lunas**. Dengan begitu saldo hanya berisi uang yang benar-benar diterima.
+205. **Dicatat lewat trigger, bukan di dalam RPC.** `record_order_income()`
+     menempel pada `orders` (`after insert or update of status, payment_status`),
+     sehingga ACC (`decide_order`) dan pelunasan (`settle_order_payment`) sama-
+     sama tercatat tanpa menduplikasi badan fungsi. Preorder yang disetujui juga
+     ikut tercatat.
+206. **Satu order maksimal satu baris per akun.** `total_bersih` → Uang Putih,
+     `total_kotor` → Uang Merah. Indeks unik `(order_id, account_id)` menjaga
+     ACC berulang, perubahan status ke `selesai`, atau klik "Tandai lunas" dua
+     kali tidak menggandakan saldo.
+207. **Kolom `treasury_transactions.order_id` tanpa FK**, mengikuti pola
+     `created_by`: riwayat keuangan harus tetap utuh bila order dibersihkan.
+     Kolom ini juga dipakai UI untuk memberi badge **Otomatis**.
+208. **Withdraw lama tidak diisi ulang.** Pengguna memilih mulai dari withdraw
+     berikutnya, sehingga saldo lama tidak berubah. Konsekuensinya Waka tidak
+     boleh mencatat pemasukan withdraw yang sama lewat Catat Transaksi lagi.
+209. **Transaksi otomatis tetap immutable.** Trigger proteksi lama berlaku, jadi
+     koreksi dilakukan dengan transaksi baru, bukan dengan mengubah nominal.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,

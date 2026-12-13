@@ -445,7 +445,27 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
     pengaju dapat membatalkan pengajuannya sendiri.
   - Delapan transaksi terbaru lintas akun.
 - `/transactions`: buku besar lengkap dengan filter akun, jenis, dan status,
-  paginasi, pencarian pelaku, dan alasan penolakan.
+  paginasi, pencarian pelaku, dan alasan penolakan. Pemasukan yang dicatat
+  otomatis dari withdraw diberi badge **Otomatis**.
+
+### Pemasukan withdraw otomatis (migrasi `0046`)
+
+Saldo bertambah **saat pembayaran withdraw selesai**, bukan saat barang
+diserahkan:
+
+- Order **lunas** saat diajukan → pemasukan dicatat begitu Waka menyetujui (ACC).
+- Order **hutang** → belum menambah saldo. Pemasukan dicatat saat Waka menekan
+  **Tandai lunas** di `/persetujuan`.
+- Order **ditolak/dibatalkan** tidak pernah menambah saldo.
+- `total_bersih` masuk ke **Uang Putih**, `total_kotor` ke **Uang Merah**; satu
+  order campuran menghasilkan dua baris, satu per akun.
+- Satu order maksimal satu baris per akun (indeks unik), jadi ACC berulang atau
+  "Tandai lunas" dua kali tidak menggandakan saldo.
+- Withdraw yang sudah lewat **tidak diisi ulang**; pencatatan berlaku untuk
+  withdraw berikutnya. Karena itu **jangan** mencatat pemasukan withdraw yang
+  sama lewat Catat Transaksi lagi — akan terhitung dua kali.
+- Transaksi otomatis tetap tunduk pada aturan buku besar: tidak bisa diubah atau
+  dihapus. Koreksi dilakukan dengan transaksi baru.
 - Dashboard: kartu Uang Putih/Uang Merah kini menampilkan saldo nyata dan row
   "Penarikan menunggu" berisi angka asli.
 
@@ -927,6 +947,7 @@ npm run test:pcs   # uji konversi data lama (paket) ke pcs
 npm run test:ammo  # uji ikon amunisi (0036)
 npm run test:redirect # uji validasi tujuan setelah masuk
 npm run test:preorder # uji preorder senjata (0043)
+npm run test:income   # uji pemasukan withdraw otomatis (0046)
 npm run test       # test:csv, test:dates, test:stock, test:pcs, test:ammo, lalu test:db
 npm run check:supabase  # cek koneksi, tabel, seed, RPC ke proyek Supabase nyata
 npm run check:security  # uji RLS/RPC memakai akun uji (butuh akun di docs/TEST_ACCOUNTS.md)

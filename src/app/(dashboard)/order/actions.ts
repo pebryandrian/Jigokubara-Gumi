@@ -83,6 +83,7 @@ function revalidateOrders() {
   revalidatePath("/po");
   revalidatePath("/po/daftar");
   revalidatePath("/brankas");
+  revalidatePath("/transactions");
   revalidatePath("/kelola");
   revalidatePath("/dashboard");
   revalidatePath("/audit-log");
@@ -214,13 +215,25 @@ export async function decideOrderAction(input: {
 
   if (error) return { error: mapRpcError(error.message) };
 
+  let message = parsed.data.approve
+    ? "Permintaan withdraw disetujui dan stok sudah dikurangi."
+    : "Permintaan withdraw ditolak dan stok cadangan dilepas.";
+
+  // Order lunas langsung menambah saldo brankas lewat trigger 0046.
+  if (parsed.data.approve) {
+    const { data: order } = await supabase
+      .from("orders")
+      .select("payment_status")
+      .eq("id", parsed.data.order_id)
+      .maybeSingle();
+
+    if ((order as { payment_status?: string } | null)?.payment_status === "lunas") {
+      message += " Pemasukan sudah dicatat ke brankas.";
+    }
+  }
+
   revalidateOrders();
-  return {
-    ok: true,
-    message: parsed.data.approve
-      ? "Permintaan withdraw disetujui dan stok sudah dikurangi."
-      : "Permintaan withdraw ditolak dan stok cadangan dilepas.",
-  };
+  return { ok: true, message };
 }
 
 export async function completeOrderAction(input: {
@@ -264,5 +277,8 @@ export async function settleOrderPaymentAction(input: {
   if (error) return { error: mapRpcError(error.message) };
 
   revalidateOrders();
-  return { ok: true, message: "Pembayaran ditandai lunas." };
+  return {
+    ok: true,
+    message: "Pembayaran ditandai lunas. Pemasukan sudah masuk ke brankas.",
+  };
 }

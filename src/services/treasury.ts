@@ -75,46 +75,62 @@ export async function listTransactions(options: {
     accounts.accounts.map((account) => [account.id, account])
   );
 
-  let query = supabase
-    .from("treasury_transactions")
-    .select(
-      "id, account_id, type, status, amount, description, reference, created_by, decided_by, decided_at, rejection_reason, created_at, updated_at",
-      { count: "exact" }
-    );
+  const baseColumns =
+    "id, account_id, type, status, amount, description, reference, created_by, decided_by, decided_at, rejection_reason, created_at, updated_at";
 
-  if (options.accountCode && options.accountCode !== "all") {
-    const account = accounts.accounts.find(
-      (row) => row.code === options.accountCode
-    );
-    if (!account) {
-      return {
-        items: [],
-        total: 0,
-        page,
-        perPage,
-        totalPages: 1,
-      };
+  // `order_id` baru ada setelah migrasi 0046; kolom cadangan menjaga buku besar
+  // tetap terbaca sebelum migrasi dijalankan.
+  function buildQuery(columns: string) {
+    let q = supabase
+      .from("treasury_transactions")
+      .select(columns, { count: "exact" });
+
+    if (options.accountCode && options.accountCode !== "all") {
+      const account = accounts.accounts.find(
+        (row) => row.code === options.accountCode
+      );
+      if (account) q = q.eq("account_id", account.id);
     }
-    query = query.eq("account_id", account.id);
+
+    if (options.type && options.type !== "all") {
+      q = q.eq("type", options.type);
+    }
+
+    if (options.status && options.status !== "all") {
+      q = q.eq("status", options.status);
+    }
+
+    const from = parseDateParam(options.from);
+    const to = parseDateParam(options.to);
+    if (from) q = q.gte("created_at", startOfDayWib(from));
+    if (to) q = q.lte("created_at", endOfDayWib(to));
+    if (options.createdBy) q = q.eq("created_by", options.createdBy);
+
+    return q.order("created_at", { ascending: false }).range(
+      fromOffset,
+      fromOffset + perPage - 1
+    );
   }
 
-  if (options.type && options.type !== "all") {
-    query = query.eq("type", options.type);
+  if (
+    options.accountCode &&
+    options.accountCode !== "all" &&
+    !accounts.accounts.some((row) => row.code === options.accountCode)
+  ) {
+    return {
+      items: [],
+      total: 0,
+      page,
+      perPage,
+      totalPages: 1,
+    };
   }
 
-  if (options.status && options.status !== "all") {
-    query = query.eq("status", options.status);
+  let { data, count, error } = await buildQuery(`${baseColumns}, order_id`);
+
+  if (error && error.code === "42703") {
+    ({ data, count, error } = await buildQuery(baseColumns));
   }
-
-  const from = parseDateParam(options.from);
-  const to = parseDateParam(options.to);
-  if (from) query = query.gte("created_at", startOfDayWib(from));
-  if (to) query = query.lte("created_at", endOfDayWib(to));
-  if (options.createdBy) query = query.eq("created_by", options.createdBy);
-
-  const { data, count, error } = await query
-    .order("created_at", { ascending: false })
-    .range(fromOffset, fromOffset + perPage - 1);
 
   if (error) {
     return {
@@ -127,9 +143,10 @@ export async function listTransactions(options: {
     };
   }
 
-  const rows = ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+  const rows = (((data ?? []) as unknown) as Record<string, unknown>[]).map((row) => ({
     ...(row as unknown as TreasuryTransaction),
     amount: toNumber(row.amount),
+    order_id: (row.order_id as string | null) ?? null,
     account_code: accountMap.get(String(row.account_id))?.code ?? null,
     account_name: accountMap.get(String(row.account_id))?.name ?? null,
   }));
