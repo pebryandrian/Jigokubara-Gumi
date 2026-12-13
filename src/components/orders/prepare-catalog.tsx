@@ -417,7 +417,7 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
     <>
       <div className="space-y-5 pb-28">
         {/* ---------- Pemisah satuan / paket / preorder ---------- */}
-        <div className="inline-flex flex-wrap gap-1 rounded-full border border-border bg-secondary/60 p-1">
+        <div className="inline-flex flex-wrap gap-1 rounded-full border border-border bg-secondary p-1">
           {(
             [
               { value: "satuan" as const, label: "Item Satuan", count: satuanCount },
@@ -451,7 +451,7 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
         </div>
 
         {kind === "preorder" ? (
-          <div className="flex items-start gap-2.5 rounded-lg border border-gold/30 bg-gold/8 px-3 py-2.5">
+          <div className="flex items-start gap-2.5 rounded-lg border border-gold/35 bg-[color-mix(in_oklab,var(--card),var(--gold)_12%)] px-3 py-2.5">
             <Clock3 className="mt-0.5 size-4 shrink-0 text-gold" />
             <p className="text-[11px] leading-relaxed text-muted-foreground">
               <span className="font-medium text-gold">Preorder</span> — semua
@@ -480,19 +480,19 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
                 key={option.value}
                 type="button"
                 onClick={() => setAvailability(option.value)}
-              aria-pressed={availability === option.value}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors ${
-                availability === option.value
-                  ? "border-gold/50 bg-gold/12 text-gold"
-                  : "border-border text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {option.label}
-              <span className="tnum text-[11px] opacity-80">
-                ({option.count})
-              </span>
-            </button>
-          ))}
+                aria-pressed={availability === option.value}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors ${
+                  availability === option.value
+                    ? "border-gold/55 bg-[color-mix(in_oklab,var(--card),var(--gold)_18%)] text-gold"
+                    : "border-border bg-card text-muted-foreground hover:border-gold/35 hover:text-foreground"
+                }`}
+              >
+                {option.label}
+                <span className="tnum text-[11px] opacity-80">
+                  ({option.count})
+                </span>
+              </button>
+            ))}
           </div>
         )}
 
@@ -531,8 +531,8 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
               aria-pressed={category === name}
               className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${
                 category === name
-                  ? "border-gold/50 bg-gold/12 text-gold"
-                  : "border-border text-muted-foreground hover:text-foreground"
+                  ? "border-gold/55 bg-[color-mix(in_oklab,var(--card),var(--gold)_18%)] text-gold"
+                  : "border-border bg-card text-muted-foreground hover:border-gold/35 hover:text-foreground"
               }`}
             >
               {name}
@@ -574,16 +574,21 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
               return (
                 <article
                   key={item.id}
-                  className={`relative flex flex-col gap-3 rounded-xl border p-3.5 transition-colors ${
+                  className={`relative flex flex-col gap-3 rounded-xl p-3.5 transition-colors ${
                     active
                       ? // Latar harus solid: `bg-gold/..` saja akan menimpa
                         // `bg-card` sehingga pola seigaiha di body tembus dan
                         // seluruh isi kartu terlihat menyatu dengan halaman.
-                        "border-gold/60 bg-[color-mix(in_oklab,var(--card),var(--gold)_10%)]"
-                      : // Sama dengan kartu Brankas: garis tepi lembut dan latar
-                        // tipis, bukan `bg-card` yang menyatu dengan halaman.
-                        "border-border/70 bg-background/30 hover:border-gold/35"
-                  } ${disabled ? "opacity-80" : ""}`}
+                        // Gradien emas dipakai agar kartu terpilih tetap lebih
+                        // terang daripada kartu biasa (surface-panel).
+                        "border border-gold/70 bg-[linear-gradient(160deg,color-mix(in_oklab,var(--secondary),var(--gold)_18%),color-mix(in_oklab,var(--card),var(--gold)_9%))] ring-1 ring-gold/25"
+                      : // Solid `surface-panel` seperti kartu halaman lain.
+                        // Latar tembus pandang membuat pola seigaiha di body
+                        // ikut terlihat, sehingga kartu menyatu dengan halaman.
+                        disabled
+                        ? "surface-panel border-border/60"
+                        : "surface-panel border-gold/20 hover:border-gold/45"
+                  }`}
                 >
                   {active ? (
                     <span className="absolute top-3 right-3 flex size-5 items-center justify-center rounded-full bg-gold text-[#0B0614]">

@@ -1216,6 +1216,28 @@ paling aman untuk keamanan dan operasional organisasi.
      `FilterForm` yang sudah ada, sehingga keadaan halaman bisa dibagikan dan
      tombol kembali browser tetap bekerja.
 
+## Fase 30 - Kontras kartu Withdraw Prepare (keputusan)
+
+225. **Kartu etalase kembali memakai latar solid `surface-panel`.** Keputusan
+     #200 mengganti `bg-card` menjadi `bg-background/30` agar tidak menyatu
+     dengan pola seigaiha, tetapi latar 30% justru membuat pola body tetap
+     terlihat menembus kartu — persoalannya bertukar, bukan hilang. Sekarang
+     kartu memakai `surface-panel` (gradien pekat `--secondary` → `--card`
+     dengan garis emas tipis) seperti kartu halaman lain, sehingga kartu dan
+     halaman benar-benar terpisah.
+226. **Kartu terpilih memakai gradien emas, bukan campuran datar.** Bila kartu
+     biasa sudah pekat, `color-mix(card, gold 10%)` nyaris tak terlihat
+     bedanya. Kartu terpilih kini memakai gradien `--secondary` + 18% emas ke
+     `--card` + 9% emas, ditambah `ring-gold/25`, sehingga tetap jelas lebih
+     terang tanpa membuat enam kartu menyala sekaligus.
+227. **Opacity pada kartu nonaktif dihapus.** `opacity-80` membuat seluruh isi
+     kartu (termasuk teks harga) ikut pudar dan menyatu dengan latar. Status
+     habis kini hanya ditandai badge **Stok habis** dan warna tombol.
+228. **Toolbar ikut dibuat solid.** Kontrol segmen memakai `bg-secondary` penuh
+     dan pill kategori/ketersediaan memakai `bg-card` dengan pill aktif
+     `color-mix(card, gold 18%)`. Sebelumnya `bg-gold/12` di atas latar gelap
+     membuat pilihan aktif nyaris tak berbeda dari yang tidak aktif.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
