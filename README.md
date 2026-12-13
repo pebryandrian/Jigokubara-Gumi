@@ -788,16 +788,24 @@ muncul di tab Withdraw pada `/order`:
 
 - Halaman pengelola (izin `orders.review` atau `deposits.review`; Oyabun
   otomatis) untuk melihat **semua** hutang anggota dalam satu tempat.
-- Kartu ringkasan: total setoran belum dibayar, total hutang withdraw, posisi
-  bersih (selisih keduanya, hanya informasi), dan jumlah withdraw hutang yang
-  masih menunggu keputusan.
-- **Setoran Belum Dibayar** — dikelompokkan per anggota, dengan jumlah setoran,
+- Kartu ringkasan: total setoran belum dibayar, total hutang withdraw (dipisah
+  Uang Putih + Uang Merah), posisi bersih (selisih keduanya, hanya informasi),
+  dan jumlah withdraw hutang yang masih menunggu keputusan.
+- **Rekap Hutang per Anggota** — satu baris per orang dengan tiga angka
+  sekaligus: **Kantor belum bayar**, **Hutang withdraw**, dan **Selisih**
+  (positif = kantor berutang, negatif = anggota berutang). Dilengkapi pencarian
+  nama/username dan urutan **Nama A–Z** atau **Hutang terbesar**.
+- **Setoran Belum Dibayar** - dikelompokkan per anggota, dengan jumlah setoran,
   total nilai, rincian singkat, dan tombol **Tandai lunas**
   (`settle_deposit_payment`). Setoran milik sendiri ditandai dan tombolnya mati.
-- **Hutang Withdraw** — daftar order `payment_status = 'hutang'` yang sudah
-  disetujui/selesai, lengkap isi barang dan tombol **Tandai lunas**
-  (`settle_order_payment`). Order hutang yang masih `menunggu` ikut tampil
-  sebagai "Belum jadi hutang" tanpa tombol.
+- **Hutang Withdraw** - dikelompokkan per anggota, lengkap isi barang (beserta
+  harga per baris) dan tombol **Tandai lunas** (`settle_order_payment`). Order
+  hutang yang masih `menunggu` ikut tampil sebagai "Belum jadi hutang" tanpa
+  tombol, dan nilai totalnya ditampilkan terpisah sebagai **Menunggu ACC**.
+- **Hutang menghitung Uang Putih dan Uang Merah.** Sebelumnya hanya
+  `total_bersih` yang dijumlahkan, sehingga order hutang yang seluruhnya Uang
+  Merah tampil Rp0. Sekarang `src/lib/debt.ts` menjumlahkan keduanya dan
+  memisahkan totalnya per mata uang.
 - Opsi **Hutang** juga tersedia sebagai sub-tab di `/persetujuan`: pada
   Withdraw (order disetujui/selesai yang belum dibayar) dan pada Setoran
   (setoran terverifikasi yang belum dibayar).
@@ -951,6 +959,7 @@ npm run test:ammo  # uji ikon amunisi (0036)
 npm run test:redirect # uji validasi tujuan setelah masuk
 npm run test:preorder # uji preorder senjata (0043)
 npm run test:income   # uji pemasukan withdraw otomatis (0046)
+npm run test:debt     # uji perhitungan hutang putih + merah
 npm run test       # test:csv, test:dates, test:stock, test:pcs, test:ammo, lalu test:db
 npm run check:supabase  # cek koneksi, tabel, seed, RPC ke proyek Supabase nyata
 npm run check:security  # uji RLS/RPC memakai akun uji (butuh akun di docs/TEST_ACCOUNTS.md)

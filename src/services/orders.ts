@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
+import { orderDebtValue, splitDebtTotals } from "@/lib/debt";
 import { getProofUrls } from "@/services/proofs";
 import type { Order, OrderItem, OrderPaymentStatus, OrderStatus } from "@/types";
 
@@ -337,7 +338,7 @@ export async function getMyWithdrawDebt(): Promise<MyWithdrawDebt> {
   const pending = withItems.filter((order) => order.status === "menunggu");
 
   return {
-    amount: debt.reduce((sum, order) => sum + order.total_bersih, 0),
+    amount: debt.reduce((sum, order) => sum + withdrawDebtValue(order), 0),
     count: debt.length,
     pendingCount: pending.length,
     items: debt,
@@ -575,12 +576,24 @@ export async function countOrdersByStatus(
 
 export interface WithdrawDebtSummary {
   items: Order[];
+  /** Total hutang gabungan: Uang Putih + Uang Merah. */
   totalAmount: number;
+  /** Bagian Uang Putih saja. */
+  totalBersih: number;
+  /** Bagian Uang Merah saja. */
+  totalKotor: number;
   count: number;
   /** Order hutang yang masih menunggu keputusan (belum menjadi hutang). */
   pending: Order[];
   pendingCount: number;
+  /** Nilai order yang masih menunggu keputusan. */
+  pendingAmount: number;
   error?: string;
+}
+
+/** Nilai hutang satu order: Uang Putih ditambah Uang Merah. */
+export function withdrawDebtValue(order: Order): number {
+  return orderDebtValue(order);
 }
 
 /**
@@ -611,21 +624,27 @@ export async function listWithdrawDebts(
     return {
       items: [],
       totalAmount: 0,
+      totalBersih: 0,
+      totalKotor: 0,
       count: 0,
       pending: [],
       pendingCount: 0,
+      pendingAmount: 0,
       error: result.error,
     };
   }
 
+  const totals = splitDebtTotals(result.items);
+  const pendingTotals = splitDebtTotals(pending.error ? [] : pending.items);
+
   return {
     items: result.items,
-    totalAmount: result.items.reduce(
-      (sum, order) => sum + order.total_bersih,
-      0
-    ),
+    totalAmount: totals.total,
+    totalBersih: totals.bersih,
+    totalKotor: totals.kotor,
     count: result.items.length,
     pending: pending.error ? [] : pending.items,
     pendingCount: pending.error ? 0 : pending.total,
+    pendingAmount: pendingTotals.total,
   };
 }

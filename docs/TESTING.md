@@ -16,6 +16,7 @@
 | `npm run test:redirect` | **8 pemeriksaan lulus**, 0 gagal (validasi tujuan `next`) |
 | `npm run test:preorder` | **19 pemeriksaan lulus**, 0 gagal (preorder senjata) |
 | `npm run test:income` | **20 pemeriksaan lulus**, 0 gagal (pemasukan withdraw otomatis) |
+| `npm run test:debt` | **7 pemeriksaan lulus**, 0 gagal (hutang putih + merah) |
 | `npm run check:supabase` | **Semua lulus** terhadap proyek Supabase nyata |
 | `npm run check:security` | **48/48 lulus** terhadap proyek Supabase nyata |
 | Uji browser lokal (desktop + mobile) | Lulus, 0 console error, 0 HTTP ≥ 400 |
@@ -40,6 +41,7 @@ Akun uji yang dipakai tercatat di [`TEST_ACCOUNTS.md`](TEST_ACCOUNTS.md).
 | `npm run test:redirect` | **8 pemeriksaan lulus**, 0 gagal |
 | `npm run test:preorder` | **19 pemeriksaan lulus**, 0 gagal |
 | `npm run test:income` | **20 pemeriksaan lulus**, 0 gagal |
+| `npm run test:debt` | **7 pemeriksaan lulus**, 0 gagal |
 
 `npm run test:db` menjalankan PostgreSQL via **PGlite** dengan mock skema `auth`
 Supabase, lalu mengeksekusi seluruh migrasi, seed, bootstrap, dan skenario
@@ -156,6 +158,13 @@ keamanan. Cakupannya:
 - **Pemasukan withdraw otomatis (0046)**: ACC order lunas menambah Uang Putih/
   Merah saat itu juga; order hutang baru menambah saldo ketika **Tandai lunas**.
   Order ditolak tidak menambah saldo, dan ACC berulang tidak menggandakan saldo.
+- **Hutang withdraw menghitung Uang Putih + Uang Merah.** `src/lib/debt.ts`
+  menjumlahkan `total_bersih` dan `total_kotor`; sebelumnya order yang seluruhnya
+  Uang Merah tampil Rp0. Total dipisah per mata uang di kartu dan rekap.
+- **Ringkasan Keuangan punya rekap dua arah per anggota**: kantor belum bayar,
+  hutang withdraw, dan selisihnya. Tersedia pencarian nama/username serta urutan
+  nama atau hutang terbesar. Bagian Hutang Withdraw kini dikelompokkan per
+  anggota, dengan nilai "Menunggu ACC" terpisah.
 - Deposit/withdraw banyak barang: satu batch, catatan wajib, bukti screenshot.
 - `/brankas` tidak memiliki tombol aksi (hanya melihat stok).
 - Ikon barang terisi di `items.image_path` untuk 53 barang; 12 barang memakai

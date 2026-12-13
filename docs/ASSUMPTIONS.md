@@ -1194,6 +1194,28 @@ paling aman untuk keamanan dan operasional organisasi.
      acak, sehingga tidak ada indikasi query server yang lambat. Catatan ini
      disimpan agar pengukuran berikutnya tidak salah menyimpulkan.
 
+## Fase 29 - Rekap Hutang per Anggota (keputusan)
+
+220. **Daftar hutang ditempatkan di Ringkasan Keuangan, bukan menu baru.**
+     Halaman itu sudah menjadi tempat Waka/Oyabun melihat utang dua arah dan
+     sudah dijaga `orders.review`/`deposits.review`. Menu baru hanya akan
+     menambah halaman yang tumpang tindih.
+221. **Satu baris per anggota memuat tiga angka.** "Kantor belum bayar"
+     (setoran terverifikasi yang belum dibayar), "Hutang withdraw" (order
+     disetujui/selesai berstatus hutang), dan "Selisih" — positif berarti
+     kantor berutang, negatif berarti anggota berutang. Angka ini hanya
+     informasi; pelunasan tetap lewat tombol masing-masing bagian.
+222. **Hutang dihitung dari Uang Putih + Uang Merah.** Sebelumnya
+     `listWithdrawDebts` hanya menjumlah `total_bersih`, sehingga order hutang
+     yang seluruhnya Uang Merah tampil Rp0 padahal barangnya sudah diserahkan.
+     Perhitungan dipindah ke `src/lib/debt.ts` agar bisa diuji tanpa database.
+223. **Hutang withdraw dikelompokkan per anggota**, bukan lagi daftar datar.
+     Nilai yang masih menunggu ACC ditampilkan terpisah agar tidak tertukar
+     dengan hutang yang sudah terjadi.
+224. **Pencarian dan urutan disimpan di URL** (`?q=`, `?urut=`), memakai
+     `FilterForm` yang sudah ada, sehingga keadaan halaman bisa dibagikan dan
+     tombol kembali browser tetap bekerja.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,

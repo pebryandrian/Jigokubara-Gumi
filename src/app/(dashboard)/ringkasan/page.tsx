@@ -301,6 +301,16 @@ export default async function MySummaryPage() {
                           value={order.total_bersih}
                           className="text-sm font-semibold text-status-rejected"
                         />
+                        {(order.total_kotor ?? 0) > 0 ? (
+                          <p className="flex items-center justify-end gap-1 text-[10px] text-rose-300">
+                            <Money
+                              value={order.total_kotor}
+                              className="text-[10px] text-rose-300"
+                              mutedClassName="text-[10px]"
+                            />
+                            Merah
+                          </p>
+                        ) : null}
                         <div className="mt-0.5">
                           <StatusBadge
                             status={order.status}
