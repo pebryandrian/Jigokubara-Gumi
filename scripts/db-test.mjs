@@ -3562,6 +3562,102 @@ check(
 );
 
 // ------------------------------------------------------------
+// Reset data (supabase/reset_data.sql)
+// ------------------------------------------------------------
+await reset();
+
+const masterTables = [
+  "ranks", "permissions", "rank_permissions", "categories", "items",
+  "item_bundle_contents", "crafting_recipes", "crafting_recipe_ingredients",
+  "treasury_accounts", "deposit_rules", "organization_settings",
+];
+const transactionalTables = [
+  "profiles", "orders", "order_items", "deposits", "payrolls",
+  "treasury_transactions", "stock_movements", "crafting_requests",
+  "crafting_request_items", "business_deals", "business_deal_items",
+  "announcements", "archive_documents", "activity_logs",
+];
+
+const countOf = async (table) =>
+  Number(await scalar(`select count(*)::int from public.${table}`));
+
+const masterBefore = {};
+for (const table of masterTables) masterBefore[table] = await countOf(table);
+const transactionalBefore = {};
+for (const table of transactionalTables) transactionalBefore[table] = await countOf(table);
+
+check(
+  "data uji tersedia sebelum reset",
+  transactionalBefore.profiles > 0 &&
+    transactionalBefore.orders > 0 &&
+    transactionalBefore.stock_movements > 0 &&
+    transactionalBefore.activity_logs > 0
+);
+
+const resetSql = fs.readFileSync(path.join(root, "supabase/reset_data.sql"), "utf8");
+await db.exec(resetSql);
+
+const transactionalAfter = {};
+for (const table of transactionalTables) transactionalAfter[table] = await countOf(table);
+const masterAfter = {};
+for (const table of masterTables) masterAfter[table] = await countOf(table);
+
+check(
+  "reset menghapus seluruh data transaksi dan anggota",
+  Object.values(transactionalAfter).every((n) => n === 0),
+  JSON.stringify(transactionalAfter)
+);
+check(
+  "reset mempertahankan master data",
+  masterTables.every((table) => masterAfter[table] === masterBefore[table]),
+  JSON.stringify({ before: masterBefore, after: masterAfter })
+);
+check(
+  "reset mengosongkan stok tersedia",
+  (await scalar(
+    "select count(*)::int from public.item_stock where physical_stock <> 0"
+  )) === 0
+);
+check(
+  "reset mengosongkan saldo brankas uang",
+  (await scalar(
+    "select count(*)::int from public.treasury_overview where balance <> 0"
+  )) === 0
+);
+check(
+  "reset membersihkan rujukan pelaku pada resep & aturan setoran",
+  (await scalar(
+    "select count(*)::int from public.crafting_recipes where created_by is not null or updated_by is not null"
+  )) === 0 &&
+    (await scalar(
+      "select count(*)::int from public.deposit_rules where created_by is not null"
+    )) === 0
+);
+
+// Trigger append-only harus aktif kembali setelah reset.
+const sampleItem = await scalar("select id from public.items limit 1");
+await db.query(
+  "insert into public.stock_movements (item_id, movement_type, quantity, note) values ($1, 'restock', 1, 'uji trigger')",
+  [sampleItem]
+);
+let triggerRestored = false;
+try {
+  await db.query("delete from public.stock_movements");
+} catch {
+  triggerRestored = true;
+}
+check("reset mengembalikan kunci append-only stok", triggerRestored);
+
+// Idempoten: menjalankan ulang tidak gagal dan tetap bersih.
+await db.exec(resetSql);
+check(
+  "reset idempoten saat dijalankan ulang",
+  (await countOf("stock_movements")) === 0 &&
+    (await countOf("profiles")) === 0 &&
+    (await countOf("items")) === masterBefore.items
+);
+
+// ------------------------------------------------------------
 // Cleanup & ringkasan
 // ------------------------------------------------------------
 await db.close();

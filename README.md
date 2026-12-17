@@ -40,9 +40,10 @@ jigokubara-gumi/
 ├── src/proxy.ts                     # refresh sesi + proteksi rute (Next 16)
 ├── public/images/                   # logo & pola seigaiha/asanoha
 ├── supabase/
-│   ├── migrations/                  # 25 migrasi berurutan
+│   ├── migrations/                  # 46 migrasi berurutan
 │   ├── apply_all.sql                # gabungan migrasi untuk SQL Editor
 │   ├── seed.sql                     # seed idempoten (opsional, migrasi sudah seed)
+│   ├── reset_data.sql               # reset data & akun (aplikasi siap pakai)
 │   └── bootstrap_oyabun.sql         # jalankan manual untuk Oyabun pertama
 ├── scripts/
 │   ├── db-test.mjs                  # uji RLS/RPC/trigger dengan PGlite
@@ -224,6 +225,32 @@ Tidak ada akun Oyabun otomatis. Lakukan sekali:
 
 Script bersifat idempoten dan menulis satu baris audit log
 `bootstrap.oyabun` setiap kali dijalankan.
+
+### 4.5 Reset data menjadi aplikasi siap pakai
+
+Menjelang pemakaian nyata, data hasil pengujian dapat dibersihkan sekaligus:
+
+1. Buka **SQL Editor → New query**.
+2. Tempel seluruh isi `supabase/reset_data.sql`, lalu klik **Run**.
+3. Daftarkan akun Oyabun lewat `/register`, lalu jalankan
+   `supabase/bootstrap_oyabun.sql` (bagian 4.4).
+
+Yang dihapus: seluruh order, setoran, payroll, transaksi brankas uang, riwayat
+stok (stok kembali 0), permintaan crafting, transaksi bisnis, pengumuman,
+arsip, audit log, seluruh profil, dan seluruh akun `auth.users`.
+
+Yang dipertahankan: katalog barang & harga, paket/bundle, resep crafting,
+aturan setoran wajib, jabatan & permission, serta pengaturan organisasi.
+
+Berkas bukti di Supabase Storage (bucket `bukti` dan `arsip`) tidak ikut
+terhapus oleh SQL; kosongkan lewat **Storage** di dashboard atau minta agen
+menghapusnya lewat Storage API.
+
+Skrip berjalan dalam satu transaksi (gagal di tengah = tidak ada perubahan)
+dan idempoten.
+
+**Peringatan:** skrip ini menghapus semua akun. Jangan dijalankan setelah
+aplikasi dipakai anggota sungguhan.
 
 ---
 

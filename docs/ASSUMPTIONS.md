@@ -1238,6 +1238,36 @@ paling aman untuk keamanan dan operasional organisasi.
      `color-mix(card, gold 18%)`. Sebelumnya `bg-gold/12` di atas latar gelap
      membuat pilihan aktif nyaris tak berbeda dari yang tidak aktif.
 
+## Fase 31 - Reset data siap pakai (keputusan)
+
+229. **Reset memakai satu skrip SQL, bukan hapus manual di dashboard.** Tabel
+     riwayat (`stock_movements`, `treasury_transactions`, `deposits`,
+     `activity_logs`) dilindungi trigger yang menolak DELETE/TRUNCATE, dan
+     beberapa tabel berelasi `on delete restrict` ke `profiles`. Skrip
+     `supabase/reset_data.sql` membuka kunci sementara sebagai pemilik tabel,
+     mengosongkan semuanya dalam satu transaksi, lalu memasang kuncinya
+     kembali.
+230. **Master data dipertahankan.** Katalog barang & harga, paket/bundle, resep
+     crafting, aturan setoran wajib, jabatan & permission, akun brankas uang,
+     dan pengaturan organisasi adalah konfigurasi yang sudah disiapkan; yang
+     dihapus hanya data transaksi/riwayat dan akun. Rujukan pelaku
+     (`created_by`/`updated_by` pada resep dan aturan setoran) di-null-kan
+     karena kolomnya UUID biasa tanpa foreign key.
+231. **Akun `auth.users` ikut dihapus.** Profil ikut lewat `on delete cascade`.
+     Setelah reset, daftar lewat `/register` lalu jalankan
+     `bootstrap_oyabun.sql` untuk akun Oyabun.
+232. **Stok dan saldo kembali 0 secara otomatis.** Stok dihitung dari
+     `stock_movements` dan saldo dari `treasury_transactions`, sehingga
+     mengosongkan keduanya sudah cukup tanpa mengubah kolom ringkasan.
+233. **Berkas Storage dibersihkan lewat Storage API.** Bucket `bukti` dan
+     `arsip` menyimpan berkas di luar tabel; menghapus baris `storage.objects`
+     saja akan meninggalkan berkas yatim. Berkas uji (4 berkas di `bukti`)
+     dihapus memakai service role.
+234. **Uji reset ditambahkan ke `scripts/db-test.mjs`.** Menjalankan skrip pada
+     database uji berisi data, lalu memastikan data transaksi 0, master data
+     utuh, stok/saldo 0, trigger append-only aktif kembali, dan skrip
+     idempoten saat dijalankan dua kali.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
