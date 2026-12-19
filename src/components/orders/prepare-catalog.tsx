@@ -36,6 +36,7 @@ import {
 import type { CurrencyKind, ItemStock, OrderPaymentStatus } from "@/types";
 import { STOCK_UNIT_LABEL, proportionalAmount } from "@/lib/stock";
 import { formatNumber } from "@/lib/utils";
+import { staggerStyle } from "@/lib/stagger";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const ACCEPTED = ["image/png", "image/jpeg", "image/webp"];
@@ -549,7 +550,7 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
           />
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {filtered.map((item) => {
+            {filtered.map((item, index) => {
               const line = cart[item.id];
               const active = Boolean(line);
               const currency = line?.currency ?? defaultCurrency(item);
@@ -574,7 +575,8 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
               return (
                 <article
                   key={item.id}
-                  className={`relative flex flex-col gap-3 rounded-xl p-3.5 transition-colors ${
+                  style={staggerStyle(index)}
+                  className={`stagger-item relative flex flex-col gap-3 rounded-xl p-3.5 transition-colors ${
                     active
                       ? // Latar harus solid: `bg-gold/..` saja akan menimpa
                         // `bg-card` sehingga pola seigaiha di body tembus dan

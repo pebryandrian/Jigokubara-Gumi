@@ -30,6 +30,7 @@ import { Badge } from "@/components/ui/badge";
 import { type StockStatus } from "@/types";
 import { formatNumber } from "@/lib/utils";
 import { packEquivalent, priceUnitLabel } from "@/lib/stock";
+import { staggerStyle } from "@/lib/stagger";
 
 export const metadata: Metadata = { title: "Brankas" };
 
@@ -264,10 +265,11 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
             />
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {result.items.map((item) => (
+              {result.items.map((item, index) => (
                 <article
                   key={item.id}
-                  className="group relative flex flex-col overflow-hidden rounded-xl border border-border/70 bg-background/30 transition-colors hover:border-gold/35"
+                  style={staggerStyle(index)}
+                  className="stagger-item group relative flex flex-col overflow-hidden rounded-xl border border-border/70 bg-background/30 transition-colors hover:border-gold/35"
                 >
                   <div className="flex items-start justify-between gap-2 border-b border-border/60 px-4 pt-3.5 pb-3">
                     <div className="flex min-w-0 items-center gap-2.5">

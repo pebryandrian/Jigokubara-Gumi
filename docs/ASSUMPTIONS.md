@@ -1268,6 +1268,28 @@ paling aman untuk keamanan dan operasional organisasi.
      utuh, stok/saldo 0, trigger append-only aktif kembali, dan skrip
      idempoten saat dijalankan dua kali.
 
+## Fase 32 - Animasi item muncul bergiliran (keputusan)
+
+235. **Animasi hanya memakai CSS keyframes, bukan `motion`.** `motion` sudah
+     dipakai untuk penerbangan lambang, tetapi untuk daftar item ia akan
+     menambah komponen client dan JavaScript di setiap halaman. Satu
+     `@keyframes stagger-in` (opacity + translateY) cukup, dikerjakan
+     compositor, dan halaman tetap Server Component — tidak ada beban JS baru.
+236. **Jeda 30 ms per item, dibatasi 10 item pertama.** Item setelah indeks 10
+     muncul bersamaan. Tanpa batas, 24 kartu di `/brankas` membuat kartu
+     terakhir menunggu ~690 ms dan halaman terasa lambat. Batas ini membuat
+     seluruh daftar selesai di bawah ~0,7 detik.
+237. **Jeda lewat variabel CSS `--stagger-delay`, bukan `animation-delay`
+     inline.** Nilainya dihitung `staggerStyle(index)` di `src/lib/stagger.ts`.
+     Variabel membuat aturan keyframes dan durasi tetap di CSS, sehingga
+     perubahan gaya cukup di satu tempat.
+238. **`prefers-reduced-motion` tetap mematikan animasi.** `.stagger-item`
+     ikut daftar `animation: none !important` seperti animasi halaman lain.
+239. **Diterapkan ke daftar item di `/brankas`, `/po`, `/kelola` (kategori &
+     kartu mobile), `/crafting` (resep), `/archives`, `/announcements`.**
+     Tabel (baris) tidak dianimasikan karena baris tabel yang bergeser dan
+     memudar menyulitkan pembacaan; daftar yang isinya banyak berupa kartu.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,

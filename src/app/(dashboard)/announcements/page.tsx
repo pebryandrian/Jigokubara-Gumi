@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterForm } from "@/components/ui/filter-form";
 import { formatDateTime } from "@/lib/utils";
+import { staggerStyle } from "@/lib/stagger";
 
 export const metadata: Metadata = { title: "Pengumuman" };
 
@@ -98,10 +99,11 @@ export default async function AnnouncementsPage({
         </Card>
       ) : (
         <div className="space-y-3">
-          {result.items.map((announcement) => (
+          {result.items.map((announcement, index) => (
             <Card
               key={announcement.id}
-              className={`surface-panel ${
+              style={staggerStyle(index)}
+              className={`surface-panel stagger-item ${
                 announcement.is_pinned ? "border-gold/40" : "border-gold/12"
               }`}
             >

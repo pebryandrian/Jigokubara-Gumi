@@ -37,6 +37,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatDateTime, formatNumber } from "@/lib/utils";
+import { staggerStyle } from "@/lib/stagger";
 import {
   packEquivalent,
   priceUnitLabel,
@@ -394,10 +395,11 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
                 </div>
 
                 <div className="space-y-3 lg:hidden">
-                  {items.items.map((item) => (
+                  {items.items.map((item, index) => (
                     <div
                       key={item.id}
-                      className="rounded-lg border border-border/70 bg-background/25 p-3.5"
+                      style={staggerStyle(index)}
+                      className="stagger-item rounded-lg border border-border/70 bg-background/25 p-3.5"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex min-w-0 items-center gap-2.5">
@@ -540,8 +542,12 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
           ) : null}
 
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {categories.items.map((category) => (
-              <Card key={category.id} className="surface-panel border-gold/12">
+            {categories.items.map((category, index) => (
+              <Card
+                key={category.id}
+                style={staggerStyle(index)}
+                className="surface-panel stagger-item border-gold/12"
+              >
                 <CardContent className="space-y-3 p-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">

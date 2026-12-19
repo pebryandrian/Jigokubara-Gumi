@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterForm } from "@/components/ui/filter-form";
 import { formatDateTime, formatFileSize } from "@/lib/utils";
+import { staggerStyle } from "@/lib/stagger";
 import { ARCHIVE_CATEGORIES, type ArchiveCategory } from "@/types";
 
 export const metadata: Metadata = { title: "Arsip" };
@@ -138,11 +139,15 @@ export default async function ArchivesPage({ searchParams }: ArchivesPageProps) 
         </Card>
       ) : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {result.items.map((document) => {
+          {result.items.map((document, index) => {
             const Icon = fileIcon(document.mime_type, document.file_name);
 
             return (
-              <Card key={document.id} className="surface-panel border-gold/12">
+              <Card
+                key={document.id}
+                style={staggerStyle(index)}
+                className="surface-panel stagger-item border-gold/12"
+              >
                 <CardContent className="flex h-full flex-col gap-3 p-4">
                   <div className="flex items-start gap-3">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-gold/20 bg-gold/8 text-gold">

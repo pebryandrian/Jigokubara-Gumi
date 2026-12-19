@@ -313,9 +313,28 @@
   }
 }
 
+/* Daftar yang muncul bergiliran: item masuk satu per satu, hanya memakai
+   opacity + transform agar dikerjakan compositor dan tidak membebani
+   layout. Jeda antar item diatur lewat variabel --stagger-delay. */
+@keyframes stagger-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @layer utilities {
   .fade-up {
     animation: fade-up 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .stagger-item {
+    animation: stagger-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: var(--stagger-delay, 0ms);
   }
 
   .anim-drift {
@@ -346,6 +365,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .fade-up,
+  .stagger-item,
   .anim-drift,
   .anim-float,
   .anim-turn,
