@@ -20,6 +20,7 @@ import {
   BusinessReviewQueue,
   isBusinessSubTab,
 } from "@/components/review/business-review-queue";
+import { getPendingApprovalCounts } from "@/services/approvals";
 import type {
   BusinessStatus,
   CraftingStatus,
@@ -66,6 +67,10 @@ export default async function PersetujuanPage({
     current.isOyabun || current.permissions.includes("orders.review");
   const canReviewDeposits =
     current.isOyabun || current.permissions.includes("deposits.review");
+  const approvalCounts = await getPendingApprovalCounts({
+    canReviewOrders,
+    canReviewDeposits,
+  });
 
   // Hanya tab yang boleh diakses yang ditampilkan.
   const availableTabs = TABS.filter((tab) =>
@@ -112,6 +117,7 @@ export default async function PersetujuanPage({
                 (available) => available.value === item.value
               );
               const active = tab === item.value;
+              const pending = approvalCounts[item.value];
 
               if (!allowed) {
                 return (
@@ -138,6 +144,18 @@ export default async function PersetujuanPage({
                 >
                   <item.icon className="size-3.5" />
                   {item.label}
+                  {pending > 0 ? (
+                    <span
+                      className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[11px] font-semibold tabular-nums ${
+                        active
+                          ? "bg-gold/20 text-gold"
+                          : "bg-status-pending/20 text-status-pending"
+                      }`}
+                    >
+                      {pending > 99 ? "99+" : pending}
+                      <span className="sr-only"> menunggu verifikasi</span>
+                    </span>
+                  ) : null}
                 </Link>
               );
             })}

@@ -26,6 +26,7 @@ import { Badge } from "@/components/ui/badge";
 import { Money } from "@/components/ui/money";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Progress } from "@/components/ui/progress";
+import { ProofPreview } from "@/components/ui/proof-preview";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDate, formatDateTime } from "@/lib/utils";
 import { STOCK_UNIT_LABEL } from "@/lib/stock";
@@ -367,6 +368,14 @@ export default async function DepositsPage() {
                         <p className="mt-1 text-xs text-status-rejected">
                           {deposit.rejection_reason}
                         </p>
+                      ) : null}
+                      {deposit.proof_url ? (
+                        <div className="mt-2">
+                          <ProofPreview
+                            url={deposit.proof_url}
+                            alt="Bukti setoran"
+                          />
+                        </div>
                       ) : null}
                     </div>
                     <div className="shrink-0 text-right">

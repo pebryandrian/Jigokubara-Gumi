@@ -159,7 +159,7 @@ export function DepositRuleDialog({
               <SelectTrigger id="rule-item" className="w-full">
                 <SelectValue placeholder="Pilih barang" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent position="popper" sideOffset={4}>
                 {items.map((item) => (
                   <SelectItem key={item.id} value={item.id}>
                     {item.name}
@@ -199,7 +199,7 @@ export function DepositRuleDialog({
                 <SelectTrigger id="rule-period" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent position="popper" sideOffset={4}>
                   {(["harian", "mingguan"] as DepositPeriod[]).map((option) => (
                     <SelectItem key={option} value={option}>
                       {DEPOSIT_PERIOD_LABELS[option]}

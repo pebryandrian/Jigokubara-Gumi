@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useTransition, type ReactNode } from "react";
+import { useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { HandCoins, Loader2 } from "lucide-react";
+import Image from "next/image";
+import { HandCoins, ImagePlus, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { submitDepositAction } from "@/app/(dashboard)/deposits/actions";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,11 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Money } from "@/components/ui/money";
 import { STOCK_UNIT_LABEL, priceUnitLabel, proportionalAmount } from "@/lib/stock";
+import {
+  ACCEPTED_PROOF_TYPES,
+  uploadProofFile,
+  validateProofFile,
+} from "@/lib/proof-upload";
 import type { ItemUnit } from "@/types";
 
 interface DepositDialogProps {
@@ -67,6 +73,7 @@ export function DepositDialog({
 }: DepositDialogProps) {
   const labels = LABELS[mode];
   const router = useRouter();
+  const fileInput = useRef<HTMLInputElement>(null);
   const initialQuantity = String(
     target ? Math.max(1, target.remaining || 1) : 1
   );
@@ -74,6 +81,8 @@ export function DepositDialog({
   const [quantity, setQuantity] = useState(initialQuantity);
   const [note, setNote] = useState("");
   const [payment, setPayment] = useState<"lunas" | "hutang">("hutang");
+  const [proof, setProof] = useState<File | null>(null);
+  const [proofPreview, setProofPreview] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -84,15 +93,42 @@ export function DepositDialog({
       ? proportionalAmount(item.deposit_price, parsed, item.pack_size ?? 1)
       : null;
 
+  function resetForm() {
+    setError(null);
+    setNote("");
+    setPayment("hutang");
+    setQuantity(initialQuantity);
+    setProof(null);
+    if (proofPreview) URL.revokeObjectURL(proofPreview);
+    setProofPreview(null);
+    if (fileInput.current) fileInput.current.value = "";
+  }
+
   function handleOpenChange(next: boolean) {
     if (isPending) return;
     setOpen(next);
-    if (!next) {
-      setError(null);
-      setNote("");
-      setPayment("hutang");
-      setQuantity(initialQuantity);
+    if (!next) resetForm();
+  }
+
+  function handleFile(file: File | null) {
+    setError(null);
+
+    if (!file) {
+      setProof(null);
+      if (proofPreview) URL.revokeObjectURL(proofPreview);
+      setProofPreview(null);
+      return;
     }
+
+    const invalid = validateProofFile(file);
+    if (invalid) {
+      setError(invalid);
+      return;
+    }
+
+    if (proofPreview) URL.revokeObjectURL(proofPreview);
+    setProof(file);
+    setProofPreview(URL.createObjectURL(file));
   }
 
   function handleSubmit() {
@@ -104,10 +140,24 @@ export function DepositDialog({
     }
 
     startTransition(async () => {
+      let proofPath: string | undefined;
+
+      try {
+        if (proof) proofPath = await uploadProofFile(proof);
+      } catch (uploadError) {
+        setError(
+          uploadError instanceof Error
+            ? uploadError.message
+            : "Bukti gagal diunggah."
+        );
+        return;
+      }
+
       const result = await submitDepositAction({
         item_id: item.id,
         quantity: parsed,
         note: note.trim() || undefined,
+        proof_path: proofPath,
         payment_status: payment,
       });
 
@@ -118,6 +168,7 @@ export function DepositDialog({
 
       toast.success(result.message ?? labels.success);
       setOpen(false);
+      resetForm();
       router.refresh();
     });
   }
@@ -125,7 +176,7 @@ export function DepositDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent className="surface-panel border-gold/20 sm:max-w-md">
+      <DialogContent className="surface-panel max-h-[90vh] overflow-y-auto border-gold/20 sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <HandCoins className="size-4 text-gold" />
@@ -194,6 +245,58 @@ export function DepositDialog({
               ? "Masuk antrean Pendapatan."
               : "Tidak masuk antrean Pendapatan."}
           </p>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label className="text-xs">Bukti screenshot (opsional)</Label>
+
+          {proofPreview ? (
+            <div className="relative overflow-hidden rounded-lg border border-border bg-background/60">
+              <Image
+                src={proofPreview}
+                alt="Pratinjau bukti"
+                width={480}
+                height={270}
+                unoptimized
+                className="max-h-28 w-full object-contain"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  handleFile(null);
+                  if (fileInput.current) fileInput.current.value = "";
+                }}
+                disabled={isPending}
+                className="absolute top-1.5 right-1.5 inline-flex size-5 items-center justify-center rounded-full border border-border bg-background text-muted-foreground hover:text-destructive"
+                aria-label="Hapus bukti"
+              >
+                <X className="size-3.5" />
+              </button>
+            </div>
+          ) : (
+            <label
+              htmlFor={`${mode}-proof`}
+              className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-muted-foreground/35 bg-background/40 px-3 py-4 text-center transition-colors hover:border-gold/60 hover:bg-gold/[0.06]"
+            >
+              <ImagePlus className="size-4 text-gold/70" />
+              <span className="text-xs text-foreground">
+                Unggah screenshot
+              </span>
+              <span className="text-xs text-muted-foreground">
+                PNG/JPG/WEBP · maks 5 MB
+              </span>
+            </label>
+          )}
+
+          <input
+            ref={fileInput}
+            id={`${mode}-proof`}
+            type="file"
+            accept={ACCEPTED_PROOF_TYPES.join(",")}
+            className="sr-only"
+            disabled={isPending}
+            onChange={(event) => handleFile(event.target.files?.[0] ?? null)}
+          />
         </div>
 
         <div className="space-y-1.5 rounded-md border border-border/70 bg-background/40 px-3 py-2 text-xs">

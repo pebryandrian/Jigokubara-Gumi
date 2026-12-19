@@ -1,4 +1,5 @@
 import { requireActiveMember } from "@/lib/permissions";
+import { getPendingApprovalCounts } from "@/services/approvals";
 import { getOrganizationSettings } from "@/services/settings";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 
@@ -8,7 +9,17 @@ export default async function DashboardLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   const current = await requireActiveMember();
-  const { settings } = await getOrganizationSettings();
+  const canReviewOrders =
+    current.isOyabun || current.permissions.includes("orders.review");
+  const canReviewDeposits =
+    current.isOyabun || current.permissions.includes("deposits.review");
+
+  const [{ settings }, approvalCounts] = await Promise.all([
+    getOrganizationSettings(),
+    canReviewOrders || canReviewDeposits
+      ? getPendingApprovalCounts({ canReviewOrders, canReviewDeposits })
+      : Promise.resolve(null),
+  ]);
 
   return (
     <DashboardShell
@@ -20,6 +31,7 @@ export default async function DashboardLayout({
       }}
       permissions={current.permissions}
       isOyabun={current.isOyabun}
+      approvalCounts={approvalCounts}
       branding={{
         name: settings.org_name,
         tagline: settings.org_tagline,

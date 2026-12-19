@@ -1290,6 +1290,28 @@ paling aman untuk keamanan dan operasional organisasi.
      Tabel (baris) tidak dianimasikan karena baris tabel yang bergeser dan
      memudar menyulitkan pembacaan; daftar yang isinya banyak berupa kartu.
 
+## Fase 33 - Dialog setoran, notif Persetujuan, bukti setoran (keputusan)
+
+240. **Dropdown pilihan barang & periode di dialog atur setoran memakai
+     `position="popper"`.** Mode bawaan `item-aligned` menempatkan daftar
+     pilihan menimpa label dan kotak pemicunya sendiri sehingga terlihat
+     bertumpuk; dengan popper daftar muncul di bawah kotak (diuji: listbox
+     top 8 px di bawah trigger).
+241. **Notifikasi Persetujuan dihitung di server lewat
+     `getPendingApprovalCounts` (`src/services/approvals.ts`).** Hanya
+     kategori yang boleh ditinjau akun yang dihitung: `orders.review` mencakup
+     withdraw, crafting, dan bisnis; `deposits.review` mencakup setoran. Badge
+     total tampil di menu sidebar (dibatasi `99+`) dan angka per tab tampil di
+     halaman `/persetujuan`, sehingga angkanya sama dengan isi antrean.
+242. **Bukti gambar Setoran Wajib memakai unggahan yang sama dengan
+     Deposit/Withdraw.** Helper `src/lib/proof-upload.ts` dipakai bersama oleh
+     dialog Deposit/Withdraw dan dialog Lapor Setoran. `submit_deposit` pada
+     migrasi `0047` menerima `p_proof_path` opsional dengan validasi folder
+     pengunggah; aksi server punya fallback ke RPC 4 argumen bila database
+     belum menjalankan `0047`. Riwayat `/deposits` menampilkan pratinjau bukti,
+     dan `scripts/db-test.mjs` menguji simpan bukti serta penolakan folder
+     orang lain.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,

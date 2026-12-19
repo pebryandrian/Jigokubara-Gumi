@@ -14,7 +14,6 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { createClient } from "@/lib/supabase/client";
 import { createOrderAction } from "@/app/(dashboard)/order/actions";
 import { submitDepositsAction } from "@/app/(dashboard)/deposits/actions";
 import { ItemThumb } from "@/components/inventory/item-thumb";
@@ -33,9 +32,11 @@ import {
   proportionalAmount,
 } from "@/lib/stock";
 import { formatNumber } from "@/lib/utils";
-
-const MAX_FILE_BYTES = 5 * 1024 * 1024;
-const ACCEPTED = ["image/png", "image/jpeg", "image/webp"];
+import {
+  ACCEPTED_PROOF_TYPES as ACCEPTED,
+  uploadProofFile,
+  validateProofFile,
+} from "@/lib/proof-upload";
 
 interface DepositWithdrawFormProps {
   mode: "deposit" | "withdraw";
@@ -236,47 +237,15 @@ export function DepositWithdrawForm({
       return;
     }
 
-    if (!ACCEPTED.includes(file.type)) {
-      setError("Bukti harus berupa gambar PNG, JPG, atau WEBP.");
-      return;
-    }
-
-    if (file.size > MAX_FILE_BYTES) {
-      setError("Ukuran bukti maksimal 5 MB.");
+    const invalid = validateProofFile(file);
+    if (invalid) {
+      setError(invalid);
       return;
     }
 
     if (proofPreview) URL.revokeObjectURL(proofPreview);
     setProof(file);
     setProofPreview(URL.createObjectURL(file));
-  }
-
-  async function uploadProof(file: File) {
-    const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) throw new Error("Sesi tidak valid. Silakan masuk ulang.");
-
-    const extension =
-      file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") ||
-      "jpg";
-    const path = `${user.id}/${Date.now()}-${Math.random()
-      .toString(36)
-      .slice(2, 10)}.${extension}`;
-
-    const { error: uploadError } = await supabase.storage
-      .from("bukti")
-      .upload(path, file, { contentType: file.type, upsert: false });
-
-    if (uploadError) {
-      throw new Error(
-        "Bukti gagal diunggah. Coba lagi, atau kirim tanpa bukti bila masih bermasalah."
-      );
-    }
-
-    return path;
   }
 
   function handleSubmit() {
@@ -323,7 +292,7 @@ export function DepositWithdrawForm({
       let proofPath: string | undefined;
 
       try {
-        if (proof) proofPath = await uploadProof(proof);
+        if (proof) proofPath = await uploadProofFile(proof);
       } catch (uploadError) {
         setError(
           uploadError instanceof Error

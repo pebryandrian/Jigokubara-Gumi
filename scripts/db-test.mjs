@@ -3526,6 +3526,35 @@ check(
 );
 
 // ------------------------------------------------------------
+// Bukti gambar pada submit_deposit (satu barang)
+// ------------------------------------------------------------
+await setUser(aniki);
+const singleProofId = await scalar(
+  "select public.submit_deposit($1, 1, 'Setoran dengan bukti', 'hutang', $2)",
+  [buluId, `${aniki}/bukti-satuan.webp`]
+);
+await reset();
+check(
+  "setoran satu barang menyimpan bukti gambar",
+  typeof singleProofId === "string" &&
+    (await scalar(
+      "select proof_path from public.deposits where id = $1",
+      [singleProofId]
+    )) === `${aniki}/bukti-satuan.webp`
+);
+await setUser(aniki);
+await expectError(
+  "bukti setoran satu barang di folder orang lain ditolak",
+  () =>
+    db.query(
+      "select public.submit_deposit($1, 1, 'Bukti palsu', 'hutang', $2)",
+      [buluId, `${oyabun}/bukti-palsu.webp`]
+    ),
+  "Bukti tidak valid"
+);
+await reset();
+
+// ------------------------------------------------------------
 // Hapus akun tetap mempertahankan audit log (tanpa FK actor_id)
 // ------------------------------------------------------------
 await reset();

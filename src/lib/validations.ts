@@ -280,6 +280,7 @@ export const submitDepositSchema = z.object({
     .min(1, "Jumlah minimal 1.")
     .max(9999, "Jumlah terlalu besar."),
   note: z.string().trim().max(300).optional(),
+  proof_path: z.string().trim().max(300).optional(),
   payment_status: z.enum(["lunas", "hutang"]).default("hutang"),
 });
 

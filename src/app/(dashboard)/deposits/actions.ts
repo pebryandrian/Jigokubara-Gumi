@@ -169,6 +169,7 @@ export async function submitDepositAction(input: {
   item_id: string;
   quantity: number;
   note?: string;
+  proof_path?: string;
   payment_status?: "lunas" | "hutang";
 }): Promise<DepositActionResult> {
   const current = await getCurrentUserWithPermissions();
@@ -186,12 +187,28 @@ export async function submitDepositAction(input: {
   }
 
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("submit_deposit", {
+  let { data, error } = await supabase.rpc("submit_deposit", {
     p_item_id: parsed.data.item_id,
     p_quantity: parsed.data.quantity,
     p_note: parsed.data.note ?? null,
     p_payment_status: parsed.data.payment_status,
+    p_proof_path: parsed.data.proof_path ?? null,
   });
+
+  // Database yang belum menjalankan migrasi 0047 belum mengenal p_proof_path.
+  if (
+    error &&
+    /p_proof_path|could not find the function|schema cache/i.test(error.message)
+  ) {
+    const retry = await supabase.rpc("submit_deposit", {
+      p_item_id: parsed.data.item_id,
+      p_quantity: parsed.data.quantity,
+      p_note: parsed.data.note ?? null,
+      p_payment_status: parsed.data.payment_status,
+    });
+    data = retry.data;
+    error = retry.error;
+  }
 
   if (error) return { error: mapRpcError(error.message) };
 

@@ -40,7 +40,7 @@ jigokubara-gumi/
 ├── src/proxy.ts                     # refresh sesi + proteksi rute (Next 16)
 ├── public/images/                   # logo & pola seigaiha/asanoha
 ├── supabase/
-│   ├── migrations/                  # 46 migrasi berurutan
+│   ├── migrations/                  # 47 migrasi berurutan
 │   ├── apply_all.sql                # gabungan migrasi untuk SQL Editor
 │   ├── seed.sql                     # seed idempoten (opsional, migrasi sudah seed)
 │   ├── reset_data.sql               # reset data & akun (aplikasi siap pakai)
@@ -452,6 +452,9 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
     punya tombol **Tandai lunas** untuk pembayaran tunai di luar Payroll.
   - Hanya tab yang izinnya dimiliki yang dapat dibuka; tab lain ditampilkan
     nonaktif. Keputusan atas permintaan/setoran milik sendiri dinonaktifkan.
+  - Menu **Persetujuan** di sidebar menampilkan badge jumlah seluruh antrean
+    yang belum diverifikasi sesuai izin akun; masing-masing tab di halaman
+    Persetujuan juga menampilkan jumlahnya.
 - `/deposits/review` — **dialihkan** ke `/persetujuan?tab=setoran`.
 - Reservasi: stok tercadang selama permintaan berstatus menunggu, sehingga
   `available_stock = physical_stock − reserved_stock`.
@@ -507,9 +510,11 @@ diserahkan:
   - **Progres periode berjalan** per barang wajib: target, terverifikasi,
     menunggu, persentase, tenggat, dan status (`Terpenuhi`, `Kurang`, `Belum
     mulai`, `Terlambat`).
-  - Tombol **Lapor** membuka dialog berisi harga setor, nilai setoran, dan
-    pilihan **Lunas/Hutang** untuk nilai setorannya.
-  - Riwayat setoran pribadi beserta alasan penolakan dan status bayarnya.
+  - Tombol **Lapor** membuka dialog berisi harga setor, nilai setoran,
+    pilihan **Lunas/Hutang**, dan **bukti screenshot opsional** (PNG/JPG/WEBP,
+    maks. 5 MB) yang diunggah ke bucket privat `bukti`.
+  - Riwayat setoran pribadi beserta pratinjau bukti, alasan penolakan, dan
+    status bayarnya. Waka melihat bukti yang sama di `/persetujuan?tab=setoran`.
   - Waka/Oyabun dapat menambah dan mengubah aturan setoran lewat tombol **Atur**.
 - `/persetujuan?tab=setoran` (izin `deposits.review`):
   - Tab **Menunggu**, **Diverifikasi**, dan **Semua** dengan paginasi.

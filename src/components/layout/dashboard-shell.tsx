@@ -78,6 +78,13 @@ interface DashboardShellProps {
   };
   permissions: PermissionCode[];
   isOyabun: boolean;
+  approvalCounts?: {
+    withdraw: number;
+    setoran: number;
+    crafting: number;
+    bisnis: number;
+    total: number;
+  } | null;
   branding: {
     name: string;
     tagline: string;
@@ -91,6 +98,7 @@ export function DashboardShell({
   user,
   permissions,
   isOyabun,
+  approvalCounts,
   branding,
 }: DashboardShellProps) {
   const pathname = usePathname();
@@ -171,6 +179,17 @@ export function DashboardShell({
                     )}
                   />
                   <span className="truncate">{item.label}</span>
+                  {item.href === "/persetujuan" &&
+                  approvalCounts &&
+                  approvalCounts.total > 0 ? (
+                    <span
+                      className="ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-status-pending px-1.5 text-[11px] font-semibold text-[#0B0614] tabular-nums"
+                      title={`${approvalCounts.total} menunggu verifikasi`}
+                    >
+                      {approvalCounts.total > 99 ? "99+" : approvalCounts.total}
+                      <span className="sr-only"> menunggu verifikasi</span>
+                    </span>
+                  ) : null}
                 </Link>
               );
             })}
