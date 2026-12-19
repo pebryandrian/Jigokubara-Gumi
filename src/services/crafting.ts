@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
+import { getProofUrls } from "@/services/proofs";
 import type {
   CraftingIngredient,
   CraftingRecipe,
@@ -37,13 +38,20 @@ const RECIPE_COLUMNS =
   "id, name, description, output_item_id, output_quantity, is_active, sort_order, created_at, updated_at";
 
 const REQUEST_COLUMNS =
-  "id, user_id, recipe_id, recipe_name, output_item_id, output_item_name, output_unit, output_quantity, actual_output_quantity, batches, status, note, rejection_reason, processed_by, decided_at, created_at, updated_at";
+  "id, user_id, recipe_id, recipe_name, output_item_id, output_item_name, output_unit, output_quantity, actual_output_quantity, batches, status, note, rejection_reason, proof_path, processed_by, decided_at, created_at, updated_at";
 
-/** Dipakai bila migrasi 0037 (hasil nyata) belum dijalankan. */
-const REQUEST_COLUMNS_LEGACY = REQUEST_COLUMNS.replace(
-  "actual_output_quantity, ",
-  ""
-);
+/**
+ * Urutan percobaan kolom: lengkap, tanpa proof_path (migrasi 0048),
+ * lalu tanpa hasil nyata (migrasi 0037).
+ */
+const REQUEST_COLUMN_SETS = [
+  REQUEST_COLUMNS,
+  REQUEST_COLUMNS.replace("proof_path, ", ""),
+  REQUEST_COLUMNS.replace("actual_output_quantity, ", "").replace(
+    "proof_path, ",
+    ""
+  ),
+];
 
 function toNumber(value: unknown): number {
   const parsed = Number(value ?? 0);
@@ -121,11 +129,27 @@ export async function listCraftingRecipes(options?: {
 
   const recipeIds = recipes.map((row) => String(row.id));
 
-  const { data: ingredientRows } = await supabase
-    .from("crafting_recipe_ingredients")
-    .select("id, recipe_id, item_id, quantity")
-    .in("recipe_id", recipeIds);
+  let ingredientRows: unknown = null;
+  let ingredientColumns = "id, recipe_id, item_id, quantity, order_index";
 
+  // order_index baru ada sejak migrasi 0049; sebelum itu urutan alfabetis.
+  for (const columns of [
+    ingredientColumns,
+    "id, recipe_id, item_id, quantity",
+  ]) {
+    const { data, error } = await supabase
+      .from("crafting_recipe_ingredients")
+      .select(columns)
+      .in("recipe_id", recipeIds);
+
+    if (!error) {
+      ingredientRows = data;
+      ingredientColumns = columns;
+      break;
+    }
+  }
+
+  const hasOrder = ingredientColumns.includes("order_index");
   const ingredients = (ingredientRows ?? []) as Record<string, unknown>[];
   const itemIds = [
     ...new Set([
@@ -139,7 +163,7 @@ export async function listCraftingRecipes(options?: {
     loadCategoryNames(supabase),
   ]);
 
-  const grouped = new Map<string, CraftingIngredient[]>();
+  const grouped = new Map<string, (CraftingIngredient & { _order: number })[]>();
 
   for (const row of ingredients) {
     const item = itemMap.get(String(row.item_id));
@@ -157,6 +181,7 @@ export async function listCraftingRecipes(options?: {
         ? categoryNames.get(item.category_id) ?? null
         : null,
       available_stock: item?.available_stock ?? 0,
+      _order: hasOrder ? toNumber(row.order_index) : 0,
     });
 
     grouped.set(String(row.recipe_id), list);
@@ -180,9 +205,23 @@ export async function listCraftingRecipes(options?: {
         output_unit: output?.unit ?? "pcs",
         output_image: output?.image_path ?? null,
         output_available_stock: output?.available_stock ?? 0,
-        ingredients: (grouped.get(String(row.id)) ?? []).sort((a, b) =>
-          a.item_name.localeCompare(b.item_name)
-        ),
+        ingredients: (grouped.get(String(row.id)) ?? [])
+          .sort((a, b) =>
+            hasOrder
+              ? a._order - b._order || a.item_name.localeCompare(b.item_name)
+              : a.item_name.localeCompare(b.item_name)
+          )
+          .map((ingredient) => ({
+            id: ingredient.id,
+            recipe_id: ingredient.recipe_id,
+            item_id: ingredient.item_id,
+            item_name: ingredient.item_name,
+            unit: ingredient.unit,
+            quantity: ingredient.quantity,
+            image_path: ingredient.image_path,
+            category_name: ingredient.category_name,
+            available_stock: ingredient.available_stock,
+          })),
       };
     }),
   };
@@ -333,22 +372,40 @@ export async function listMyCraftingRequests(options?: {
     return query;
   };
 
-  let { data, error } = await build(REQUEST_COLUMNS);
+  let data: unknown = null;
+  let error: { code?: string; message: string } | null = null;
 
-  // Kolom hasil nyata baru ada sejak migrasi 0037.
-  if (error?.code === "42703") {
-    ({ data, error } = await build(REQUEST_COLUMNS_LEGACY));
+  // Coba kolom lengkap dulu, lalu turun satu per satu bila migrasi
+  // 0048/0037 belum dijalankan.
+  for (const columns of REQUEST_COLUMN_SETS) {
+    const attempt = await build(columns);
+    data = attempt.data;
+    error = attempt.error;
+    if (!error) break;
+    if (error.code !== "42703") break;
   }
 
   if (error) {
     return { items: [], error: "Riwayat crafting tidak dapat dimuat." };
   }
 
-  const rows = ((data ?? []) as unknown as Record<string, unknown>[]).map(
-    normalizeRequest
+  const rows = await withProofUrls(
+    ((data ?? []) as unknown as Record<string, unknown>[]).map(normalizeRequest)
   );
 
   return { items: await attachRequestItems(rows, supabase) };
+}
+
+/** Melampirkan signed URL bukti untuk laporan yang punya proof_path. */
+async function withProofUrls(rows: CraftingRequest[]): Promise<CraftingRequest[]> {
+  if (!rows.some((row) => row.proof_path)) return rows;
+
+  const urls = await getProofUrls(rows.map((row) => row.proof_path));
+
+  return rows.map((row) => ({
+    ...row,
+    proof_url: row.proof_path ? urls.get(row.proof_path) ?? null : null,
+  }));
 }
 
 export async function listCraftingForReview(options: {
@@ -362,7 +419,7 @@ export async function listCraftingForReview(options: {
   const perPage = options.perPage ?? 15;
   const from = (page - 1) * perPage;
 
-  const build = (columns: string) => {
+  function build(columns: string) {
     let query = supabase
       .from("crafting_requests")
       .select(columns, { count: "exact" as const });
@@ -371,19 +428,24 @@ export async function listCraftingForReview(options: {
       query = query.eq("status", options.status);
     }
 
-    return query;
-  };
-
-  let { data, count, error } = await build(REQUEST_COLUMNS).order(
-    "created_at",
-    { ascending: options.status === "menunggu" }
-  ).range(from, from + perPage - 1);
-
-  // Kolom hasil nyata baru ada sejak migrasi 0037.
-  if (error?.code === "42703") {
-    ({ data, count, error } = await build(REQUEST_COLUMNS_LEGACY)
+    return query
       .order("created_at", { ascending: options.status === "menunggu" })
-      .range(from, from + perPage - 1));
+      .range(from, from + perPage - 1);
+  }
+
+  let data: unknown = null;
+  let count: number | null = 0;
+  let error: { code?: string; message: string } | null = null;
+
+  // Coba kolom lengkap dulu, lalu turun satu per satu bila migrasi
+  // 0048/0037 belum dijalankan.
+  for (const columns of REQUEST_COLUMN_SETS) {
+    const attempt = await build(columns);
+    data = attempt.data;
+    count = attempt.count;
+    error = attempt.error;
+    if (!error) break;
+    if (error.code !== "42703") break;
   }
 
   if (error) {
@@ -397,8 +459,10 @@ export async function listCraftingForReview(options: {
     };
   }
 
-  let rows = ((data ?? []) as unknown as Record<string, unknown>[]).map(
-    normalizeRequest
+  let rows = await withProofUrls(
+    ((data ?? []) as unknown as Record<string, unknown>[]).map(
+      normalizeRequest
+    )
   );
 
   rows = await attachRequesters(rows, supabase);

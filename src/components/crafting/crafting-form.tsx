@@ -19,6 +19,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ProofInput } from "@/components/ui/proof-input";
+import { uploadProofFile, validateProofFile } from "@/lib/proof-upload";
 import { type CraftingRecipe } from "@/types";
 import { STOCK_UNIT_LABEL } from "@/lib/stock";
 import { formatNumber } from "@/lib/utils";
@@ -34,6 +36,8 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [actualOutput, setActualOutput] = useState("");
   const [note, setNote] = useState("");
+  const [proof, setProof] = useState<File | null>(null);
+  const [proofPreview, setProofPreview] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -76,16 +80,43 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
   const actualIsAboveEstimate =
     validActual && estimate > 0 && parsedActual > estimate;
 
+  function resetProof() {
+    setProof(null);
+    if (proofPreview) URL.revokeObjectURL(proofPreview);
+    setProofPreview(null);
+  }
+
+  function handleFile(file: File | null) {
+    setError(null);
+
+    if (!file) {
+      resetProof();
+      return;
+    }
+
+    const invalid = validateProofFile(file);
+    if (invalid) {
+      setError(invalid);
+      return;
+    }
+
+    if (proofPreview) URL.revokeObjectURL(proofPreview);
+    setProof(file);
+    setProofPreview(URL.createObjectURL(file));
+  }
+
   function selectRecipe(recipe: CraftingRecipe) {
     setError(null);
     setSelectedId(recipe.id);
     setActualOutput("");
+    resetProof();
   }
 
   function clear() {
     setSelectedId(null);
     setActualOutput("");
     setNote("");
+    resetProof();
     setError(null);
   }
 
@@ -114,11 +145,25 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
     }
 
     startTransition(async () => {
+      let proofPath: string | undefined;
+
+      try {
+        if (proof) proofPath = await uploadProofFile(proof);
+      } catch (uploadError) {
+        setError(
+          uploadError instanceof Error
+            ? uploadError.message
+            : "Bukti gagal diunggah."
+        );
+        return;
+      }
+
       const result = await submitCraftingAction({
         recipe_id: selected.id,
         batches: 1,
         actual_output: parsedActual,
         note: note.trim() || undefined,
+        proof_path: proofPath,
       });
 
       if (result.error) {
@@ -366,6 +411,13 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
                 className="text-sm"
               />
             </div>
+
+            <ProofInput
+              id="crafting-proof"
+              previewUrl={proofPreview}
+              onChange={handleFile}
+              disabled={isPending}
+            />
 
             <div className="rounded-lg border border-border bg-background/50 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
               Bahan dipotong dan hasil jadi masuk brankas setelah Waka

@@ -32,6 +32,7 @@ import {
   type ArchiveDocument,
 } from "@/types";
 import { formatFileSize } from "@/lib/utils";
+import { usePasteImage } from "@/lib/paste-image";
 
 const MAX_BYTES = 20 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = [
@@ -73,6 +74,10 @@ export function ArchiveUploadDialog({
   );
   const [description, setDescription] = useState(document?.description ?? "");
   const [file, setFile] = useState<File | null>(null);
+
+  // Gambar hasil Ctrl+V langsung masuk sebagai berkas arsip selama dialog
+  // terbuka.
+  usePasteImage(open, (pasted) => handleFile(pasted));
 
   function reset() {
     setError(null);
@@ -307,6 +312,9 @@ export function ArchiveUploadDialog({
                 </span>
                 <span className="text-xs text-muted-foreground">
                   PDF, Office, gambar, CSV, TXT, ZIP · maks 20 MB
+                </span>
+                <span className="text-[11px] text-muted-foreground">
+                  atau tempel gambar dengan Ctrl+V
                 </span>
                 {document ? (
                   <span className="mt-1 max-w-full truncate text-xs text-muted-foreground">

@@ -1,13 +1,11 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import {
   Boxes,
   Check,
   Clock3,
-  ImagePlus,
   Loader2,
   Package,
   Search,
@@ -16,7 +14,6 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { createClient } from "@/lib/supabase/client";
 import { createOrderAction } from "@/app/(dashboard)/order/actions";
 import { ItemThumb } from "@/components/inventory/item-thumb";
 import { Button } from "@/components/ui/button";
@@ -24,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Money } from "@/components/ui/money";
+import { ProofInput } from "@/components/ui/proof-input";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
   Dialog,
@@ -37,9 +35,7 @@ import type { CurrencyKind, ItemStock, OrderPaymentStatus } from "@/types";
 import { STOCK_UNIT_LABEL, proportionalAmount } from "@/lib/stock";
 import { formatNumber } from "@/lib/utils";
 import { staggerStyle } from "@/lib/stagger";
-
-const MAX_FILE_BYTES = 5 * 1024 * 1024;
-const ACCEPTED = ["image/png", "image/jpeg", "image/webp"];
+import { uploadProofFile, validateProofFile } from "@/lib/proof-upload";
 
 type Kind = "satuan" | "paket" | "preorder";
 type Availability = "semua" | "siap" | "kosong";
@@ -109,7 +105,6 @@ function categoryRank(name: string) {
  */
 export function PrepareCatalog({ items }: PrepareCatalogProps) {
   const router = useRouter();
-  const fileInput = useRef<HTMLInputElement>(null);
 
   const [kind, setKind] = useState<Kind>("satuan");
   const [availability, setAvailability] = useState<Availability>("semua");
@@ -278,7 +273,6 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
     if (proofPreview) URL.revokeObjectURL(proofPreview);
     setProofPreview(null);
     setError(null);
-    if (fileInput.current) fileInput.current.value = "";
   }
 
   function clearCart() {
@@ -296,45 +290,15 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
       return;
     }
 
-    if (!ACCEPTED.includes(file.type)) {
-      setError("Bukti harus berupa gambar PNG, JPG, atau WEBP.");
-      return;
-    }
-    if (file.size > MAX_FILE_BYTES) {
-      setError("Ukuran bukti maksimal 5 MB.");
+    const invalid = validateProofFile(file);
+    if (invalid) {
+      setError(invalid);
       return;
     }
 
     if (proofPreview) URL.revokeObjectURL(proofPreview);
     setProof(file);
     setProofPreview(URL.createObjectURL(file));
-  }
-
-  async function uploadProof(file: File) {
-    const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) throw new Error("Sesi tidak valid. Silakan masuk ulang.");
-
-    const extension =
-      file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") ||
-      "jpg";
-    const path = `${user.id}/${Date.now()}-${Math.random()
-      .toString(36)
-      .slice(2, 10)}.${extension}`;
-
-    const { error: uploadError } = await supabase.storage
-      .from("bukti")
-      .upload(path, file, { contentType: file.type, upsert: false });
-
-    if (uploadError) {
-      throw new Error(
-        "Bukti gagal diunggah. Coba lagi, atau kirim tanpa bukti bila masih bermasalah."
-      );
-    }
-
-    return path;
   }
 
   function handleSubmit() {
@@ -378,7 +342,7 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
       let proofPath: string | undefined;
 
       try {
-        if (proof) proofPath = await uploadProof(proof);
+        if (proof) proofPath = await uploadProofFile(proof);
       } catch (uploadError) {
         setError(
           uploadError instanceof Error
@@ -973,48 +937,13 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
             </p>
           </div>
 
-          <div className="space-y-2">
-            <Label className="text-xs">Bukti screenshot (opsional)</Label>
-            {proofPreview ? (
-              <div className="relative overflow-hidden rounded-lg border border-border bg-background/60">
-                <Image
-                  src={proofPreview}
-                  alt="Pratinjau bukti"
-                  width={480}
-                  height={240}
-                  unoptimized
-                  className="h-auto w-full object-contain"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleFile(null);
-                    if (fileInput.current) fileInput.current.value = "";
-                  }}
-                  className="absolute top-2 right-2 rounded-md bg-background/90 p-1.5 text-muted-foreground hover:text-destructive"
-                  aria-label="Hapus bukti"
-                >
-                  <X className="size-3.5" />
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => fileInput.current?.click()}
-                className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-background/40 px-3 py-4 text-xs text-muted-foreground transition-colors hover:border-gold/40 hover:text-gold"
-              >
-                <ImagePlus className="size-4" />
-                Pilih gambar bukti
-              </button>
-            )}
-            <input
-              ref={fileInput}
-              type="file"
-              accept={ACCEPTED.join(",")}
-              className="hidden"
-              onChange={(event) => handleFile(event.target.files?.[0] ?? null)}
-            />
-          </div>
+          <ProofInput
+            id="po-proof"
+            previewUrl={proofPreview}
+            onChange={handleFile}
+            disabled={isPending}
+            uploadLabel="Pilih gambar bukti"
+          />
 
           <div className="space-y-2">
             <Label className="text-xs">Status pembayaran</Label>

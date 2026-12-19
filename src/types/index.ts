@@ -328,6 +328,10 @@ export interface CraftingRequest {
   status: CraftingStatus;
   note: string | null;
   rejection_reason: string | null;
+  /** Path bukti gambar di bucket privat bukti. */
+  proof_path?: string | null;
+  /** Signed URL bukti (sementara), diisi di server. */
+  proof_url?: string | null;
   processed_by: string | null;
   decided_at: string | null;
   created_at: string;

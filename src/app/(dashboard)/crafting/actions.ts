@@ -45,6 +45,9 @@ function mapRpcError(message: string) {
   if (normalized.includes("pemilik")) {
     return "Hanya pemilik permintaan yang dapat membatalkannya.";
   }
+  if (normalized.includes("bukti tidak valid")) {
+    return "Bukti gambar tidak valid. Hapus lalu unggah ulang buktinya.";
+  }
   if (normalized.includes("masih menunggu")) {
     return "Hanya permintaan yang masih menunggu dapat dibatalkan.";
   }
@@ -148,6 +151,7 @@ export async function submitCraftingAction(input: {
   batches: number;
   actual_output: number;
   note?: string;
+  proof_path?: string;
 }): Promise<CraftingActionResult> {
   const current = await getCurrentUserWithPermissions();
 
@@ -175,12 +179,28 @@ export async function submitCraftingAction(input: {
   }
 
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("submit_crafting", {
+  let { data, error } = await supabase.rpc("submit_crafting", {
     p_recipe_id: parsed.data.recipe_id,
     p_batches: parsed.data.batches,
     p_note: parsed.data.note ?? null,
     p_actual_output: parsed.data.actual_output,
+    p_proof_path: parsed.data.proof_path ?? null,
   });
+
+  // Sebelum migrasi 0048 dijalankan, RPC belum mengenal p_proof_path.
+  if (
+    error &&
+    /p_proof_path|could not find the function|schema cache/i.test(error.message)
+  ) {
+    const retry = await supabase.rpc("submit_crafting", {
+      p_recipe_id: parsed.data.recipe_id,
+      p_batches: parsed.data.batches,
+      p_note: parsed.data.note ?? null,
+      p_actual_output: parsed.data.actual_output,
+    });
+    data = retry.data;
+    error = retry.error;
+  }
 
   // Sebelum migrasi 0037 dijalankan, RPC masih memakai tiga argumen.
   // Laporan tetap tersimpan agar halaman tidak macet; hasil nyata baru

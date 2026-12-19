@@ -1,17 +1,14 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
   Check,
-  ImagePlus,
   Loader2,
   Search,
   Trash2,
-  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { createOrderAction } from "@/app/(dashboard)/order/actions";
@@ -22,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Money } from "@/components/ui/money";
+import { ProofInput } from "@/components/ui/proof-input";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { CurrencyKind, ItemStock, OrderPaymentStatus } from "@/types";
@@ -32,11 +30,7 @@ import {
   proportionalAmount,
 } from "@/lib/stock";
 import { formatNumber } from "@/lib/utils";
-import {
-  ACCEPTED_PROOF_TYPES as ACCEPTED,
-  uploadProofFile,
-  validateProofFile,
-} from "@/lib/proof-upload";
+import { uploadProofFile, validateProofFile } from "@/lib/proof-upload";
 
 interface DepositWithdrawFormProps {
   mode: "deposit" | "withdraw";
@@ -88,7 +82,6 @@ export function DepositWithdrawForm({
 }: DepositWithdrawFormProps) {
   const copy = MODE_COPY[mode];
   const router = useRouter();
-  const fileInput = useRef<HTMLInputElement>(null);
 
   const [search, setSearch] = useState("");
   const [selection, setSelection] = useState<Record<string, Selection>>({});
@@ -224,7 +217,6 @@ export function DepositWithdrawForm({
     if (proofPreview) URL.revokeObjectURL(proofPreview);
     setProofPreview(null);
     setError(null);
-    if (fileInput.current) fileInput.current.value = "";
   }
 
   function handleFile(file: File | null) {
@@ -865,55 +857,12 @@ export function DepositWithdrawForm({
           </p>
         </div>
 
-        <div className="space-y-1.5">
-          <Label className="text-xs">Bukti screenshot (opsional)</Label>
-
-          {proofPreview ? (
-            <div className="relative overflow-hidden rounded-lg border border-border bg-background/60">
-              <Image
-                src={proofPreview}
-                alt="Pratinjau bukti"
-                width={480}
-                height={270}
-                unoptimized
-                className="max-h-28 w-full object-contain"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  handleFile(null);
-                  if (fileInput.current) fileInput.current.value = "";
-                }}
-                className="absolute top-1.5 right-1.5 inline-flex size-5 items-center justify-center rounded-full border border-border bg-background text-muted-foreground hover:text-destructive"
-                aria-label="Hapus bukti"
-              >
-                <X className="size-3.5" />
-              </button>
-            </div>
-          ) : (
-            <label
-              htmlFor={`${mode}-proof`}
-              className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-muted-foreground/35 bg-background/40 px-3 py-4 text-center transition-colors hover:border-gold/60 hover:bg-gold/[0.06]"
-            >
-              <ImagePlus className="size-4 text-gold/70" />
-              <span className="text-xs text-foreground">
-                Unggah screenshot
-              </span>
-              <span className="text-xs text-muted-foreground">
-                PNG/JPG/WEBP · maks 5 MB
-              </span>
-            </label>
-          )}
-
-          <input
-            ref={fileInput}
-            id={`${mode}-proof`}
-            type="file"
-            accept={ACCEPTED.join(",")}
-            className="sr-only"
-            onChange={(event) => handleFile(event.target.files?.[0] ?? null)}
-          />
-        </div>
+        <ProofInput
+          id={`${mode}-proof`}
+          previewUrl={proofPreview}
+          onChange={handleFile}
+          disabled={isPending}
+        />
 
         {error ? (
           <p className="text-xs text-destructive" role="alert">

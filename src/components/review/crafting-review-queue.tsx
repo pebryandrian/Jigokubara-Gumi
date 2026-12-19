@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { ProofPreview } from "@/components/ui/proof-preview";
 import { formatDateTime, formatNumber, getInitials } from "@/lib/utils";
 import { STOCK_UNIT_LABEL } from "@/lib/stock";
 import {
@@ -249,6 +250,18 @@ export async function CraftingReviewQueue({
                       </span>{" "}
                       {request.note}
                     </p>
+                  ) : null}
+
+                  {request.proof_url ? (
+                    <div className="space-y-1.5">
+                      <p className="text-[11px] tracking-[0.16em] text-muted-foreground uppercase">
+                        Bukti crafting
+                      </p>
+                      <ProofPreview
+                        url={request.proof_url}
+                        alt={`Bukti crafting ${request.recipe_name}`}
+                      />
+                    </div>
                   ) : null}
 
                   {request.rejection_reason ? (

@@ -1,9 +1,8 @@
 "use client";
 
-import { useRef, useState, useTransition, type ReactNode } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
-import { HandCoins, ImagePlus, Loader2, X } from "lucide-react";
+import { HandCoins, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { submitDepositAction } from "@/app/(dashboard)/deposits/actions";
 import { Button } from "@/components/ui/button";
@@ -20,12 +19,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Money } from "@/components/ui/money";
+import { ProofInput } from "@/components/ui/proof-input";
 import { STOCK_UNIT_LABEL, priceUnitLabel, proportionalAmount } from "@/lib/stock";
-import {
-  ACCEPTED_PROOF_TYPES,
-  uploadProofFile,
-  validateProofFile,
-} from "@/lib/proof-upload";
+import { uploadProofFile, validateProofFile } from "@/lib/proof-upload";
 import type { ItemUnit } from "@/types";
 
 interface DepositDialogProps {
@@ -73,7 +69,6 @@ export function DepositDialog({
 }: DepositDialogProps) {
   const labels = LABELS[mode];
   const router = useRouter();
-  const fileInput = useRef<HTMLInputElement>(null);
   const initialQuantity = String(
     target ? Math.max(1, target.remaining || 1) : 1
   );
@@ -101,7 +96,6 @@ export function DepositDialog({
     setProof(null);
     if (proofPreview) URL.revokeObjectURL(proofPreview);
     setProofPreview(null);
-    if (fileInput.current) fileInput.current.value = "";
   }
 
   function handleOpenChange(next: boolean) {
@@ -247,57 +241,12 @@ export function DepositDialog({
           </p>
         </div>
 
-        <div className="space-y-1.5">
-          <Label className="text-xs">Bukti screenshot (opsional)</Label>
-
-          {proofPreview ? (
-            <div className="relative overflow-hidden rounded-lg border border-border bg-background/60">
-              <Image
-                src={proofPreview}
-                alt="Pratinjau bukti"
-                width={480}
-                height={270}
-                unoptimized
-                className="max-h-28 w-full object-contain"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  handleFile(null);
-                  if (fileInput.current) fileInput.current.value = "";
-                }}
-                disabled={isPending}
-                className="absolute top-1.5 right-1.5 inline-flex size-5 items-center justify-center rounded-full border border-border bg-background text-muted-foreground hover:text-destructive"
-                aria-label="Hapus bukti"
-              >
-                <X className="size-3.5" />
-              </button>
-            </div>
-          ) : (
-            <label
-              htmlFor={`${mode}-proof`}
-              className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-muted-foreground/35 bg-background/40 px-3 py-4 text-center transition-colors hover:border-gold/60 hover:bg-gold/[0.06]"
-            >
-              <ImagePlus className="size-4 text-gold/70" />
-              <span className="text-xs text-foreground">
-                Unggah screenshot
-              </span>
-              <span className="text-xs text-muted-foreground">
-                PNG/JPG/WEBP · maks 5 MB
-              </span>
-            </label>
-          )}
-
-          <input
-            ref={fileInput}
-            id={`${mode}-proof`}
-            type="file"
-            accept={ACCEPTED_PROOF_TYPES.join(",")}
-            className="sr-only"
-            disabled={isPending}
-            onChange={(event) => handleFile(event.target.files?.[0] ?? null)}
-          />
-        </div>
+        <ProofInput
+          id={`${mode}-proof`}
+          previewUrl={proofPreview}
+          onChange={handleFile}
+          disabled={isPending}
+        />
 
         <div className="space-y-1.5 rounded-md border border-border/70 bg-background/40 px-3 py-2 text-xs">
           <div className="flex items-center justify-between">

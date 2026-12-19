@@ -40,7 +40,7 @@ jigokubara-gumi/
 ├── src/proxy.ts                     # refresh sesi + proteksi rute (Next 16)
 ├── public/images/                   # logo & pola seigaiha/asanoha
 ├── supabase/
-│   ├── migrations/                  # 47 migrasi berurutan
+│   ├── migrations/                  # 49 migrasi berurutan
 │   ├── apply_all.sql                # gabungan migrasi untuk SQL Editor
 │   ├── seed.sql                     # seed idempoten (opsional, migrasi sudah seed)
 │   ├── reset_data.sql               # reset data & akun (aplikasi siap pakai)
@@ -628,6 +628,11 @@ Karena itu hasil tidak dihitung otomatis dari resep.
   konversi pcs otomatis.
 - Pemilih bahan memakai `ItemPicker` (popover + pencarian + grup kategori),
   bukan dropdown panjang.
+- Laporan bisa menyertakan **bukti gambar** opsional (migrasi `0048`): unggah
+  berkas atau tempel dengan Ctrl+V. Bukti tampil di riwayat dan antrean
+  verifikasi.
+- Urutan bahan di dialog resep dapat diubah dengan **drag** pegangan atau
+  tombol naik/turun; posisinya disimpan di `order_index` (migrasi `0049`).
 
 **Paket setoran.** `Paketan Tambang` tidak punya stok sendiri (`is_bundle`).
 Saat setoran diverifikasi, stok yang masuk adalah komponennya: 21 Emas, 42 Besi,

@@ -470,6 +470,7 @@ export const submitCraftingSchema = z.object({
     .min(0, "Hasil jadi tidak boleh negatif.")
     .max(999999, "Hasil jadi terlalu besar."),
   note: z.string().trim().max(300, "Catatan maksimal 300 karakter.").optional(),
+  proof_path: z.string().trim().max(300).optional(),
 });
 
 export const decideCraftingSchema = z.object({

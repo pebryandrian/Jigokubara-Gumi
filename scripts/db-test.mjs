@@ -2335,6 +2335,46 @@ check(
     [craftRecipeId]
   )) === 2
 );
+
+// Urutan bahan disimpan sesuai posisi di array, juga setelah diubah.
+await setUser(waka);
+const orderedRecipeId = await scalar(
+  `select public.save_crafting_recipe(
+    null, 'Resep Urut', null, $1, 2, $2::jsonb, true, 0
+  )`,
+  [
+    craftOutputId,
+    JSON.stringify([
+      { item_id: sellableItemId, quantity: 1 },
+      { item_id: buluId, quantity: 1 },
+    ]),
+  ]
+);
+await db.query(
+  `select public.save_crafting_recipe(
+    $1, 'Resep Urut', null, $2, 2, $3::jsonb, true, 0
+  )`,
+  [
+    orderedRecipeId,
+    craftOutputId,
+    JSON.stringify([
+      { item_id: buluId, quantity: 1 },
+      { item_id: sellableItemId, quantity: 1 },
+    ]),
+  ]
+);
+await reset();
+check(
+  "urutan bahan resep ikut berubah saat disimpan ulang",
+  (await scalar(
+    "select item_id::text from public.crafting_recipe_ingredients where recipe_id = $1 order by order_index limit 1",
+    [orderedRecipeId]
+  )) === buluId &&
+    (await scalar(
+      "select item_id::text from public.crafting_recipe_ingredients where recipe_id = $1 order by order_index desc limit 1",
+      [orderedRecipeId]
+    )) === sellableItemId
+);
 check(
   "pembuatan resep menulis audit log",
   (await scalar(
@@ -2635,6 +2675,53 @@ await expectError(
 );
 await db.query("select public.cancel_crafting($1)", [wakaCraftId]);
 await reset();
+
+// ------------------------------------------------------------
+// Bukti gambar pada laporan crafting (migrasi 0048)
+// ------------------------------------------------------------
+await setUser(aniki);
+const proofCraftId = await scalar(
+  "select public.submit_crafting($1, 1, 'Dengan bukti', 2, $2)",
+  [craftRecipeId, `${aniki}/bukti-craft.webp`]
+);
+await reset();
+check(
+  "laporan crafting menyimpan bukti gambar",
+  typeof proofCraftId === "string" &&
+    (await scalar(
+      "select proof_path from public.crafting_requests where id = $1",
+      [proofCraftId]
+    )) === `${aniki}/bukti-craft.webp` &&
+    (await scalar(
+      "select count(*)::int from public.activity_logs where action = 'crafting.submit' and entity_id = $1 and (after ->> 'has_proof')::boolean",
+      [proofCraftId]
+    )) === 1
+);
+await setUser(aniki);
+await expectError(
+  "bukti crafting di folder orang lain ditolak",
+  () =>
+    db.query(
+      "select public.submit_crafting($1, 1, 'Bukti palsu', 2, $2)",
+      [craftRecipeId, `${oyabun}/bukti-palsu.webp`]
+    ),
+  "Bukti tidak valid"
+);
+await reset();
+await setUser(aniki);
+const plainCraftId = await scalar(
+  "select public.submit_crafting($1, 1, 'Tanpa bukti', 2)",
+  [craftRecipeId]
+);
+await reset();
+check(
+  "laporan crafting tanpa bukti tetap boleh",
+  typeof plainCraftId === "string" &&
+    (await scalar(
+      "select proof_path from public.crafting_requests where id = $1",
+      [plainCraftId]
+    )) === null
+);
 
 // ============================================================
 // FASE 10d — Bisnis antar kelompok (Barang Haram)

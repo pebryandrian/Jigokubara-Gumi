@@ -2,7 +2,15 @@
 
 import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Hammer, Loader2, Plus, Trash2 } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  GripVertical,
+  Hammer,
+  Loader2,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { saveCraftingRecipeAction } from "@/app/(dashboard)/crafting/actions";
 import { Button } from "@/components/ui/button";
@@ -73,6 +81,8 @@ export function CraftingRecipeDialog({
   const [isActive, setIsActive] = useState(recipe?.is_active ?? true);
   const [sortOrder, setSortOrder] = useState(String(recipe?.sort_order ?? 0));
   const [rows, setRows] = useState<IngredientRow[]>(initialRows(recipe));
+  const [dragKey, setDragKey] = useState<string | null>(null);
+  const [overKey, setOverKey] = useState<string | null>(null);
 
   function reset() {
     setError(null);
@@ -83,6 +93,8 @@ export function CraftingRecipeDialog({
     setIsActive(recipe?.is_active ?? true);
     setSortOrder(String(recipe?.sort_order ?? 0));
     setRows(initialRows(recipe));
+    setDragKey(null);
+    setOverKey(null);
   }
 
   function handleOpenChange(next: boolean) {
@@ -112,6 +124,36 @@ export function CraftingRecipeDialog({
         ? next
         : [{ key: nextKey(), item_id: "", quantity: "1" }];
     });
+  }
+
+  /** Pindahkan bahan dari satu posisi ke posisi lain (drag & tombol panah). */
+  function moveRow(fromKey: string, toKey: string) {
+    if (fromKey === toKey) return;
+    setRows((prev) => {
+      const from = prev.findIndex((row) => row.key === fromKey);
+      const to = prev.findIndex((row) => row.key === toKey);
+      if (from < 0 || to < 0) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      return next;
+    });
+  }
+
+  function moveRowBy(key: string, delta: -1 | 1) {
+    setRows((prev) => {
+      const index = prev.findIndex((row) => row.key === key);
+      const target = index + delta;
+      if (index < 0 || target < 0 || target >= prev.length) return prev;
+      const next = [...prev];
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+  }
+
+  function endDrag() {
+    setDragKey(null);
+    setOverKey(null);
   }
 
   function handleSubmit() {
@@ -268,7 +310,8 @@ export function CraftingRecipeDialog({
                 Bahan yang di-withdraw
               </p>
               <p className="text-xs text-muted-foreground">
-                Jumlah per satu kali craft, dalam satuan stok barang.
+                Jumlah per satu kali craft, dalam satuan stok barang. Seret
+                pegangan untuk mengubah urutan.
               </p>
             </div>
             <Button
@@ -289,10 +332,59 @@ export function CraftingRecipeDialog({
                 .filter((entry) => entry.key !== row.key)
                 .map((entry) => entry.item_id)
                 .filter(Boolean);
+              const isDragging = dragKey === row.key;
+              const isDropTarget =
+                overKey === row.key && dragKey !== null && dragKey !== row.key;
 
               return (
-                <div key={row.key} className="flex items-center gap-2">
-                  <span className="tnum w-4 shrink-0 text-center text-xs text-muted-foreground">
+                <div
+                  key={row.key}
+                  draggable
+                  onDragStart={(event) => {
+                    setDragKey(row.key);
+                    event.dataTransfer.effectAllowed = "move";
+                    event.dataTransfer.setData("text/plain", row.key);
+                    const el = event.currentTarget as HTMLElement;
+                    if (event.dataTransfer.setDragImage && el) {
+                      event.dataTransfer.setDragImage(el, 16, 16);
+                    }
+                  }}
+                  onDragOver={(event) => {
+                    if (!dragKey || dragKey === row.key) return;
+                    event.preventDefault();
+                    event.dataTransfer.dropEffect = "move";
+                    if (overKey !== row.key) setOverKey(row.key);
+                  }}
+                  onDragLeave={() => {
+                    if (overKey === row.key) setOverKey(null);
+                  }}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    const fromKey =
+                      dragKey || event.dataTransfer.getData("text/plain");
+                    if (fromKey) moveRow(fromKey, row.key);
+                    endDrag();
+                  }}
+                  onDragEnd={endDrag}
+                  className={`flex items-center gap-2 rounded-md border px-1 py-1 transition-colors ${
+                    isDragging
+                      ? "border-gold/50 bg-gold/[0.07] opacity-70"
+                      : isDropTarget
+                        ? "border-gold/60 bg-gold/[0.05]"
+                        : "border-transparent"
+                  }`}
+                >
+                  <span
+                    className="flex size-7 shrink-0 cursor-grab items-center justify-center text-muted-foreground active:cursor-grabbing"
+                    title="Seret untuk mengubah urutan"
+                    aria-hidden="true"
+                  >
+                    <GripVertical className="size-4" />
+                  </span>
+                  <span
+                    className="tnum flex size-5 shrink-0 items-center justify-center rounded bg-secondary text-xs font-medium text-muted-foreground"
+                    aria-label={`Urutan ke-${index + 1}`}
+                  >
                     {index + 1}
                   </span>
                   <div className="min-w-0 flex-1">
@@ -322,16 +414,42 @@ export function CraftingRecipeDialog({
                       {STOCK_UNIT_LABEL}
                     </span>
                   </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => removeRow(row.key)}
-                    aria-label="Hapus bahan"
-                    className="size-8 shrink-0 text-muted-foreground hover:text-destructive"
-                  >
-                    <Trash2 className="size-4" />
-                  </Button>
+                  <div className="flex shrink-0 items-center">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => moveRowBy(row.key, -1)}
+                      disabled={index === 0}
+                      aria-label="Naikkan urutan bahan"
+                      title="Naikkan"
+                      className="hidden size-7 text-muted-foreground hover:text-gold sm:inline-flex"
+                    >
+                      <ArrowUp className="size-3.5" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => moveRowBy(row.key, 1)}
+                      disabled={index === rows.length - 1}
+                      aria-label="Turunkan urutan bahan"
+                      title="Turunkan"
+                      className="hidden size-7 text-muted-foreground hover:text-gold sm:inline-flex"
+                    >
+                      <ArrowDown className="size-3.5" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => removeRow(row.key)}
+                      aria-label="Hapus bahan"
+                      className="size-8 shrink-0 text-muted-foreground hover:text-destructive"
+                    >
+                      <Trash2 className="size-4" />
+                    </Button>
+                  </div>
                 </div>
               );
             })}

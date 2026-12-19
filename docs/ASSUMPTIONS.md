@@ -1312,6 +1312,31 @@ paling aman untuk keamanan dan operasional organisasi.
      dan `scripts/db-test.mjs` menguji simpan bukti serta penolakan folder
      orang lain.
 
+## Fase 34 - Bukti crafting, tempel gambar Ctrl+V, urutan bahan (keputusan)
+
+243. **Laporan crafting menerima bukti gambar opsional (migrasi `0048`).**
+     Kolom `crafting_requests.proof_path` menyimpan path di bucket privat
+     `bukti`; `submit_crafting` menerima parameter kelima `p_proof_path`
+     (default null) dan menolak path di luar folder pengunggah, sama seperti
+     deposit. Aksi server mencoba RPC 5 argumen, lalu 4 argumen, lalu
+     3 argumen bila migrasi belum dijalankan. Bukti tampil di riwayat
+     `/crafting` dan antrean `/persetujuan` lewat `ProofPreview`.
+244. **Semua input gambar memakai `ProofInput` atau `usePasteImage`.** Menempel
+     gambar dengan Ctrl+V mengisi kolom bukti/berkas yang sedang aktif. Satu
+     pendengar `paste` di level dokumen (`src/components/ui/proof-input.tsx`)
+     memilih sasaran: elemen yang difokuskan, lalu input di dialog terbuka,
+     lalu input tersedia pertama. Dialog unggah arsip memakai
+     `usePasteImage(open, ...)` selama dialog terbuka. Gambar dari clipboard
+     tanpa ekstensi diberi nama `tempel-<waktu>.png/jpg/webp` agar path Storage
+     valid.
+245. **Urutan bahan resep disimpan di `crafting_recipe_ingredients.order_index`
+     (migrasi `0049`).** `save_crafting_recipe` mengisi `order_index` dari
+     posisi array JSON yang dikirim klien; `listCraftingRecipes` mengurutkan
+     bahan berdasarkan kolom itu dan kembali ke urutan alfabetis bila kolom
+     belum ada (error `42703`). Dialog resep menyediakan pegangan drag
+     (HTML5 drag-and-drop, juga berfungsi di layar sentuh) serta tombol naik/
+     turun sebagai alternatif papan ketik.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,

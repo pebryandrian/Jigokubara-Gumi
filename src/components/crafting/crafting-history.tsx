@@ -2,6 +2,7 @@ import { Hammer, History, PackageCheck } from "lucide-react";
 import { CancelCraftingButton } from "@/components/crafting/cancel-crafting-button";
 import { ItemThumb } from "@/components/inventory/item-thumb";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ProofPreview } from "@/components/ui/proof-preview";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDateTime, formatNumber } from "@/lib/utils";
 import { STOCK_UNIT_LABEL } from "@/lib/stock";
@@ -93,6 +94,15 @@ export function CraftingHistory({ requests }: CraftingHistoryProps) {
                   <p className="mt-1 text-xs text-muted-foreground">
                     Catatan: {request.note}
                   </p>
+                ) : null}
+
+                {request.proof_url ? (
+                  <div className="mt-2">
+                    <ProofPreview
+                      url={request.proof_url}
+                      alt={`Bukti crafting ${request.recipe_name}`}
+                    />
+                  </div>
                 ) : null}
 
                 {request.rejection_reason ? (
