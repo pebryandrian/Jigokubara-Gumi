@@ -2077,6 +2077,167 @@ check(
 );
 await reset();
 
+// ------------------------------------------------------------
+// Pembayaran setoran otomatis mengurangi saldo brankas (0051)
+// ------------------------------------------------------------
+const autoPutihId = await scalar(
+  "select id from public.treasury_accounts where code = 'putih'"
+);
+const autoMerahId = await scalar(
+  "select id from public.treasury_accounts where code = 'merah'"
+);
+const autoPutihBefore = Number(
+  await scalar("select public.treasury_balance($1)", [autoPutihId])
+);
+
+// Setoran hutang: verifikasi belum mengurangi saldo.
+await setUser(aniki);
+const autoDebtId = await scalar(
+  "select public.submit_deposit($1, 2, 'Setoran hutang otomatis', 'hutang')",
+  [buluId]
+);
+await reset();
+await setUser(waka);
+await db.query("select public.verify_deposit($1, true, null)", [autoDebtId]);
+await reset();
+const autoDebtValue = Number(
+  await scalar("select value from public.deposits where id = $1", [autoDebtId])
+);
+check(
+  "verifikasi setoran hutang belum mengurangi saldo brankas",
+  autoDebtValue > 0 &&
+    Number(await scalar("select public.treasury_balance($1)", [autoPutihId])) ===
+      autoPutihBefore &&
+    (await scalar(
+      "select count(*)::int from public.treasury_transactions where deposit_id = $1",
+      [autoDebtId]
+    )) === 0
+);
+
+// Tandai lunas: saldo berkurang otomatis lewat satu transaksi keluar.
+await setUser(waka);
+const autoSettled = await scalar(
+  "select public.settle_deposit_payment(array[$1]::uuid[])",
+  [autoDebtId]
+);
+await reset();
+check(
+  "menandai setoran lunas otomatis mengurangi saldo brankas",
+  Number(autoSettled) === 1 &&
+    Number(await scalar("select public.treasury_balance($1)", [autoPutihId])) ===
+      autoPutihBefore - autoDebtValue &&
+    (await scalar(
+      "select count(*)::int from public.treasury_transactions where deposit_id = $1 and type = 'keluar' and status = 'disetujui' and amount = $2 and account_id = $3",
+      [autoDebtId, autoDebtValue, autoPutihId]
+    )) === 1
+);
+
+// Pelunasan berulang tidak menggandakan pengeluaran.
+await setUser(waka);
+await scalar("select public.settle_deposit_payment(array[$1]::uuid[])", [
+  autoDebtId,
+]);
+await reset();
+check(
+  "penandaan lunas berulang tidak menggandakan pengeluaran brankas",
+  (await scalar(
+    "select count(*)::int from public.treasury_transactions where deposit_id = $1",
+    [autoDebtId]
+  )) === 1 &&
+    Number(await scalar("select public.treasury_balance($1)", [autoPutihId])) ===
+      autoPutihBefore - autoDebtValue
+);
+
+// Setoran dikirim sebagai lunas: saldo baru berkurang saat diverifikasi.
+await setUser(aniki);
+const autoCashId = await scalar(
+  "select public.submit_deposit($1, 1, 'Setoran lunas otomatis', 'lunas')",
+  [buluId]
+);
+await reset();
+const autoCashValue = Number(
+  await scalar("select value from public.deposits where id = $1", [autoCashId])
+);
+check(
+  "setoran lunas yang masih menunggu belum mengurangi saldo brankas",
+  autoCashValue > 0 &&
+    Number(await scalar("select public.treasury_balance($1)", [autoPutihId])) ===
+      autoPutihBefore - autoDebtValue &&
+    (await scalar(
+      "select count(*)::int from public.treasury_transactions where deposit_id = $1",
+      [autoCashId]
+    )) === 0
+);
+await setUser(waka);
+await db.query("select public.verify_deposit($1, true, null)", [autoCashId]);
+await reset();
+check(
+  "verifikasi setoran lunas otomatis mengurangi saldo brankas",
+  Number(await scalar("select public.treasury_balance($1)", [autoPutihId])) ===
+    autoPutihBefore - autoDebtValue - autoCashValue &&
+    (await scalar(
+      "select count(*)::int from public.treasury_transactions where deposit_id = $1 and type = 'keluar' and account_id = $2",
+      [autoCashId, autoPutihId]
+    )) === 1
+);
+
+// Setoran lunas yang ditolak tidak mengurangi saldo.
+await setUser(aniki);
+const autoRejectId = await scalar(
+  "select public.submit_deposit($1, 1, 'Lunas ditolak otomatis', 'lunas')",
+  [buluId]
+);
+await reset();
+await setUser(waka);
+await db.query("select public.verify_deposit($1, false, 'Salah input item')", [
+  autoRejectId,
+]);
+await reset();
+check(
+  "setoran lunas yang ditolak tidak mengurangi saldo brankas",
+  (await scalar(
+    "select count(*)::int from public.treasury_transactions where deposit_id = $1",
+    [autoRejectId]
+  )) === 0 &&
+    Number(await scalar("select public.treasury_balance($1)", [autoPutihId])) ===
+      autoPutihBefore - autoDebtValue - autoCashValue
+);
+
+// Barang kotor dibayar dari Uang Merah.
+const autoMerahBefore = Number(
+  await scalar("select public.treasury_balance($1)", [autoMerahId])
+);
+await db.query("update public.items set currency = 'kotor' where id = $1", [
+  buluId,
+]);
+await setUser(aniki);
+const autoKotorId = await scalar(
+  "select public.submit_deposit($1, 1, 'Barang kotor otomatis', 'lunas')",
+  [buluId]
+);
+await reset();
+const autoKotorValue = Number(
+  await scalar("select value from public.deposits where id = $1", [autoKotorId])
+);
+await setUser(waka);
+await db.query("select public.verify_deposit($1, true, null)", [autoKotorId]);
+await reset();
+await db.query("update public.items set currency = 'bersih' where id = $1", [
+  buluId,
+]);
+check(
+  "setoran barang kotor dibayar dari Uang Merah",
+  autoKotorValue > 0 &&
+    Number(await scalar("select public.treasury_balance($1)", [autoMerahId])) ===
+      autoMerahBefore - autoKotorValue &&
+    (await scalar(
+      "select a.code::text from public.treasury_transactions t join public.treasury_accounts a on a.id = t.account_id where t.deposit_id = $1",
+      [autoKotorId]
+    )) === "merah" &&
+    Number(await scalar("select public.treasury_balance($1)", [autoPutihId])) ===
+      autoPutihBefore - autoDebtValue - autoCashValue
+);
+
 // Payroll hanya membayar setoran berstatus hutang
 await setUser(aniki);
 const payrollOnlyId = await scalar(
@@ -2087,6 +2248,9 @@ await reset();
 await setUser(oyabun);
 await db.query("select public.verify_deposit($1, true, null)", [payrollOnlyId]);
 await reset();
+const payrollPutihBefore = Number(
+  await scalar("select public.treasury_balance($1)", [autoPutihId])
+);
 await setUser(oyabun);
 const mixedPayrollId = await scalar(
   "select public.pay_payroll($1, 'Uji hanya hutang', null)",
@@ -2103,6 +2267,21 @@ check(
       "select payment_status::text from public.deposits where id = $1",
       [payrollOnlyId]
     )) === "lunas"
+);
+const payrollOnlyValue = Number(
+  await scalar("select value from public.deposits where id = $1", [
+    payrollOnlyId,
+  ])
+);
+check(
+  "payroll otomatis mengurangi saldo brankas",
+  payrollOnlyValue > 0 &&
+    Number(await scalar("select public.treasury_balance($1)", [autoPutihId])) ===
+      payrollPutihBefore - payrollOnlyValue &&
+    (await scalar(
+      "select count(*)::int from public.treasury_transactions where deposit_id = $1 and type = 'keluar' and status = 'disetujui'",
+      [payrollOnlyId]
+    )) === 1
 );
 
 // ------------------------------------------------------------

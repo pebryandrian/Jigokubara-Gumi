@@ -1352,6 +1352,29 @@ paling aman untuk keamanan dan operasional organisasi.
      `scripts/db-test.mjs` menguji tiga keadaan: lunas menunggu, lunas ditolak,
      dan setoran ditolak tidak menambah belum dibayar/menunggu.
 
+## Fase 36 - Pembayaran setoran otomatis mengurangi saldo brankas (keputusan)
+
+247. **Pembayaran setoran dicatat otomatis sebagai pengeluaran brankas
+     (migrasi `0051`).** Trigger `deposits_record_payment` (after insert/update
+     `status`, `payment_status`, `payroll_id`) memanggil
+     `record_deposit_payment()`. Setoran berstatus `diverifikasi` yang sudah
+     dibayar (`payment_status = 'lunas'` atau punya `payroll_id`) menulis satu
+     `treasury_transactions` bertipe `keluar`, status `disetujui`, nominal
+     `deposits.value`, dengan kolom baru `deposit_id` (tanpa FK, seperti
+     `order_id`). Karena menempel di tabel, semua jalur pelunasan ikut
+     tercatat: verifikasi setoran yang dikirim lunas, `settle_deposit_payment`
+     ("Tandai lunas"), dan `pay_payroll` (satu baris per setoran).
+248. **Akun mengikuti `items.currency`.** Barang `kotor` (Barang Haram) dibayar
+     dari Uang Merah, barang `bersih` dari Uang Putih — sama dengan pemetaan
+     harga jual di order. Setoran `menunggu`/`ditolak` tidak pernah mengurangi
+     saldo. Indeks unik parsial `(deposit_id)` mencegah pencatatan ganda saat
+     verifikasi/pelunasan diulang.
+249. **Saldo tidak dicek saat mencatat.** Verifikasi setoran tidak boleh gagal
+     hanya karena brankas sedang kosong; bila saldo kurang, buku besar
+     menampilkan saldo negatif. Setoran lama yang sudah diverifikasi dan lunas
+     tidak diisi ulang (mulai dari pelunasan berikutnya) agar tidak dobel
+     dengan pengeluaran manual yang sudah dicatat pengguna.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,

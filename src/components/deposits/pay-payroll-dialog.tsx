@@ -77,7 +77,8 @@ export function PayPayrollDialog({ member, trigger }: PayPayrollDialogProps) {
           <DialogDescription>
             Semua setoran terverifikasi milik{" "}
             <span className="font-medium text-foreground">{member.ic_name}</span>{" "}
-            akan ditandai dibayar dan terkunci.
+            akan ditandai dibayar dan terkunci. Nilainya otomatis dikeluarkan
+            dari saldo brankas uang.
           </DialogDescription>
         </DialogHeader>
 

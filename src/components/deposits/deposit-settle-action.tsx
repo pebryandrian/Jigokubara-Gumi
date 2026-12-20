@@ -92,7 +92,8 @@ export function DepositSettleAction({
                 value={totalValue}
                 className="font-medium text-foreground"
               />{" "}
-              akan dicatat sudah dibayar.
+              akan dicatat sudah dibayar dan dikeluarkan otomatis dari saldo
+              brankas uang.
             </DialogDescription>
           </DialogHeader>
 

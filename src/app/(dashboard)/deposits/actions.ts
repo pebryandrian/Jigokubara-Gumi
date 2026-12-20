@@ -83,7 +83,10 @@ function revalidateDeposits() {
   revalidatePath("/deposits");
   revalidatePath("/persetujuan");
   revalidatePath("/ringkasan-keuangan");
+  revalidatePath("/ringkasan");
   revalidatePath("/payroll");
+  revalidatePath("/transactions");
+  revalidatePath("/treasury");
   revalidatePath("/brankas");
   revalidatePath("/kelola");
   revalidatePath("/dashboard");
@@ -303,7 +306,7 @@ export async function settleDepositsAction(input: {
 
   return {
     ok: true,
-    message: `${count} setoran ditandai lunas.`,
+    message: `${count} setoran ditandai lunas. Saldo brankas otomatis berkurang.`,
   };
 }
 
@@ -337,7 +340,7 @@ export async function verifyDepositAction(input: {
   return {
     ok: true,
     message: parsed.data.approve
-      ? "Setoran diverifikasi, stok dan pendapatan diperbarui."
+      ? "Setoran diverifikasi, stok dan pendapatan diperbarui. Bila sudah lunas, saldo brankas ikut berkurang."
       : "Setoran ditolak.",
   };
 }
@@ -398,9 +401,13 @@ export async function verifyDepositsAction(input: {
       parsed.data.deposit_ids.length > 1
         ? `${successCount} setoran ${
             parsed.data.approve ? "diverifikasi" : "ditolak"
-          } sekaligus.`
+          } sekaligus.${
+            parsed.data.approve
+              ? " Yang sudah lunas mengurangi saldo brankas."
+              : ""
+          }`
         : parsed.data.approve
-          ? "Setoran diverifikasi, stok dan pendapatan diperbarui."
+          ? "Setoran diverifikasi, stok dan pendapatan diperbarui. Bila sudah lunas, saldo brankas ikut berkurang."
           : "Setoran ditolak.",
   };
 }
@@ -430,6 +437,7 @@ export async function payPayrollAction(input: {
   return {
     ok: true,
     id: typeof data === "string" ? data : undefined,
-    message: "Pendapatan ditandai dibayar dan setorannya terkunci.",
+    message:
+      "Pendapatan ditandai dibayar, setorannya terkunci, dan saldo brankas berkurang.",
   };
 }

@@ -147,6 +147,8 @@ export function DepositReviewActions({
               <span className="font-medium text-foreground">{summary}</span> dari{" "}
               <span className="font-medium text-foreground">{memberName}</span>{" "}
               akan menambah stok brankas dan pendapatan anggota.
+              {" "}Bila setoran ini sudah berstatus lunas, nilai setoran otomatis
+              dicatat sebagai pengeluaran dari saldo brankas uang.
             </DialogDescription>
           </DialogHeader>
 

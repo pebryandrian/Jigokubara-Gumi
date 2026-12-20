@@ -40,7 +40,7 @@ jigokubara-gumi/
 ├── src/proxy.ts                     # refresh sesi + proteksi rute (Next 16)
 ├── public/images/                   # logo & pola seigaiha/asanoha
 ├── supabase/
-│   ├── migrations/                  # 50 migrasi berurutan
+│   ├── migrations/                  # 51 migrasi berurutan
 │   ├── apply_all.sql                # gabungan migrasi untuk SQL Editor
 │   ├── seed.sql                     # seed idempoten (opsional, migrasi sudah seed)
 │   ├── reset_data.sql               # reset data & akun (aplikasi siap pakai)
@@ -601,6 +601,13 @@ status yang sama istilahnya dengan withdraw: **Lunas** atau **Hutang**.
 - Setoran yang **ditolak** tidak pernah dihitung di kartu **Sudah dibayar**
   (migrasi `0050`), termasuk setoran yang dikirim sebagai lunas lalu ditolak
   peninjau.
+- Pembayaran setoran **otomatis mengurangi saldo brankas uang** (migrasi
+  `0051`). Saat setoran sudah diverifikasi dan berstatus lunas — lewat
+  verifikasi setoran lunas, tombol **Tandai lunas**, atau **Payroll** — satu
+  transaksi `keluar` berstatus disetujui dicatat sebesar nilai setoran
+  (Uang Putih untuk barang bersih, Uang Merah untuk barang kotor). Setoran
+  menunggu/ditolak tidak mengurangi saldo, dan satu setoran tidak pernah
+  dicatat dua kali.
 
 ## 7i. Fitur Fase 10 - Crafting
 
