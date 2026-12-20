@@ -1337,6 +1337,21 @@ paling aman untuk keamanan dan operasional organisasi.
      (HTML5 drag-and-drop, juga berfungsi di layar sentuh) serta tombol naik/
      turun sebagai alternatif papan ketik.
 
+## Fase 35 - Setoran ditolak tidak dihitung sudah dibayar (keputusan)
+
+246. **`earnings_overview.paid_amount` mengecualikan setoran berstatus
+     `ditolak` (migrasi `0050`).** Sebelumnya kondisi hanya memeriksa
+     `payroll_id is not null or payment_status = 'lunas'` tanpa melihat status
+     verifikasi, sehingga setoran yang dikirim sebagai lunas lalu ditolak tetap
+     masuk kartu "Sudah dibayar". Kini `paid_amount` hanya menjumlahkan setoran
+     yang bukan `ditolak` dan berstatus lunas/ber-payroll. Setoran lunas yang
+     masih `menunggu` verifikasi tetap dihitung sudah dibayar (uang sudah
+     diterima saat serah terima) dan otomatis keluar dari hitungan bila
+     ditolak. Status `payment_status` baris yang ditolak sengaja tidak diubah
+     agar trigger `protect_deposit` tetap utuh; pengecualian dilakukan di view.
+     `scripts/db-test.mjs` menguji tiga keadaan: lunas menunggu, lunas ditolak,
+     dan setoran ditolak tidak menambah belum dibayar/menunggu.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,

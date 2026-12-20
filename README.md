@@ -40,7 +40,7 @@ jigokubara-gumi/
 ├── src/proxy.ts                     # refresh sesi + proteksi rute (Next 16)
 ├── public/images/                   # logo & pola seigaiha/asanoha
 ├── supabase/
-│   ├── migrations/                  # 49 migrasi berurutan
+│   ├── migrations/                  # 50 migrasi berurutan
 │   ├── apply_all.sql                # gabungan migrasi untuk SQL Editor
 │   ├── seed.sql                     # seed idempoten (opsional, migrasi sudah seed)
 │   ├── reset_data.sql               # reset data & akun (aplikasi siap pakai)
@@ -598,6 +598,9 @@ status yang sama istilahnya dengan withdraw: **Lunas** atau **Hutang**.
   langsung; trigger `protect_deposit` menolaknya.
 - `pay_payroll` hanya membayar setoran berstatus hutang, dan
   `earnings_overview`/`unpaid_earnings` mengabaikan yang sudah lunas.
+- Setoran yang **ditolak** tidak pernah dihitung di kartu **Sudah dibayar**
+  (migrasi `0050`), termasuk setoran yang dikirim sebagai lunas lalu ditolak
+  peninjau.
 
 ## 7i. Fitur Fase 10 - Crafting
 

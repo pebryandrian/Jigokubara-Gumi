@@ -2004,6 +2004,79 @@ await expectError(
 );
 await reset();
 
+// ------------------------------------------------------------
+// Setoran lunas yang ditolak tidak dihitung "sudah dibayar"
+// (migrasi 0050)
+// ------------------------------------------------------------
+await setUser(waka);
+const earningsBeforeReject = await db.query(
+  "select paid_amount, unpaid_amount, pending_count from public.earnings_overview where user_id = $1",
+  [aniki]
+);
+const paidBeforeReject = Number(earningsBeforeReject.rows[0].paid_amount);
+const unpaidBeforeReject = Number(earningsBeforeReject.rows[0].unpaid_amount);
+const pendingBeforeReject = Number(earningsBeforeReject.rows[0].pending_count);
+await setUser(aniki);
+const rejectedCashId = await scalar(
+  "select public.submit_deposit($1, 2, 'Lunas lalu ditolak', 'lunas')",
+  [buluId]
+);
+await reset();
+const rejectedCashValue = Number(
+  await scalar("select value from public.deposits where id = $1", [
+    rejectedCashId,
+  ])
+);
+await setUser(waka);
+check(
+  "setoran lunas menunggu verifikasi dihitung sudah dibayar",
+  rejectedCashValue > 0 &&
+    Number(
+      await scalar(
+        "select paid_amount from public.earnings_overview where user_id = $1",
+        [aniki]
+      )
+    ) ===
+      paidBeforeReject + rejectedCashValue
+);
+await db.query("select public.verify_deposit($1, false, 'Salah input item')", [
+  rejectedCashId,
+]);
+check(
+  "setoran lunas yang ditolak tidak dihitung sudah dibayar",
+  Number(
+    await scalar(
+      "select paid_amount from public.earnings_overview where user_id = $1",
+      [aniki]
+    )
+  ) === paidBeforeReject &&
+    (await scalar(
+      "select status::text from public.deposits where id = $1",
+      [rejectedCashId]
+    )) === "ditolak" &&
+    (await scalar(
+      "select payment_status::text from public.deposits where id = $1",
+      [rejectedCashId]
+    )) === "lunas"
+);
+check(
+  "setoran ditolak tidak menambah belum dibayar maupun menunggu",
+  Number(
+    await scalar(
+      "select unpaid_amount from public.earnings_overview where user_id = $1",
+      [aniki]
+    )
+  ) === unpaidBeforeReject &&
+    Number(
+      await scalar(
+        "select pending_count from public.earnings_overview where user_id = $1",
+        [aniki]
+      )
+    ) ===
+      pendingBeforeReject
+);
+await reset();
+
 // Payroll hanya membayar setoran berstatus hutang
 await setUser(aniki);
 const payrollOnlyId = await scalar(
