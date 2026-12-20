@@ -1113,6 +1113,7 @@ Jangan pernah menaruh service role key di variabel berawalan `NEXT_PUBLIC_`.
 ## 12. Dokumentasi Tambahan
 
 - [`docs/ASSUMPTIONS.md`](docs/ASSUMPTIONS.md) — asumsi, keputusan, batasan.
+- [`docs/HANDOVER.md`](docs/HANDOVER.md) — panduan serah terima proyek ke orang lain.
 - [`docs/TESTING.md`](docs/TESTING.md) — hasil uji otomatis + checklist manual.
 - [`docs/TEST_ACCOUNTS.md`](docs/TEST_ACCOUNTS.md) — akun uji Oyabun/Aniki/Ditolak
   (hapus sebelum produksi).
