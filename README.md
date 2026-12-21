@@ -40,7 +40,7 @@ jigokubara-gumi/
 ├── src/proxy.ts                     # refresh sesi + proteksi rute (Next 16)
 ├── public/images/                   # logo & pola seigaiha/asanoha
 ├── supabase/
-│   ├── migrations/                  # 52 migrasi berurutan
+│   ├── migrations/                  # 53 migrasi berurutan
 │   ├── apply_all.sql                # gabungan migrasi untuk SQL Editor
 │   ├── seed.sql                     # seed idempoten (opsional, migrasi sudah seed)
 │   ├── reset_data.sql               # reset data & akun (aplikasi siap pakai)
@@ -560,6 +560,22 @@ diserahkan:
   saat anggota membuka aplikasi (sekali per sesi browser; membuka tab baru
   menampilkannya lagi), satu per satu bila ada beberapa, dengan tombol
   **Berikutnya** dan **Mengerti**.
+
+## 7f-a. Profil Saya & pemberitahuan (migrasi 0053)
+
+- **`/profil`** (semua anggota aktif; tautan dari menu samping dan kartu akun
+  di bawah sidebar): ubah **Nama IC** dan **Username** sendiri
+  (`update_my_profile`), serta **ganti kata sandi** (perlu kata sandi saat
+  ini; sandi baru harus berbeda).
+- **Pemberitahuan** di `/ringkasan`: keputusan peninjau atas pengajuan milik
+  sendiri (withdraw, crafting, setoran wajib, bisnis), dibandingkan dengan
+  `profiles.notifications_seen_at`. Angka belum dibaca tampil di menu
+  **Ringkasan Saya**; tombol **Tandai sudah dibaca** memanggil
+  `mark_notifications_seen`.
+- **`npm run check:migrations`**: memeriksa penanda tiap migrasi setelah `0024`
+  di proyek live lewat REST API dan mencantumkan file yang belum dijalankan.
+- **CI** (`.github/workflows/ci.yml`): `typecheck`, `lint`, `npm test`, dan
+  `build` otomatis pada setiap push/PR ke `main`.
 
 ## 7g. Fitur Fase 8 - Master Data & Pengaturan
 

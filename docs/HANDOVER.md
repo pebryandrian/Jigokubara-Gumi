@@ -157,8 +157,9 @@ kembali ke Site URL.
 - **Migrasi database** dijalankan manual di Supabase SQL Editor (tidak ada
   Supabase CLI/psql di lingkungan pengembangan sebelumnya). Selalu jalankan
   `supabase/apply_all.sql` atau file migrasi terbaru setelah pull. Migrasi
-  terakhir: `0051` (`20261210005100_deposit_payment_treasury.sql`). Bila
-  `0047`–`0051` belum pernah dijalankan di proyek live, jalankan sekaligus.
+  terakhir: `0053` (`20261210005300_profile_notifications.sql`). Jalankan
+  `npm run check:migrations` untuk melihat migrasi yang belum dijalankan; bila
+  ada yang tertinggal, jalankan seluruh `supabase/apply_all.sql` di SQL Editor.
 - **Deploy Vercel** masih manual (`vercel --prod`) sampai repo GitHub
   dihubungkan di Settings → Git.
 - **Pembersihan Storage** (`bukti`, `arsip`) tidak ikut `reset_data.sql`;
@@ -169,7 +170,7 @@ kembali ke Site URL.
 ## 7. Checklist verifikasi setelah serah terima
 
 - [ ] `npm install`, `npm run typecheck`, `npm run lint`, `npm run test`
-      (semua suite lulus, termasuk `test:db` yang menjalankan 51 migrasi di
+      (semua suite lulus, termasuk `test:db` yang menjalankan 53 migrasi di
       PGlite).
 - [ ] `npm run build` lulus.
 - [ ] `vercel --prod` (atau push ke `main` bila Git sudah tersambung) sukses.
@@ -188,6 +189,6 @@ kembali ke Site URL.
 - `README.md` — instalasi, migrasi, fitur, deploy.
 - `docs/ASSUMPTIONS.md` — keputusan desain dan aturan bisnis per fase.
 - `docs/TESTING.md` — uji otomatis dan checklist manual.
-- `supabase/apply_all.sql` — gabungan seluruh migrasi (51 berkas).
+- `supabase/apply_all.sql` — gabungan seluruh migrasi (53 berkas).
 - `supabase/bootstrap_oyabun.sql` — menjadikan akun pertama Oyabun.
 - `supabase/reset_data.sql` — mengosongkan data transaksi & akun (hati-hati!).

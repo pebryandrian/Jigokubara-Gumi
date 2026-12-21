@@ -1397,6 +1397,33 @@ paling aman untuk keamanan dan operasional organisasi.
      argumen. Tanpa migrasi, popup tidak tampil tetapi halaman pengumuman
      tetap normal.
 
+## Fase 38 - Profil Saya, pemberitahuan anggota, cek migrasi, CI (keputusan)
+
+253. **`/profil` untuk semua anggota aktif.** Tautan dari menu samping, kartu
+     akun di footer sidebar, dan avatar di header ponsel. Ubah Nama IC dan
+     Username lewat RPC `update_my_profile` (username huruf kecil, unik,
+     `^[a-z0-9._]{3,24}$`, audit `profile.update`); ganti kata sandi
+     memverifikasi kata sandi saat ini lewat `signInWithPassword` lalu
+     `updateUser` (rate limit 5 kali/10 menit). Tanpa migrasi `0053`, simpan
+     profil memberi pesan jelas; ganti sandi tetap jalan karena memakai Supabase
+     Auth langsung.
+254. **Pemberitahuan anggota tanpa tabel baru.** `listMyNotifications`
+     (`src/services/notifications.ts`) membaca keputusan atas order, crafting,
+     setoran, dan bisnis milik anggota lalu membandingkan waktunya dengan
+     `profiles.notifications_seen_at`. Angka belum dibaca tampil sebagai badge
+     emas di menu Ringkasan Saya; kartu **Pemberitahuan** di `/ringkasan` punya
+     tombol **Tandai sudah dibaca** (`mark_notifications_seen`). Bila kolom
+     `notifications_seen_at` belum ada (migrasi `0053` belum jalan), badge
+     dimatikan (`unread = 0`) agar tidak ada angka yang tidak bisa dihapus.
+255. **`npm run check:migrations`** (`scripts/check-migrations.mjs`) memeriksa
+     kolom/tabel penanda untuk migrasi setelah `0024` lewat REST API dengan
+     service role key dari `.env.local`, lalu keluar kode 1 sambil
+     mencantumkan file yang belum dijalankan.
+256. **CI GitHub Actions** (`.github/workflows/ci.yml`): Node 22, `npm ci`,
+     `typecheck`, `lint`, `npm test` (termasuk PGlite + seluruh migrasi), dan
+     `build` dengan env dummy. `docs/TEST_ACCOUNTS.md` ditulis ulang karena akun
+     uji lama sudah dihapus.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
