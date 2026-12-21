@@ -20,6 +20,8 @@ import {
   type WithdrawDebtSummary,
 } from "@/services/orders";
 import { PageHeader } from "@/components/layout/page-header";
+import { FinanceTrends } from "@/components/insights/finance-trends";
+import { getActivityTrend, getTreasuryTrend } from "@/services/insights";
 import { DepositSettleAction } from "@/components/deposits/deposit-settle-action";
 import { WithdrawSettleAction } from "@/components/orders/withdraw-settle-action";
 import { ItemThumb } from "@/components/inventory/item-thumb";
@@ -273,8 +275,10 @@ export default async function RingkasanKeuanganPage({ searchParams }: PageProps)
     current.isOyabun || current.permissions.includes("orders.review");
   const canReviewDeposits =
     current.isOyabun || current.permissions.includes("deposits.review");
+  const canReadTreasury =
+    current.isOyabun || current.permissions.includes("treasury.read");
 
-  const [unpaid, debts] = await Promise.all([
+  const [unpaid, debts, treasuryTrend, activityTrend] = await Promise.all([
     canReviewDeposits
       ? listUnpaidDeposits()
       : Promise.resolve<UnpaidDepositSummary>({
@@ -294,6 +298,8 @@ export default async function RingkasanKeuanganPage({ searchParams }: PageProps)
           pendingCount: 0,
           pendingAmount: 0,
         }),
+    canReadTreasury ? getTreasuryTrend() : Promise.resolve(null),
+    getActivityTrend(),
   ]);
 
   const ledger = buildLedger(unpaid.items, debts.items, debts.pending);
@@ -416,6 +422,8 @@ export default async function RingkasanKeuanganPage({ searchParams }: PageProps)
           </Card>
         ))}
       </section>
+
+      <FinanceTrends treasury={treasuryTrend} activity={activityTrend} />
 
       <Card className="surface-panel border-gold/15">
         <CardHeader className="gap-3">

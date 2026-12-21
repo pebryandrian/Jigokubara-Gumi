@@ -316,6 +316,137 @@ export async function getMyDepositProgress(): Promise<{
   return { progress };
 }
 
+export interface DepositComplianceMember {
+  user_id: string;
+  name: string;
+  username: string;
+  verified: number;
+  pending: number;
+  met: boolean;
+}
+
+export interface DepositComplianceRule {
+  rule_id: string;
+  item_id: string;
+  item_name: string;
+  unit: ItemUnit;
+  target_quantity: number;
+  period: DepositPeriod;
+  period_start: string;
+  period_end: string;
+  ended: boolean;
+  total_members: number;
+  met_members: number;
+  /** Anggota aktif, yang belum memenuhi target lebih dulu. */
+  members: DepositComplianceMember[];
+}
+
+/**
+ * Kepatuhan seluruh anggota aktif terhadap aturan setoran wajib pada
+ * periode berjalan. Dipakai peninjau (deposits.review) di /deposits untuk
+ * melihat siapa yang belum memenuhi target.
+ */
+export async function getDepositCompliance(): Promise<{
+  rules: DepositComplianceRule[];
+  error?: string;
+}> {
+  const rules = await listDepositRules();
+  if (rules.error) return { rules: [], error: rules.error };
+
+  const activeRules = rules.items.filter((rule) => rule.is_active);
+  if (activeRules.length === 0) return { rules: [] };
+
+  const supabase = await createClient();
+  const today = new Date().toISOString().slice(0, 10);
+
+  const planned = activeRules.map((rule) => ({
+    rule,
+    bounds: periodBounds(rule.period),
+  }));
+
+  const starts = [...new Set(planned.map((entry) => entry.bounds.start))];
+  const itemIds = [...new Set(activeRules.map((rule) => rule.item_id))];
+
+  const [membersRes, depositsRes] = await Promise.all([
+    supabase
+      .from("active_member_directory")
+      .select("id, ic_name, username")
+      .order("ic_name", { ascending: true }),
+    supabase
+      .from("deposits")
+      .select("user_id, item_id, quantity, status, period_start")
+      .in("item_id", itemIds)
+      .in("period_start", starts)
+      .neq("status", "ditolak"),
+  ]);
+
+  if (membersRes.error || depositsRes.error) {
+    return { rules: [], error: "Kepatuhan setoran tidak dapat dimuat." };
+  }
+
+  const members = (membersRes.data ?? []) as {
+    id: string;
+    ic_name: string;
+    username: string;
+  }[];
+  const deposits = (depositsRes.data ?? []) as {
+    user_id: string;
+    item_id: string;
+    quantity: number;
+    status: string;
+    period_start: string;
+  }[];
+
+  const result: DepositComplianceRule[] = planned.map(({ rule, bounds }) => {
+    const rows = deposits.filter(
+      (row) => row.item_id === rule.item_id && row.period_start === bounds.start
+    );
+
+    const memberRows: DepositComplianceMember[] = members.map((member) => {
+      let verified = 0;
+      let pending = 0;
+
+      for (const row of rows) {
+        if (row.user_id !== member.id) continue;
+        if (row.status === "diverifikasi") verified += Number(row.quantity ?? 0);
+        else if (row.status === "menunggu") pending += Number(row.quantity ?? 0);
+      }
+
+      return {
+        user_id: member.id,
+        name: member.ic_name || member.username,
+        username: member.username,
+        verified,
+        pending,
+        met: verified >= rule.target_quantity,
+      };
+    });
+
+    memberRows.sort((a, b) => {
+      if (a.met !== b.met) return a.met ? 1 : -1;
+      if (a.verified !== b.verified) return b.verified - a.verified;
+      return a.name.localeCompare(b.name, "id");
+    });
+
+    return {
+      rule_id: rule.id,
+      item_id: rule.item_id,
+      item_name: rule.item_name ?? "Barang",
+      unit: rule.unit ?? "pcs",
+      target_quantity: rule.target_quantity,
+      period: rule.period,
+      period_start: bounds.start,
+      period_end: bounds.end,
+      ended: bounds.end < today,
+      total_members: memberRows.length,
+      met_members: memberRows.filter((row) => row.met).length,
+      members: memberRows,
+    };
+  });
+
+  return { rules: result };
+}
+
 export async function listDepositsForReview(options: {
   status?: DepositStatus | "all";
   /** Saring status pembayaran; `hutang` dipakai opsi "Hutang". */

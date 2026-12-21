@@ -1430,6 +1430,32 @@ paling aman untuk keamanan dan operasional organisasi.
      `build` dengan env dummy. `docs/TEST_ACCOUNTS.md` ditulis ulang karena akun
      uji lama sudah dihapus.
 
+## Fase 39 - Tren bulanan & kepatuhan setoran (keputusan)
+
+258. **Grafik tren dirender di server tanpa pustaka.** `BarPairChart`
+     (`src/components/insights/bar-pair-chart.tsx`) memakai `div` dengan tinggi
+     persentase; helper bulanan `src/lib/trend.ts` (`monthBuckets`,
+     `jakartaMonthKey`, `compactAmount`) memakai kalender Jakarta (UTC+7) dan
+     diuji tanpa database di `scripts/trend-test.mjs` (`npm run test:trend`).
+     Query agregasi ada di `src/services/insights.ts`: `getTreasuryTrend`
+     (masuk/setoran vs keluar/penarikan berstatus disetujui) dan
+     `getActivityTrend` (jumlah setoran diverifikasi vs withdraw
+     disetujui/selesai, berdasarkan `created_at`).
+259. **Penempatan grafik.** Keduanya di `/ringkasan-keuangan` (halaman
+     peninjau). Arus kas hanya dimuat bila akun memegang `treasury.read` agar
+     tidak membuka data brankas uang ke peninjau tanpa izin itu; aktivitas
+     anggota selalu tampil. Label angka di atas batang disembunyikan di layar
+     sempit agar tidak bertumpuk; nilai penuh ada di atribut `title` tiap batang
+     dan total di legenda.
+260. **Rekap Kepatuhan Anggota di `/deposits`.** `getDepositCompliance`
+     (`src/services/deposits.ts`) membandingkan setoran `diverifikasi`/
+     `menunggu` (bukan `ditolak`) seluruh anggota aktif terhadap aturan aktif
+     pada periode berjalan, dikelompokkan per aturan. Kartu
+     `DepositComplianceCard` hanya tampil untuk pemegang `deposits.review`:
+     ringkasan "x / y memenuhi", progress bar, dan daftar anggota (terpenuhi →
+     kurang dengan sisa menunggu → terlambat bila periode sudah lewat → belum
+     setor). Anggota biasa tetap hanya melihat progres miliknya sendiri.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,

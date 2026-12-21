@@ -555,6 +555,10 @@ diserahkan:
   - Audit: `archive.upload`, `archive.update`, `archive.delete`.
 - Dashboard: widget **Pengumuman** menampilkan 3 pengumuman teratas
   (tersemat lebih dulu) dengan tautan "Lihat semua".
+- **Kepatuhan Anggota** (pemegang `deposits.review`): kartu di `/deposits`
+  untuk periode berjalan — berapa anggota yang sudah memenuhi target tiap
+  aturan aktif dan siapa yang belum (setoran menunggu verifikasi dihitung
+  terpisah, setoran ditolak diabaikan).
 
 - Pengumuman bisa ditandai **Popup** (migrasi `0052`): muncul sebagai dialog
   saat anggota membuka aplikasi (sekali per sesi browser; membuka tab baru
@@ -875,6 +879,11 @@ muncul di tab Withdraw pada `/order`:
   `total_bersih` yang dijumlahkan, sehingga order hutang yang seluruhnya Uang
   Merah tampil Rp0. Sekarang `src/lib/debt.ts` menjumlahkan keduanya dan
   memisahkan totalnya per mata uang.
+- **Grafik tren 6 bulan** di atas rekap: **Arus Kas Brankas Uang** (masuk vs
+  keluar, transaksi disetujui, plus selisih) untuk pemegang `treasury.read`,
+  dan **Aktivitas Anggota** (jumlah setoran diverifikasi vs withdraw disetujui
+  per bulan). Batang dirender di server tanpa pustaka grafik; label angka
+  disembunyikan di layar sempit dan detail penuh ada di tooltip.
 - Opsi **Hutang** juga tersedia sebagai sub-tab di `/persetujuan`: pada
   Withdraw (order disetujui/selesai yang belum dibayar) dan pada Setoran
   (setoran terverifikasi yang belum dibayar).

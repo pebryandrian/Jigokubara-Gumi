@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { requireActiveMember } from "@/lib/permissions";
 import {
+  getDepositCompliance,
   getMyDepositProgress,
   getMyEarnings,
   listDepositRules,
@@ -18,6 +19,7 @@ import {
 import { listCatalog } from "@/services/inventory";
 import { PageHeader } from "@/components/layout/page-header";
 import { ExportButton } from "@/components/ui/export-button";
+import { DepositComplianceCard } from "@/components/deposits/deposit-compliance-card";
 import { DepositDialog } from "@/components/deposits/deposit-dialog";
 import { DepositRuleDialog } from "@/components/deposits/deposit-rule-dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -56,18 +58,24 @@ export default async function DepositsPage() {
 
   const canManageRules =
     current.isOyabun || current.permissions.includes("deposits.rules");
+  const canReviewDeposits =
+    current.isOyabun || current.permissions.includes("deposits.review");
 
-  const [progress, history, earnings, rules, catalog] = await Promise.all([
-    getMyDepositProgress(),
-    listMyDeposits({ limit: 30 }),
-    getMyEarnings(),
-    canManageRules
-      ? listDepositRules({ includeInactive: true })
-      : Promise.resolve({ items: [] }),
-    canManageRules
-      ? listCatalog({ includeInactive: false, sort: "nama", perPage: 200 })
-      : Promise.resolve({ items: [], total: 0, page: 1, perPage: 200, totalPages: 1 }),
-  ]);
+  const [progress, history, earnings, rules, catalog, compliance] =
+    await Promise.all([
+      getMyDepositProgress(),
+      listMyDeposits({ limit: 30 }),
+      getMyEarnings(),
+      canManageRules
+        ? listDepositRules({ includeInactive: true })
+        : Promise.resolve({ items: [] }),
+      canManageRules
+        ? listCatalog({ includeInactive: false, sort: "nama", perPage: 200 })
+        : Promise.resolve({ items: [], total: 0, page: 1, perPage: 200, totalPages: 1 }),
+      canReviewDeposits
+        ? getDepositCompliance()
+        : Promise.resolve({ rules: [] }),
+    ]);
 
   const ruleItemIds = new Set(rules.items.map((rule) => rule.item_id));
   const catalogItems = catalog.items
@@ -278,6 +286,8 @@ export default async function DepositsPage() {
           )}
         </CardContent>
       </Card>
+
+      <DepositComplianceCard rules={compliance.rules} />
 
       {canManageRules && rules.items.length > 0 ? (
         <Card className="surface-panel border-gold/12">
