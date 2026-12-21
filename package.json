@@ -11,6 +11,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
+    "check:migrations": "node scripts/check-migrations.mjs",
     "test:db": "node scripts/db-test.mjs && node scripts/bootstrap-test.mjs && node scripts/repair-test.mjs",
     "test:csv": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/csv-test.mjs",
     "test:dates": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/dates-test.mjs",

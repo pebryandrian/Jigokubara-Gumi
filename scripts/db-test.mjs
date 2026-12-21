@@ -2395,6 +2395,86 @@ check(
   )) === "true"
 );
 
+// ------------------------------------------------------------
+// Profil mandiri & penanda pemberitahuan (migrasi 0053)
+// ------------------------------------------------------------
+const wakaUsername = await scalar(
+  "select username from public.profiles where id = $1",
+  [waka]
+);
+const anikiOriginal = await db.query(
+  "select ic_name, username from public.profiles where id = $1",
+  [aniki]
+);
+
+await setUser(aniki);
+await db.query("select public.update_my_profile('Kaito Aniki Baru', 'Kaito_Baru')");
+await reset();
+check(
+  "anggota dapat mengubah nama IC dan username sendiri",
+  (await scalar("select ic_name from public.profiles where id = $1", [aniki])) ===
+    "Kaito Aniki Baru" &&
+    (await scalar("select username from public.profiles where id = $1", [aniki])) ===
+      "kaito_baru"
+);
+check(
+  "ubah profil menulis audit log",
+  (await scalar(
+    "select count(*)::int from public.activity_logs where action = 'profile.update' and entity_id = $1",
+    [aniki]
+  )) === 1
+);
+await setUser(aniki);
+await expectError(
+  "username yang sudah dipakai ditolak",
+  () =>
+    db.query("select public.update_my_profile('Kaito', $1)", [wakaUsername]),
+  "sudah dipakai"
+);
+await expectError(
+  "username dengan karakter terlarang ditolak",
+  () => db.query("select public.update_my_profile('Kaito', 'kaito baru!')"),
+  "username hanya"
+);
+await expectError(
+  "nama IC terlalu pendek ditolak",
+  () => db.query("select public.update_my_profile('Ka', 'kaito')"),
+  "nama ic"
+);
+await db.query("select public.update_my_profile($1, $2)", [
+  anikiOriginal.rows[0].ic_name,
+  anikiOriginal.rows[0].username,
+]);
+await reset();
+
+await setUser(stillPending);
+await expectError(
+  "akun pending tidak dapat mengubah profil",
+  () => db.query("select public.update_my_profile('Nama Baru', 'nama_baru')"),
+  "anggota aktif"
+);
+await reset();
+
+await setUser(aniki);
+const seenAt = await scalar("select public.mark_notifications_seen()");
+await reset();
+check(
+  "menandai pemberitahuan mencatat waktu baca",
+  seenAt !== null &&
+    (await scalar(
+      "select notifications_seen_at is not null from public.profiles where id = $1",
+      [aniki]
+    )) === true
+);
+
+await setUser(stillPending);
+await expectError(
+  "akun pending tidak dapat menandai pemberitahuan",
+  () => db.query("select public.mark_notifications_seen()"),
+  "anggota aktif"
+);
+await reset();
+
 await setUser(aniki);
 await expectError(
   "Aniki tidak bisa menghapus pengumuman",

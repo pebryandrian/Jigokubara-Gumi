@@ -39,7 +39,8 @@ export interface NavItem {
     | "audit"
     | "archives"
     | "announcements"
-    | "settings";
+    | "settings"
+    | "profile";
   permission?: PermissionCode;
   anyPermission?: PermissionCode[];
   oyabunOnly?: boolean;
@@ -56,6 +57,7 @@ export const NAVIGATION: NavGroup[] = [
     items: [
       { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
       { href: "/ringkasan", label: "Ringkasan Saya", icon: "summary" },
+      { href: "/profil", label: "Profil Saya", icon: "profile" },
       {
         href: "/organization",
         label: "Organisasi",

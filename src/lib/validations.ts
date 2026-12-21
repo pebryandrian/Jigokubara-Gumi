@@ -44,6 +44,39 @@ export const registerSchema = z
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 
+/** Ubah nama IC & username sendiri dari halaman Profil Saya. */
+export const myProfileSchema = z.object({
+  ic_name: z
+    .string()
+    .trim()
+    .min(3, "Nama IC minimal 3 karakter.")
+    .max(60, "Nama IC maksimal 60 karakter."),
+  username: z
+    .string()
+    .trim()
+    .min(3, "Username minimal 3 karakter.")
+    .max(24, "Username maksimal 24 karakter.")
+    .regex(
+      /^[a-zA-Z0-9._]+$/,
+      "Username hanya boleh berisi huruf, angka, titik, dan garis bawah."
+    ),
+});
+
+/** Ganti kata sandi saat sudah masuk: perlu kata sandi saat ini. */
+export const changePasswordSchema = z
+  .object({
+    current_password: z.string().min(1, "Kata sandi saat ini wajib diisi."),
+    password: z
+      .string()
+      .min(8, "Kata sandi minimal 8 karakter.")
+      .max(72, "Kata sandi maksimal 72 karakter."),
+    confirm_password: z.string().min(1, "Konfirmasi kata sandi wajib diisi."),
+  })
+  .refine((data) => data.password === data.confirm_password, {
+    path: ["confirm_password"],
+    message: "Konfirmasi kata sandi tidak cocok.",
+  });
+
 /**
  * Permintaan tautan atur ulang kata sandi. Hanya alamat email yang
  * dikirim; server selalu menjawab dengan pesan umum agar tidak

@@ -26,6 +26,7 @@ import {
   ScrollText,
   Settings2,
   ShoppingBag,
+  UserRound,
   Wallet,
 } from "lucide-react";
 import { logoutAction } from "@/app/(auth)/actions";
@@ -67,6 +68,7 @@ const ICONS = {
   archives: Archive,
   announcements: Megaphone,
   settings: Settings2,
+  profile: UserRound,
 } satisfies Record<NavItem["icon"], typeof LayoutDashboard>;
 
 interface DashboardShellProps {
@@ -86,6 +88,7 @@ interface DashboardShellProps {
     bisnis: number;
     total: number;
   } | null;
+  notificationCount?: number;
   announcements?: Announcement[];
   branding: {
     name: string;
@@ -101,6 +104,7 @@ export function DashboardShell({
   permissions,
   isOyabun,
   approvalCounts,
+  notificationCount = 0,
   announcements = [],
   branding,
 }: DashboardShellProps) {
@@ -193,6 +197,15 @@ export function DashboardShell({
                       <span className="sr-only"> menunggu verifikasi</span>
                     </span>
                   ) : null}
+                  {item.href === "/ringkasan" && notificationCount > 0 ? (
+                    <span
+                      className="ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-gold px-1.5 text-[11px] font-semibold text-[#0B0614] tabular-nums"
+                      title={`${notificationCount} pemberitahuan belum dibaca`}
+                    >
+                      {notificationCount > 99 ? "99+" : notificationCount}
+                      <span className="sr-only"> pemberitahuan belum dibaca</span>
+                    </span>
+                  ) : null}
                 </Link>
               );
             })}
@@ -204,7 +217,12 @@ export function DashboardShell({
 
   const userFooter = (
     <div className="shrink-0 border-t border-sidebar-border/80 p-3">
-      <div className="mb-3 flex items-center gap-3 rounded-md bg-sidebar-accent/50 px-3 py-2.5">
+      <Link
+        href="/profil"
+        onClick={() => setMobileOpen(false)}
+        title="Buka Profil Saya"
+        className="mb-3 flex items-center gap-3 rounded-md bg-sidebar-accent/50 px-3 py-2.5 transition-colors hover:bg-sidebar-accent"
+      >
         <Avatar className="size-9 border border-gold/25">
           <AvatarFallback className="bg-gold/10 text-xs font-semibold text-gold">
             {getInitials(user.icName || user.username)}
@@ -224,7 +242,7 @@ export function DashboardShell({
             </p>
           </div>
         </div>
-      </div>
+      </Link>
       <div className="flex items-center justify-between gap-2">
         <StatusBadge status={user.status} className="px-2 py-0" />
         <form action={logoutAction}>
@@ -277,11 +295,13 @@ export function DashboardShell({
               {branding.name}
             </p>
           </div>
-          <Avatar className="size-8 border border-gold/25">
-            <AvatarFallback className="bg-gold/10 text-xs font-semibold text-gold">
-              {getInitials(user.icName || user.username)}
-            </AvatarFallback>
-          </Avatar>
+          <Link href="/profil" aria-label="Buka Profil Saya">
+            <Avatar className="size-8 border border-gold/25">
+              <AvatarFallback className="bg-gold/10 text-xs font-semibold text-gold">
+                {getInitials(user.icName || user.username)}
+              </AvatarFallback>
+            </Avatar>
+          </Link>
         </header>
 
         <main className="relative flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">

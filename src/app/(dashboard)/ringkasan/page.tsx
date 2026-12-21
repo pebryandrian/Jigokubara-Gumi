@@ -19,7 +19,9 @@ import {
   listPayrolls,
 } from "@/services/deposits";
 import { getMyWithdrawDebt } from "@/services/orders";
+import { listMyNotifications } from "@/services/notifications";
 import { PageHeader } from "@/components/layout/page-header";
+import { NotificationsCard } from "@/components/notifications/notifications-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -43,11 +45,12 @@ function depositPaid(deposit: Deposit): boolean {
 export default async function MySummaryPage() {
   await requireActiveMember();
 
-  const [earnings, deposits, debt, payrolls] = await Promise.all([
+  const [earnings, deposits, debt, payrolls, notifications] = await Promise.all([
     getMyEarnings(),
     listMyDeposits({ limit: 12 }),
     getMyWithdrawDebt(),
     listPayrolls({ limit: 8 }).then((result) => result.items),
+    listMyNotifications(),
   ]);
 
   const net = earnings.unpaid - debt.amount;
@@ -81,6 +84,11 @@ export default async function MySummaryPage() {
             </Button>
           </div>
         }
+      />
+
+      <NotificationsCard
+        items={notifications.items}
+        unread={notifications.unread}
       />
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
