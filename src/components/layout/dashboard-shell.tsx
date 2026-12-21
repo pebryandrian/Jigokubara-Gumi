@@ -26,7 +26,6 @@ import {
   ScrollText,
   Settings2,
   ShoppingBag,
-  UserRound,
   Wallet,
 } from "lucide-react";
 import { logoutAction } from "@/app/(auth)/actions";
@@ -68,7 +67,6 @@ const ICONS = {
   archives: Archive,
   announcements: Megaphone,
   settings: Settings2,
-  profile: UserRound,
 } satisfies Record<NavItem["icon"], typeof LayoutDashboard>;
 
 interface DashboardShellProps {

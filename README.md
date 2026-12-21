@@ -563,8 +563,9 @@ diserahkan:
 
 ## 7f-a. Profil Saya & pemberitahuan (migrasi 0053)
 
-- **`/profil`** (semua anggota aktif; tautan dari menu samping dan kartu akun
-  di bawah sidebar): ubah **Nama IC** dan **Username** sendiri
+- **`/profil`** (semua anggota aktif; dibuka dengan mengeklik kartu akun di
+  bawah sidebar, avatar di header ponsel, atau langsung ke tautannya; tidak
+  lagi di menu samping): ubah **Nama IC** dan **Username** sendiri
   (`update_my_profile`), serta **ganti kata sandi** (perlu kata sandi saat
   ini; sandi baru harus berbeda).
 - **Pemberitahuan** di `/ringkasan`: keputusan peninjau atas pengajuan milik

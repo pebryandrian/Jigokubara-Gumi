@@ -1399,8 +1399,9 @@ paling aman untuk keamanan dan operasional organisasi.
 
 ## Fase 38 - Profil Saya, pemberitahuan anggota, cek migrasi, CI (keputusan)
 
-253. **`/profil` untuk semua anggota aktif.** Tautan dari menu samping, kartu
-     akun di footer sidebar, dan avatar di header ponsel. Ubah Nama IC dan
+253. **`/profil` untuk semua anggota aktif.** Sengaja tidak punya item menu
+     sendiri di sidebar; dibuka dengan mengeklik kartu akun di footer sidebar
+     (atau avatar di header ponsel). Ubah Nama IC dan
      Username lewat RPC `update_my_profile` (username huruf kecil, unik,
      `^[a-z0-9._]{3,24}$`, audit `profile.update`); ganti kata sandi
      memverifikasi kata sandi saat ini lewat `signInWithPassword` lalu
