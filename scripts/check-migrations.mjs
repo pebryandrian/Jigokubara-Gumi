@@ -157,7 +157,7 @@ const MARKERS = [
   },
   {
     file: "20261210005300_profile_notifications.sql",
-    label: "Profil mandiri & pemberitahuan",
+    label: "Pemberitahuan anggota (waktu baca)",
     table: "profiles",
     column: "notifications_seen_at",
   },

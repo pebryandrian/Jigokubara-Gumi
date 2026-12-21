@@ -315,11 +315,24 @@ await expectError(
   "Tanggal pendaftaran"
 );
 
-const icUpdate = await db.query(
-  `update public.profiles set ic_name='Sora Member Updated' where id=$1 returning ic_name`,
-  [member]
+await expectError(
+  "Anggota tidak bisa UPDATE ic_name sendiri",
+  () =>
+    db.query(
+      `update public.profiles set ic_name='Sora Member Updated' where id=$1`,
+      [member]
+    ),
+  "hanya dapat diubah oleh Oyabun"
 );
-check("Anggota boleh UPDATE kolom non-sensitif sendiri", icUpdate.rows[0]?.ic_name === "Sora Member Updated");
+await expectError(
+  "Anggota tidak bisa UPDATE username sendiri",
+  () =>
+    db.query(
+      `update public.profiles set username='sora_baru' where id=$1`,
+      [member]
+    ),
+  "hanya dapat diubah oleh Oyabun"
+);
 
 const otherRead = await db.query(
   `select id from public.profiles where id <> $1`,
@@ -2396,64 +2409,58 @@ check(
 );
 
 // ------------------------------------------------------------
-// Profil mandiri & penanda pemberitahuan (migrasi 0053)
+// Identitas terkunci & penanda pemberitahuan (migrasi 0053, 0054)
 // ------------------------------------------------------------
-const wakaUsername = await scalar(
-  "select username from public.profiles where id = $1",
-  [waka]
-);
-const anikiOriginal = await db.query(
+const anikiIdentity = await db.query(
   "select ic_name, username from public.profiles where id = $1",
   [aniki]
 );
 
+// 0054: RPC ubah profil sendiri dihapus dan UPDATE langsung ditolak.
+check(
+  "RPC update_my_profile sudah dihapus",
+  (await scalar(
+    "select to_regprocedure('public.update_my_profile(text,text)') is null"
+  )) === true
+);
 await setUser(aniki);
-await db.query("select public.update_my_profile('Kaito Aniki Baru', 'Kaito_Baru')");
+await expectError(
+  "anggota tidak bisa mengubah nama IC sendiri",
+  () =>
+    db.query("update public.profiles set ic_name = 'Nama Lain' where id = $1", [
+      aniki,
+    ]),
+  "hanya dapat diubah oleh Oyabun"
+);
+await expectError(
+  "anggota tidak bisa mengubah username sendiri",
+  () =>
+    db.query("update public.profiles set username = 'nama_lain' where id = $1", [
+      aniki,
+    ]),
+  "hanya dapat diubah oleh Oyabun"
+);
 await reset();
 check(
-  "anggota dapat mengubah nama IC dan username sendiri",
+  "nama IC dan username anggota tidak berubah",
   (await scalar("select ic_name from public.profiles where id = $1", [aniki])) ===
-    "Kaito Aniki Baru" &&
+    anikiIdentity.rows[0].ic_name &&
     (await scalar("select username from public.profiles where id = $1", [aniki])) ===
-      "kaito_baru"
+      anikiIdentity.rows[0].username
 );
-check(
-  "ubah profil menulis audit log",
-  (await scalar(
-    "select count(*)::int from public.activity_logs where action = 'profile.update' and entity_id = $1",
-    [aniki]
-  )) === 1
-);
-await setUser(aniki);
-await expectError(
-  "username yang sudah dipakai ditolak",
-  () =>
-    db.query("select public.update_my_profile('Kaito', $1)", [wakaUsername]),
-  "sudah dipakai"
-);
-await expectError(
-  "username dengan karakter terlarang ditolak",
-  () => db.query("select public.update_my_profile('Kaito', 'kaito baru!')"),
-  "username hanya"
-);
-await expectError(
-  "nama IC terlalu pendek ditolak",
-  () => db.query("select public.update_my_profile('Ka', 'kaito')"),
-  "nama ic"
-);
-await db.query("select public.update_my_profile($1, $2)", [
-  anikiOriginal.rows[0].ic_name,
-  anikiOriginal.rows[0].username,
+
+// Oyabun masih dapat memperbaiki identitas akun lain (bukan dirinya).
+await setUser(oyabun);
+await db.query("update public.profiles set ic_name = $1 where id = $2", [
+  anikiIdentity.rows[0].ic_name,
+  aniki,
 ]);
 await reset();
-
-await setUser(stillPending);
-await expectError(
-  "akun pending tidak dapat mengubah profil",
-  () => db.query("select public.update_my_profile('Nama Baru', 'nama_baru')"),
-  "anggota aktif"
+check(
+  "Oyabun masih bisa memperbarui identitas akun lain",
+  (await scalar("select ic_name from public.profiles where id = $1", [aniki])) ===
+    anikiIdentity.rows[0].ic_name
 );
-await reset();
 
 await setUser(aniki);
 const seenAt = await scalar("select public.mark_notifications_seen()");

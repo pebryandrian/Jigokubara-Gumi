@@ -40,7 +40,7 @@ jigokubara-gumi/
 ├── src/proxy.ts                     # refresh sesi + proteksi rute (Next 16)
 ├── public/images/                   # logo & pola seigaiha/asanoha
 ├── supabase/
-│   ├── migrations/                  # 53 migrasi berurutan
+│   ├── migrations/                  # 54 migrasi berurutan
 │   ├── apply_all.sql                # gabungan migrasi untuk SQL Editor
 │   ├── seed.sql                     # seed idempoten (opsional, migrasi sudah seed)
 │   ├── reset_data.sql               # reset data & akun (aplikasi siap pakai)
@@ -565,9 +565,9 @@ diserahkan:
 
 - **`/profil`** (semua anggota aktif; dibuka dengan mengeklik kartu akun di
   bawah sidebar, avatar di header ponsel, atau langsung ke tautannya; tidak
-  lagi di menu samping): ubah **Nama IC** dan **Username** sendiri
-  (`update_my_profile`), serta **ganti kata sandi** (perlu kata sandi saat
-  ini; sandi baru harus berbeda).
+  lagi di menu samping): **hanya ganti kata sandi** (perlu kata sandi saat
+  ini; sandi baru harus berbeda). Nama IC dan username terkunci (migrasi
+  `0054`); hanya Oyabun yang dapat mengoreksi akun lain.
 - **Pemberitahuan** di `/ringkasan`: keputusan peninjau atas pengajuan milik
   sendiri (withdraw, crafting, setoran wajib, bisnis), dibandingkan dengan
   `profiles.notifications_seen_at`. Angka belum dibaca tampil di menu

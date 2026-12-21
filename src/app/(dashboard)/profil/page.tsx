@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import { CalendarDays, KeyRound, Mail, ShieldCheck, UserRound } from "lucide-react";
+import { AtSign, CalendarDays, IdCard, KeyRound, Mail, ShieldCheck } from "lucide-react";
 import { requireActiveMember } from "@/lib/permissions";
 import { PageHeader } from "@/components/layout/page-header";
-import { ProfileForm } from "@/components/profile/profile-form";
 import { PasswordForm } from "@/components/profile/password-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -21,7 +20,7 @@ export default async function ProfilePage() {
       <PageHeader
         eyebrow="Akun"
         title="Profil Saya"
-        description="Data akun, nama tampilan, dan kata sandi."
+        description="Data akun dan kata sandi."
       />
 
       <Card className="surface-panel border-gold/15">
@@ -37,7 +36,8 @@ export default async function ProfilePage() {
                 {displayName}
               </p>
               <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                <UserRound className="size-3.5" />@{profile.username}
+                <AtSign className="size-3.5" />
+                {profile.username}
                 <span className="mx-1">·</span>
                 <ShieldCheck className="size-3.5 text-gold" />
                 <span className="font-medium text-gold/90">
@@ -64,15 +64,35 @@ export default async function ProfilePage() {
         <Card className="surface-panel border-gold/15">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-sm">
-              <UserRound className="size-4 text-gold" />
+              <IdCard className="size-4 text-gold" />
               Identitas
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <ProfileForm
-              initialIcName={profile.ic_name}
-              initialUsername={profile.username}
-            />
+          <CardContent className="space-y-3">
+            <dl className="space-y-2 text-sm">
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-xs text-muted-foreground">Nama IC</dt>
+                <dd className="truncate font-medium text-foreground">
+                  {profile.ic_name}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-xs text-muted-foreground">Username</dt>
+                <dd className="truncate font-medium text-foreground">
+                  @{profile.username}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-xs text-muted-foreground">Jabatan</dt>
+                <dd className="truncate font-medium text-gold/90">
+                  {profile.rank?.name ?? "Anggota"}
+                </dd>
+              </div>
+            </dl>
+            <p className="rounded-md border border-border/70 bg-background/40 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+              Nama IC dan username terkunci agar anggota mudah dikenali.
+              Hubungi Oyabun bila ada yang perlu dikoreksi.
+            </p>
           </CardContent>
         </Card>
 

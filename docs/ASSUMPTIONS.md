@@ -1401,13 +1401,18 @@ paling aman untuk keamanan dan operasional organisasi.
 
 253. **`/profil` untuk semua anggota aktif.** Sengaja tidak punya item menu
      sendiri di sidebar; dibuka dengan mengeklik kartu akun di footer sidebar
-     (atau avatar di header ponsel). Ubah Nama IC dan
-     Username lewat RPC `update_my_profile` (username huruf kecil, unik,
-     `^[a-z0-9._]{3,24}$`, audit `profile.update`); ganti kata sandi
-     memverifikasi kata sandi saat ini lewat `signInWithPassword` lalu
-     `updateUser` (rate limit 5 kali/10 menit). Tanpa migrasi `0053`, simpan
-     profil memberi pesan jelas; ganti sandi tetap jalan karena memakai Supabase
-     Auth langsung.
+     (atau avatar di header ponsel). Isinya hanya data akun (baca saja) dan
+     **ganti kata sandi**: memverifikasi kata sandi saat ini lewat
+     `signInWithPassword` lalu `updateUser` (rate limit 5 kali/10 menit).
+257. **Nama IC dan username terkunci (migrasi `0054`).** Awalnya `/profil`
+     punya form ubah nama IC/username (`update_my_profile`), tetapi pengguna
+     memutuskan identitas tidak boleh diubah sendiri agar anggota mudah
+     dikenali. RPC `update_my_profile` dihapus dan trigger
+     `protect_profile_privileges` diperketat: perubahan `ic_name`/`username`
+     lewat UPDATE langsung ditolak dengan aturan yang sama seperti status dan
+     jabatan (hanya Oyabun untuk akun lain, service role, atau admin SQL).
+     `scripts/db-test.mjs` menguji RPC sudah tidak ada, anggota ditolak saat
+     UPDATE, dan Oyabun masih bisa mengoreksi akun lain.
 254. **Pemberitahuan anggota tanpa tabel baru.** `listMyNotifications`
      (`src/services/notifications.ts`) membaca keputusan atas order, crafting,
      setoran, dan bisnis milik anggota lalu membandingkan waktunya dengan

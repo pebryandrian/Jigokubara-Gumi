@@ -44,24 +44,6 @@ export const registerSchema = z
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 
-/** Ubah nama IC & username sendiri dari halaman Profil Saya. */
-export const myProfileSchema = z.object({
-  ic_name: z
-    .string()
-    .trim()
-    .min(3, "Nama IC minimal 3 karakter.")
-    .max(60, "Nama IC maksimal 60 karakter."),
-  username: z
-    .string()
-    .trim()
-    .min(3, "Username minimal 3 karakter.")
-    .max(24, "Username maksimal 24 karakter.")
-    .regex(
-      /^[a-zA-Z0-9._]+$/,
-      "Username hanya boleh berisi huruf, angka, titik, dan garis bawah."
-    ),
-});
-
 /** Ganti kata sandi saat sudah masuk: perlu kata sandi saat ini. */
 export const changePasswordSchema = z
   .object({
