@@ -3,6 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUserWithPermissions } from "@/lib/permissions";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { getSiteUrl } from "@/lib/env";
+import {
+  isDiscordNotificationConfigured,
+  sendDiscordTestNotification,
+} from "@/lib/discord";
 import { organizationSettingsSchema } from "@/lib/validations";
 
 export type SettingsActionResult = {
@@ -80,4 +86,41 @@ export async function saveOrganizationSettingsAction(input: {
   revalidatePath("/", "layout");
 
   return { ok: true, message: "Pengaturan organisasi disimpan." };
+}
+
+export async function sendDiscordTestAction(): Promise<SettingsActionResult> {
+  const current = await getCurrentUserWithPermissions();
+
+  if (!current) {
+    return { error: "Sesi tidak valid. Silakan masuk ulang." };
+  }
+  if (current.profile.status !== "active") {
+    return { error: "Akun belum aktif." };
+  }
+  if (!current.isOyabun && !current.permissions.includes("settings.manage")) {
+    return { error: "Kamu tidak memiliki izin mengirim pesan uji Discord." };
+  }
+  if (!isDiscordNotificationConfigured()) {
+    return {
+      error:
+        "DISCORD_WEBHOOK_URL belum diatur di environment. Tambahkan URL webhook Discord lalu deploy ulang.",
+    };
+  }
+
+  const limit = checkRateLimit(`discord:test:${current.user.id}`, {
+    limit: 3,
+    windowMs: 60_000,
+  });
+  if (!limit.allowed) {
+    return {
+      error: `Terlalu banyak pesan uji. Coba lagi dalam ${limit.retryAfterSeconds} detik.`,
+    };
+  }
+
+  const result = await sendDiscordTestNotification(getSiteUrl());
+  if (!result.ok) {
+    return { error: result.error ?? "Pesan uji gagal dikirim." };
+  }
+
+  return { ok: true, message: "Pesan uji terkirim ke Discord." };
 }

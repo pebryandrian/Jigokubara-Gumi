@@ -4,6 +4,14 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUserWithPermissions } from "@/lib/permissions";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { formatCurrency } from "@/lib/currency";
+import { getSiteUrl } from "@/lib/env";
+import {
+  isDiscordNotificationConfigured,
+  queueDiscordNotification,
+} from "@/lib/discord";
+import { formatNumber } from "@/lib/utils";
+import { ITEM_UNIT_LABELS, type CurrencyKind, type ItemUnit } from "@/types";
 import {
   createOrderSchema,
   decideOrderSchema,
@@ -137,6 +145,69 @@ export async function createOrderAction(input: {
   if (error) return { error: mapRpcError(error.message) };
 
   const hasPreorder = parsed.data.items.some((item) => item.preorder);
+  const orderId = typeof data === "string" ? data : undefined;
+
+  if (orderId && isDiscordNotificationConfigured()) {
+    try {
+      const { data: orderRow } = await supabase
+        .from("orders")
+        .select(
+          "total_bersih, total_kotor, order_items(item_name, quantity, unit, currency_snapshot)"
+        )
+        .eq("id", orderId)
+        .maybeSingle();
+
+      const row = orderRow as {
+        total_bersih: number | string | null;
+        total_kotor: number | string | null;
+        order_items:
+          | {
+              item_name: string;
+              quantity: number;
+              unit: ItemUnit;
+              currency_snapshot: CurrencyKind;
+            }[]
+          | null;
+      } | null;
+
+      const lines = (row?.order_items ?? []).map(
+        (item) =>
+          `${item.item_name} × ${formatNumber(item.quantity)} ${
+            ITEM_UNIT_LABELS[item.unit] ?? "Pcs"
+          }`
+      );
+
+      const fields: { name: string; value: string }[] = [];
+      const bersih = Number(row?.total_bersih ?? 0);
+      const kotor = Number(row?.total_kotor ?? 0);
+      if (bersih > 0) {
+        fields.push({ name: "Uang Putih", value: formatCurrency(bersih) });
+      }
+      if (kotor > 0) {
+        fields.push({ name: "Uang Merah", value: formatCurrency(kotor) });
+      }
+      fields.push({
+        name: "Pembayaran",
+        value: parsed.data.payment_status === "hutang" ? "Hutang" : "Lunas",
+      });
+
+      queueDiscordNotification({
+        kind: "withdraw",
+        preorder: hasPreorder,
+        actor: {
+          name: current.profile.ic_name || current.profile.username,
+          username: current.profile.username,
+          rank: current.profile.rank?.name ?? null,
+        },
+        lines,
+        fields,
+        note: parsed.data.note ?? null,
+        url: `${getSiteUrl()}/persetujuan?tab=withdraw`,
+      });
+    } catch (notifyError) {
+      console.error("Notifikasi Discord (withdraw) gagal disiapkan:", notifyError);
+    }
+  }
 
   revalidateOrders();
   return {

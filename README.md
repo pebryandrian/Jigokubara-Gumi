@@ -102,6 +102,9 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon-key>
 SUPABASE_SERVICE_ROLE_KEY=<service-role-key>
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
 NEXT_PUBLIC_ENABLE_DISCORD_AUTH=false
+# Opsional: notifikasi antrean baru ke Discord (lihat bagian 7f)
+DISCORD_WEBHOOK_URL=
+DISCORD_MENTION_ROLE_ID=
 ```
 
 > **Penting:** `SUPABASE_SERVICE_ROLE_KEY` hanya untuk server, tanpa awalan
@@ -594,6 +597,14 @@ diserahkan:
   `public/sw.js` (tanpa cache data) → bisa dipasang ke layar utama HP.
 - **Panduan peran**: tautan **Panduan** di footer sidebar membuka
   `/docs/panduan-peran.pdf` (salinan `docs/Panduan-Peran-Aniki-Waka-Oyabun.pdf`).
+- **Notifikasi Discord (antrean baru)**: webhook mengirim embed ke channel
+  Discord setiap ada permintaan withdraw/preorder, laporan setoran wajib,
+  laporan crafting, atau transaksi bisnis baru. Atur `DISCORD_WEBHOOK_URL`
+  (dan opsional `DISCORD_MENTION_ROLE_ID` untuk mention role) di environment
+  server. Pengiriman berjalan setelah respons (`after`) sehingga tidak
+  memperlambat anggota; kegagalan Discord tidak menggagalkan aksi. Tombol
+  **Kirim pesan uji** ada di `/settings` (khusus Oyabun). Rinciannya di
+  `docs/ASSUMPTIONS.md` Fase 41.
 
 ## 7g. Fitur Fase 8 - Master Data & Pengaturan
 
@@ -1052,6 +1063,7 @@ npm run test:preorder # uji preorder senjata (0043)
 npm run test:income   # uji pemasukan withdraw otomatis (0046)
 npm run test:debt     # uji perhitungan hutang putih + merah
 npm run test:trend    # uji helper tren bulanan (zona WIB)
+npm run test:discord  # uji pembentuk pesan webhook Discord
 npm run test       # semua uji di atas + test:db
 npm run check:migrations  # cek migrasi mana yang belum dijalankan di Supabase live
 npm run backup     # backup seluruh tabel ke backups/<waktu>/ (JSON + CSV)
@@ -1062,7 +1074,7 @@ node scripts/build-apply-all.mjs  # gabungkan ulang supabase/apply_all.sql
 
 Hasil verifikasi terakhir: **lint, typecheck, build lulus**, **315 pemeriksaan
 database offline + 9 CSV + 7 tanggal + 13 stok + 7 konversi pcs + 4 ikon amunisi
-+ 8 pengalihan
++ 8 pengalihan + 14 Discord
 lulus**, serta
 **`check:supabase` dan `check:security` (48 pemeriksaan) lulus terhadap proyek
 Supabase nyata** (lihat `docs/TESTING.md`).
@@ -1119,6 +1131,9 @@ Langkah yang sudah dilakukan:
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `NEXT_PUBLIC_SITE_URL=https://jigokubara-gumi.vercel.app`
    - `SUPABASE_SERVICE_ROLE_KEY` (disimpan sebagai *sensitive*)
+   - `DISCORD_WEBHOOK_URL` + opsional `DISCORD_MENTION_ROLE_ID` — tambahkan
+     sendiri di Vercel → Settings → Environment Variables (Production) untuk
+     mengaktifkan notifikasi antrean baru ke Discord.
 3. `vercel --prod` → build lulus, domain produksi aktif.
 
 Langkah manual yang masih harus dilakukan di dashboard:
@@ -1131,8 +1146,9 @@ Langkah manual yang masih harus dilakukan di dashboard:
    sandi tetap berjalan berkat `RecoveryCatcher`, tetapi pengguna tidak
    mendarat langsung di halaman tujuan.
 2. **Hubungkan repo GitHub** di Vercel (Settings → Git) agar setiap push ke
-   `main` otomatis deploy. Percobaan lewat CLI gagal karena izin GitHub App;
-   sambungkan lewat dashboard.
+   `main` otomatis deploy. **Sudah tersambung** (repo
+   `pebryandrian/Jigokubara-Gumi`, branch `main`); push ke `main` kini
+   otomatis tayang dan CI GitHub Actions ikut berjalan.
 3. **Bootstrap Oyabun** di SQL Editor proyek produksi memakai email asli
    (bukan akun uji).
 

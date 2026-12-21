@@ -4,6 +4,13 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUserWithPermissions } from "@/lib/permissions";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { getSiteUrl } from "@/lib/env";
+import {
+  isDiscordNotificationConfigured,
+  queueDiscordNotification,
+} from "@/lib/discord";
+import { formatNumber } from "@/lib/utils";
+import { ITEM_UNIT_LABELS, type ItemUnit } from "@/types";
 import {
   craftingRequestIdSchema,
   decideCraftingSchema,
@@ -224,6 +231,49 @@ export async function submitCraftingAction(input: {
   }
 
   if (error) return { error: mapRpcError(error.message) };
+
+  const requestId = typeof data === "string" ? data : undefined;
+
+  if (requestId && isDiscordNotificationConfigured()) {
+    try {
+      const { data: requestRow } = await supabase
+        .from("crafting_requests")
+        .select(
+          "recipe_name, output_item_name, output_unit, batches, actual_output_quantity"
+        )
+        .eq("id", requestId)
+        .maybeSingle();
+
+      const row = requestRow as {
+        recipe_name: string;
+        output_item_name: string;
+        output_unit: ItemUnit;
+        batches: number;
+        actual_output_quantity: number | null;
+      } | null;
+
+      const actual = Number(row?.actual_output_quantity ?? parsed.data.actual_output);
+      const unitLabel = ITEM_UNIT_LABELS[row?.output_unit ?? "pcs"] ?? "Pcs";
+
+      queueDiscordNotification({
+        kind: "crafting",
+        actor: {
+          name: current.profile.ic_name || current.profile.username,
+          username: current.profile.username,
+          rank: current.profile.rank?.name ?? null,
+        },
+        lines: [
+          `Resep: ${row?.recipe_name ?? "Crafting"}`,
+          `Hasil: ${row?.output_item_name ?? "Barang"} × ${formatNumber(actual)} ${unitLabel}`,
+          `Percobaan: ${formatNumber(Number(row?.batches ?? parsed.data.batches))}×`,
+        ],
+        note: parsed.data.note ?? null,
+        url: `${getSiteUrl()}/persetujuan?tab=crafting`,
+      });
+    } catch (notifyError) {
+      console.error("Notifikasi Discord (crafting) gagal disiapkan:", notifyError);
+    }
+  }
 
   revalidateCrafting();
   return {

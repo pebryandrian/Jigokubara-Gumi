@@ -16,6 +16,8 @@ import { getCatalogSummary } from "@/services/inventory";
 import { listDepositRules } from "@/services/deposits";
 import { PageHeader } from "@/components/layout/page-header";
 import { SettingsForm } from "@/components/settings/settings-form";
+import { DiscordTestButton } from "@/components/settings/discord-test-button";
+import { isDiscordNotificationConfigured } from "@/lib/discord";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -42,6 +44,7 @@ export default async function SettingsPage() {
     ]);
 
   const { settings, updatedAt, updatedBy, error } = settingsResult;
+  const discordConfigured = isDiscordNotificationConfigured();
 
   return (
     <div className="space-y-6">
@@ -155,6 +158,30 @@ export default async function SettingsPage() {
                   </p>
                 </div>
               ))}
+            </CardContent>
+          </Card>
+
+          <Card className="surface-panel border-gold/15">
+            <CardHeader>
+              <CardTitle className="text-sm">Notifikasi Discord</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs text-muted-foreground">
+                  Antrean baru ke channel Discord
+                </span>
+                <Badge
+                  variant="outline"
+                  className={
+                    discordConfigured
+                      ? "border-status-approved/35 bg-status-approved/12 text-status-approved"
+                      : "border-border text-muted-foreground"
+                  }
+                >
+                  {discordConfigured ? "Aktif" : "Belum diatur"}
+                </Badge>
+              </div>
+              <DiscordTestButton disabled={!discordConfigured} />
             </CardContent>
           </Card>
 

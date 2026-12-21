@@ -4,6 +4,14 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUserWithPermissions } from "@/lib/permissions";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { formatCurrency } from "@/lib/currency";
+import { getSiteUrl } from "@/lib/env";
+import {
+  isDiscordNotificationConfigured,
+  queueDiscordNotification,
+} from "@/lib/discord";
+import { formatNumber } from "@/lib/utils";
+import { ITEM_UNIT_LABELS, type ItemUnit } from "@/types";
 import {
   businessDealIdSchema,
   decideBusinessDealSchema,
@@ -160,6 +168,82 @@ export async function submitBusinessDealAction(input: {
   }
 
   if (error) return { error: mapRpcError(error.message) };
+
+  const dealId = typeof data === "string" ? data : undefined;
+
+  if (dealId && isDiscordNotificationConfigured()) {
+    try {
+      const { data: dealRow } = await supabase
+        .from("business_deals")
+        .select(
+          "partner_name, money_direction, money_currency, money_amount, business_deal_items(item_name, direction, quantity, unit)"
+        )
+        .eq("id", dealId)
+        .maybeSingle();
+
+      const row = dealRow as {
+        partner_name: string;
+        money_direction: "keluar" | "masuk" | null;
+        money_currency: "putih" | "merah" | null;
+        money_amount: number | string | null;
+        business_deal_items:
+          | {
+              item_name: string;
+              direction: "keluar" | "masuk";
+              quantity: number;
+              unit: ItemUnit;
+            }[]
+          | null;
+      } | null;
+
+      const items = row?.business_deal_items ?? [];
+      const side = (direction: "keluar" | "masuk") =>
+        items
+          .filter((item) => item.direction === direction)
+          .map(
+            (item) =>
+              `${item.item_name} × ${formatNumber(item.quantity)} ${
+                ITEM_UNIT_LABELS[item.unit] ?? "Pcs"
+              }`
+          );
+
+      const outLines = side("keluar");
+      const inLines = side("masuk");
+      const lines: string[] = [];
+      if (outLines.length > 0) lines.push(`Keluar: ${outLines.join(", ")}`);
+      if (inLines.length > 0) lines.push(`Masuk: ${inLines.join(", ")}`);
+      if (lines.length === 0) lines.push("Tanpa barang (hanya uang)");
+
+      const fields: { name: string; value: string }[] = [
+        { name: "Mitra", value: row?.partner_name ?? parsed.data.partner_name },
+      ];
+
+      const moneyAmount = Number(row?.money_amount ?? 0);
+      if (moneyAmount > 0 && row?.money_direction && row?.money_currency) {
+        const currencyLabel =
+          row.money_currency === "merah" ? "Uang Merah" : "Uang Putih";
+        fields.push({
+          name: "Uang",
+          value: `${row.money_direction === "keluar" ? "Keluar" : "Masuk"} · ${currencyLabel} ${formatCurrency(moneyAmount)}`,
+        });
+      }
+
+      queueDiscordNotification({
+        kind: "bisnis",
+        actor: {
+          name: current.profile.ic_name || current.profile.username,
+          username: current.profile.username,
+          rank: current.profile.rank?.name ?? null,
+        },
+        lines,
+        fields,
+        note: parsed.data.note ?? null,
+        url: `${getSiteUrl()}/persetujuan?tab=bisnis`,
+      });
+    } catch (notifyError) {
+      console.error("Notifikasi Discord (bisnis) gagal disiapkan:", notifyError);
+    }
+  }
 
   revalidateBusiness();
   return {

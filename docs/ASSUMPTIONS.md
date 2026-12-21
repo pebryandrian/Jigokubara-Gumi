@@ -1482,10 +1482,54 @@ paling aman untuk keamanan dan operasional organisasi.
 265. **Panduan peran** disalin ke `public/docs/panduan-peran.pdf` dan ditautkan
      di footer sidebar (tab baru).
 
+## Fase 41 - Notifikasi Discord untuk antrean baru (keputusan)
+
+266. **Cakupan: antrean baru saja** (pilihan Oyabun). Empat server action
+     mengirim embed setelah RPC sukses: `createOrderAction` (withdraw &
+     preorder), `submitDepositAction` + `submitDepositsAction` (setoran),
+     `submitCraftingAction` (crafting), `submitBusinessDealAction` (bisnis).
+     Keputusan (setuju/tolak), pembayaran, dan pengumuman belum dikirim.
+267. **Pembentuk pesan murni** di `src/lib/discord-format.ts` (tanpa
+     Next.js/jaringan, diuji di `scripts/discord-test.mjs`, 14 pemeriksaan):
+     satu embed per kejadian dengan judul & warna per jenis, field Anggota
+     (nama IC, @username, jabatan), daftar barang (maks. 10 baris, sisanya
+     "+N lainnya", nilai field dipotong ≤ 1024), detail tambahan (total
+     Uang Putih/Merah untuk withdraw, Nilai + status pembayaran untuk
+     setoran, resep/hasil/percobaan untuk crafting, mitra + uang untuk
+     bisnis), Catatan (≤ 500), footer tetap, timestamp ISO, dan `url` ke
+     `/persetujuan?tab=<jenis>`. Mention role `<@&id>` hanya dipasang bila
+     `DISCORD_MENTION_ROLE_ID` berisi angka 5–25 digit; `allowed_mentions`
+     dibatasi ke `roles`.
+268. **Pengirim** `src/lib/discord.ts` (`server-only`): URL webhook hanya
+     diterima bila cocok `https://(ptb.|canary.)discord(app).com/api/webhooks/<id>/<token>`
+     (di mode pengembangan, `http://localhost:<port>/api/webhooks/...` juga
+     diterima untuk server tiruan). Pengiriman dijadwalkan dengan `after()`
+     dari `next/server` (Next 15.1+, didukung Vercel `waitUntil`) sehingga
+     tidak memperlambat respons; timeout 8 detik; kegagalan hanya
+     dicatat `console.error` dan tidak pernah mengubah hasil aksi. Bila env
+     kosong, tidak ada request sama sekali.
+269. **Pengaturan**: `DISCORD_WEBHOOK_URL` + opsional
+     `DISCORD_MENTION_ROLE_ID` (keduanya hanya server, bukan `NEXT_PUBLIC_`).
+     Kartu **Notifikasi Discord** di `/settings` menampilkan status
+     Aktif/Belum diatur dan tombol **Kirim pesan uji**
+     (`sendDiscordTestAction`, khusus `settings.manage`/Oyabun, rate limit
+     3/menit) yang langsung melaporkan hasil posting (termasuk HTTP 401/403/404
+     = URL salah, 429 = dibatasi). Tanpa migrasi database.
+270. **Data yang dibaca untuk embed** diambil ulang dari tabel setelah RPC
+     (order_items, deposits+batch, crafting_requests, business_deal_items)
+     hanya ketika `isDiscordNotificationConfigured()` true; bila query
+     pengaya gagal, notifikasi dilewati dan aksi tetap sukses.
+271. **Pengujian**: `npm run test:discord` masuk `npm test`; uji browser
+     memakai webhook tiruan lokal (server Node di port 4599) memastikan
+     tombol uji mengirim embed "Uji Notifikasi Discord" dan lapor setoran
+     mengirim "Laporan Setoran Wajib Baru" dengan url
+     `/persetujuan?tab=setoran`, mention role, dan field lengkap.
+
 ## Fase berikutnya (belum dikerjakan)
 
-119. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,
-     sehingga fitur ini ditunda tanpa rencana.
+119. Notifikasi Discord untuk antrean baru sudah ada (Fase 41). Yang belum:
+     notifikasi keputusan (setuju/tolak), pelunasan/payroll, pengumuman baru,
+     dan anggota baru mendaftar.
 120. Ekspor CSV dan ringkasan statistik dashboard sudah dikerjakan pada Fase 11;
      yang belum ada adalah ekspor PDF/Excel asli dan grafik tren waktu.
 121. Sembilan barang belum punya berkas gambar: Bulu Babi, Bulu Rubah, Kotoran

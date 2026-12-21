@@ -4,6 +4,14 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUserWithPermissions } from "@/lib/permissions";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { formatCurrency } from "@/lib/currency";
+import { getSiteUrl } from "@/lib/env";
+import {
+  isDiscordNotificationConfigured,
+  queueDiscordNotification,
+} from "@/lib/discord";
+import { STOCK_UNIT_LABEL } from "@/lib/stock";
+import { formatNumber } from "@/lib/utils";
 import {
   depositRuleSchema,
   payPayrollSchema,
@@ -215,6 +223,55 @@ export async function submitDepositAction(input: {
 
   if (error) return { error: mapRpcError(error.message) };
 
+  const depositId = typeof data === "string" ? data : undefined;
+
+  if (depositId && isDiscordNotificationConfigured()) {
+    try {
+      const { data: depositRow } = await supabase
+        .from("deposits")
+        .select("quantity, value, payment_status, items(name)")
+        .eq("id", depositId)
+        .maybeSingle();
+
+      const row = depositRow as {
+        quantity: number;
+        value: number | string;
+        payment_status: string | null;
+        items: { name: string } | { name: string }[] | null;
+      } | null;
+
+      const item = Array.isArray(row?.items) ? row?.items[0] : row?.items;
+      const quantity = Number(row?.quantity ?? parsed.data.quantity);
+      const value = Number(row?.value ?? 0);
+
+      queueDiscordNotification({
+        kind: "setoran",
+        actor: {
+          name: current.profile.ic_name || current.profile.username,
+          username: current.profile.username,
+          rank: current.profile.rank?.name ?? null,
+        },
+        lines: [
+          `${item?.name ?? "Barang"} × ${formatNumber(quantity)} ${STOCK_UNIT_LABEL}`,
+        ],
+        fields: [
+          { name: "Nilai", value: formatCurrency(value) },
+          {
+            name: "Pembayaran",
+            value:
+              (row?.payment_status ?? parsed.data.payment_status) === "hutang"
+                ? "Hutang"
+                : "Lunas",
+          },
+        ],
+        note: parsed.data.note ?? null,
+        url: `${getSiteUrl()}/persetujuan?tab=setoran`,
+      });
+    } catch (notifyError) {
+      console.error("Notifikasi Discord (setoran) gagal disiapkan:", notifyError);
+    }
+  }
+
   revalidateDeposits();
   return {
     ok: true,
@@ -266,6 +323,54 @@ export async function submitDepositsAction(input: {
   });
 
   if (error) return { error: mapRpcError(error.message) };
+
+  const batchId = typeof data === "string" ? data : undefined;
+
+  if (batchId && isDiscordNotificationConfigured()) {
+    try {
+      const { data: depositRows } = await supabase
+        .from("deposits")
+        .select("quantity, value, payment_status, items(name)")
+        .eq("batch_id", batchId);
+
+      const rows = (depositRows ?? []) as {
+        quantity: number;
+        value: number | string;
+        payment_status: string | null;
+        items: { name: string } | { name: string }[] | null;
+      }[];
+
+      let total = 0;
+      const lines = rows.map((row) => {
+        const item = Array.isArray(row.items) ? row.items[0] : row.items;
+        total += Number(row.value ?? 0);
+        return `${item?.name ?? "Barang"} × ${formatNumber(Number(row.quantity ?? 0))} ${STOCK_UNIT_LABEL}`;
+      });
+      const paymentStatus =
+        rows[0]?.payment_status ?? parsed.data.payment_status ?? "hutang";
+
+      queueDiscordNotification({
+        kind: "setoran",
+        actor: {
+          name: current.profile.ic_name || current.profile.username,
+          username: current.profile.username,
+          rank: current.profile.rank?.name ?? null,
+        },
+        lines,
+        fields: [
+          { name: "Nilai", value: formatCurrency(total) },
+          {
+            name: "Pembayaran",
+            value: paymentStatus === "hutang" ? "Hutang" : "Lunas",
+          },
+        ],
+        note: parsed.data.note ?? null,
+        url: `${getSiteUrl()}/persetujuan?tab=setoran`,
+      });
+    } catch (notifyError) {
+      console.error("Notifikasi Discord (setoran) gagal disiapkan:", notifyError);
+    }
+  }
 
   revalidateDeposits();
   return {
