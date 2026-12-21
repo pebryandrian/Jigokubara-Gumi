@@ -588,6 +588,8 @@ export interface Announcement {
   title: string;
   body: string;
   is_pinned: boolean;
+  /** Tampil sebagai popup saat anggota membuka aplikasi. */
+  is_popup: boolean;
   published_at: string;
   created_by: string | null;
   updated_by: string | null;

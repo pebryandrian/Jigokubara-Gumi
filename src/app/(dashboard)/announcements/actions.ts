@@ -56,6 +56,7 @@ export async function saveAnnouncementAction(input: {
   title: string;
   body: string;
   is_pinned?: boolean;
+  is_popup?: boolean;
 }): Promise<AnnouncementActionResult> {
   const current = await getCurrentUserWithPermissions();
 
@@ -78,16 +79,42 @@ export async function saveAnnouncementAction(input: {
   }
 
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("save_announcement", {
+  let { data, error } = await supabase.rpc("save_announcement", {
     p_id: parsed.data.id ?? null,
     p_title: parsed.data.title,
     p_body: parsed.data.body,
     p_pinned: parsed.data.is_pinned ?? false,
+    p_popup: parsed.data.is_popup ?? false,
   });
+
+  // Sebelum migrasi 0052 dijalankan, RPC belum mengenal p_popup.
+  let popupUnavailable = false;
+  if (
+    error &&
+    /p_popup|could not find the function|schema cache/i.test(error.message)
+  ) {
+    const retry = await supabase.rpc("save_announcement", {
+      p_id: parsed.data.id ?? null,
+      p_title: parsed.data.title,
+      p_body: parsed.data.body,
+      p_pinned: parsed.data.is_pinned ?? false,
+    });
+    data = retry.data;
+    error = retry.error;
+    popupUnavailable = true;
+  }
 
   if (error) return { error: mapRpcError(error.message) };
 
   revalidateAnnouncements();
+  if (popupUnavailable && parsed.data.is_popup) {
+    return {
+      ok: true,
+      id: typeof data === "string" ? data : undefined,
+      message:
+        "Pengumuman disimpan, tetapi fitur popup belum aktif di database. Jalankan supabase/apply_all.sql.",
+    };
+  }
   return {
     ok: true,
     id: typeof data === "string" ? data : undefined,

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Megaphone, Pin, Plus, Info } from "lucide-react";
+import { BellRing, Megaphone, Pin, Plus, Info } from "lucide-react";
 import { requireActiveMember } from "@/lib/permissions";
 import { listAnnouncements } from "@/services/announcements";
 import { PageHeader } from "@/components/layout/page-header";
@@ -118,6 +118,15 @@ export default async function AnnouncementsPage({
                         >
                           <Pin className="size-2.5" />
                           Disematkan
+                        </Badge>
+                      ) : null}
+                      {announcement.is_popup ? (
+                        <Badge
+                          variant="outline"
+                          className="gap-1 border-gold/35 bg-gold/8 px-2 py-0.5 text-xs text-gold"
+                        >
+                          <BellRing className="size-2.5" />
+                          Popup
                         </Badge>
                       ) : null}
                       <h2 className="text-sm font-semibold text-foreground sm:text-base">

@@ -1375,6 +1375,28 @@ paling aman untuk keamanan dan operasional organisasi.
      tidak diisi ulang (mulai dari pelunasan berikutnya) agar tidak dobel
      dengan pengeluaran manual yang sudah dicatat pengguna.
 
+## Fase 37 - Popup pengumuman saat masuk web (keputusan)
+
+250. **Pengumuman punya tanda `is_popup` (migrasi `0052`).** Pengelola
+     (`announcements.manage`) menyalakan toggle **Popup saat masuk web** di
+     dialog pengumuman; pengumuman bertanda itu tampil sebagai dialog di
+     dashboard saat anggota membuka aplikasi. Pengumuman tersemat yang sudah
+     ada sebelum migrasi di-backfill menjadi popup sekali (ditandai kunci
+     `announcement_popup_v1` di `organization_settings` agar tidak terulang
+     saat `apply_all.sql` dijalankan ulang).
+251. **Sekali per sesi browser per pengumuman.** Id + `updated_at` pengumuman
+     yang sudah ditutup disimpan di `sessionStorage` (`jkg-announcement-popup-seen`).
+     Menutup tab lalu membuka tab baru menampilkannya lagi; bila pengelola
+     mengubah isi pengumuman (`updated_at` berubah), popup muncul lagi.
+     Beberapa pengumuman popup ditampilkan satu per satu dengan tombol
+     **Berikutnya** → **Mengerti**, plus tautan **Semua pengumuman**.
+252. **Popup dipasang di `DashboardShell`**, menerima daftar dari
+     `listPopupAnnouncements()` di layout dashboard. `listAnnouncements`
+     memakai fallback kolom tanpa `is_popup` bila migrasi `0052` belum
+     dijalankan; `saveAnnouncementAction` mencoba RPC 5 argumen lalu 4
+     argumen. Tanpa migrasi, popup tidak tampil tetapi halaman pengumuman
+     tetap normal.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,

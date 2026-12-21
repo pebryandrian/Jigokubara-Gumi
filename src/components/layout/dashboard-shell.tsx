@@ -35,8 +35,9 @@ import {
   type NavItem,
 } from "@/constants/navigation";
 import { getInitials } from "@/lib/utils";
-import type { PermissionCode } from "@/types";
+import type { Announcement, PermissionCode } from "@/types";
 import { Logo } from "@/components/layout/logo";
+import { AnnouncementPopup } from "@/components/announcements/announcement-popup";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -85,6 +86,7 @@ interface DashboardShellProps {
     bisnis: number;
     total: number;
   } | null;
+  announcements?: Announcement[];
   branding: {
     name: string;
     tagline: string;
@@ -99,6 +101,7 @@ export function DashboardShell({
   permissions,
   isOyabun,
   approvalCounts,
+  announcements = [],
   branding,
 }: DashboardShellProps) {
   const pathname = usePathname();
@@ -317,6 +320,8 @@ export function DashboardShell({
           {userFooter}
         </SheetContent>
       </Sheet>
+
+      <AnnouncementPopup announcements={announcements} />
     </div>
   );
 }

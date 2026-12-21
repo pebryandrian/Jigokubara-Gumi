@@ -353,6 +353,7 @@ export const announcementSchema = z.object({
     .min(5, "Isi pengumuman minimal 5 karakter.")
     .max(4000, "Isi pengumuman maksimal 4000 karakter."),
   is_pinned: z.boolean().default(false),
+  is_popup: z.boolean().default(false),
 });
 
 export const announcementIdSchema = z.object({

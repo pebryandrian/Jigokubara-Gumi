@@ -40,7 +40,7 @@ jigokubara-gumi/
 ├── src/proxy.ts                     # refresh sesi + proteksi rute (Next 16)
 ├── public/images/                   # logo & pola seigaiha/asanoha
 ├── supabase/
-│   ├── migrations/                  # 51 migrasi berurutan
+│   ├── migrations/                  # 52 migrasi berurutan
 │   ├── apply_all.sql                # gabungan migrasi untuk SQL Editor
 │   ├── seed.sql                     # seed idempoten (opsional, migrasi sudah seed)
 │   ├── reset_data.sql               # reset data & akun (aplikasi siap pakai)
@@ -556,7 +556,12 @@ diserahkan:
 - Dashboard: widget **Pengumuman** menampilkan 3 pengumuman teratas
   (tersemat lebih dulu) dengan tautan "Lihat semua".
 
-## 7g. Fitur Fase 8 — Master Data & Pengaturan
+- Pengumuman bisa ditandai **Popup** (migrasi `0052`): muncul sebagai dialog
+  saat anggota membuka aplikasi (sekali per sesi browser; membuka tab baru
+  menampilkannya lagi), satu per satu bila ada beberapa, dengan tombol
+  **Berikutnya** dan **Mengerti**.
+
+## 7g. Fitur Fase 8 - Master Data & Pengaturan
 
 - `/master` (khusus Oyabun) dengan tiga tab:
   - **Ringkasan**: kartu barang aktif, aturan setoran, harga belum lengkap, dan

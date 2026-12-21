@@ -2,7 +2,7 @@
 
 import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Megaphone, Pin } from "lucide-react";
+import { BellRing, Loader2, Megaphone, Pin } from "lucide-react";
 import { toast } from "sonner";
 import { saveAnnouncementAction } from "@/app/(dashboard)/announcements/actions";
 import { Button } from "@/components/ui/button";
@@ -37,12 +37,14 @@ export function AnnouncementFormDialog({
   const [title, setTitle] = useState(announcement?.title ?? "");
   const [body, setBody] = useState(announcement?.body ?? "");
   const [pinned, setPinned] = useState(announcement?.is_pinned ?? false);
+  const [popup, setPopup] = useState(announcement?.is_popup ?? false);
 
   function reset() {
     setError(null);
     setTitle(announcement?.title ?? "");
     setBody(announcement?.body ?? "");
     setPinned(announcement?.is_pinned ?? false);
+    setPopup(announcement?.is_popup ?? false);
   }
 
   function handleOpenChange(next: boolean) {
@@ -70,6 +72,7 @@ export function AnnouncementFormDialog({
         title: title.trim(),
         body: body.trim(),
         is_pinned: pinned,
+        is_popup: popup,
       });
 
       if (result.error) {
@@ -94,7 +97,7 @@ export function AnnouncementFormDialog({
           </DialogTitle>
           <DialogDescription>
             Pengumuman langsung terbaca seluruh anggota aktif dan tampil di
-            dashboard. Gunakan sematan untuk informasi penting.
+            dashboard.
           </DialogDescription>
         </DialogHeader>
 
@@ -156,6 +159,38 @@ export function AnnouncementFormDialog({
               <span
                 className={`absolute size-3 rounded-full bg-background transition-all ${
                   pinned ? "left-3.5" : "left-0.5"
+                }`}
+              />
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setPopup((value) => !value)}
+            aria-pressed={popup}
+            className={`flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left transition-colors ${
+              popup
+                ? "border-gold/45 bg-gold/10"
+                : "border-border bg-background/40 hover:border-gold/30"
+            }`}
+          >
+            <span className="flex items-center gap-2 text-xs">
+              <BellRing
+                className={`size-4 ${popup ? "text-gold" : "text-muted-foreground"}`}
+              />
+              <span className="font-medium text-foreground">
+                Popup saat masuk web
+              </span>
+              <span className="text-muted-foreground">sekali per sesi</span>
+            </span>
+            <span
+              className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
+                popup ? "bg-gold" : "bg-muted"
+              }`}
+            >
+              <span
+                className={`absolute size-3 rounded-full bg-background transition-all ${
+                  popup ? "left-3.5" : "left-0.5"
                 }`}
               />
             </span>

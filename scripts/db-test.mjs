@@ -2289,7 +2289,7 @@ check(
 // ------------------------------------------------------------
 await setUser(waka);
 const announcementId = await scalar(
-  "select public.save_announcement(null, 'Jadwal perang KKMC', 'Kumpul pukul 20.00 WIB di kantor.', true)"
+  "select public.save_announcement(null, 'Jadwal perang KKMC', 'Kumpul pukul 20.00 WIB di kantor.', true, true)"
 );
 await reset();
 check(
@@ -2297,6 +2297,10 @@ check(
   typeof announcementId === "string" &&
     (await scalar(
       "select is_pinned from public.announcements where id = $1",
+      [announcementId]
+    )) === true &&
+    (await scalar(
+      "select is_popup from public.announcements where id = $1",
       [announcementId]
     )) === true
 );
@@ -2356,6 +2360,39 @@ check(
       "select count(*)::int from public.activity_logs where action = 'announcement.update' and entity_id = $1",
       [announcementId]
     )) === 1
+);
+
+// Pemanggil 4 argumen tetap jalan; p_popup kembali ke bawaan false.
+check(
+  "ubah pengumuman tanpa p_popup mematikan popup",
+  (await scalar(
+    "select is_popup from public.announcements where id = $1",
+    [announcementId]
+  )) === false
+);
+
+await setUser(waka);
+await db.query(
+  "select public.save_announcement($1, 'Jadwal perang KKMC (final)', 'Kumpul pukul 21.00 WIB di markas.', true, true)",
+  [announcementId]
+);
+await reset();
+check(
+  "pengumuman dapat diubah menjadi popup",
+  (await scalar(
+    "select is_popup from public.announcements where id = $1",
+    [announcementId]
+  )) === true &&
+    (await scalar(
+      "select count(*)::int from public.activity_logs where action = 'announcement.update' and entity_id = $1",
+      [announcementId]
+    )) === 2
+);
+check(
+  "penanda backfill popup tercatat",
+  (await scalar(
+    "select value #>> '{}' from public.organization_settings where key = 'announcement_popup_v1'"
+  )) === "true"
 );
 
 await setUser(aniki);
