@@ -1456,6 +1456,32 @@ paling aman untuk keamanan dan operasional organisasi.
      kurang dengan sisa menunggu → terlambat bila periode sudah lewat → belum
      setor). Anggota biasa tetap hanya melihat progres miliknya sendiri.
 
+## Fase 40 - Backup, segar otomatis, pengingat setoran, PWA (keputusan)
+
+261. **`npm run backup`** (`scripts/backup.mjs`) membaca daftar tabel dari
+     OpenAPI PostgREST lalu menarik semua baris (per 1000) ke
+     `backups/<zona-waktu>/` sebagai `tabel.json`, ditambah CSV untuk tabel
+     transaksi utama dan `manifest.json`. Folder `backups/` sudah di
+     `.gitignore`. Batasan yang disengaja: tabel `auth.*` tidak ikut (hash
+     sandi), berkas Storage `bukti`/`arsip` juga tidak (API Storage tidak punya
+     unduhan massal). `--batal` untuk uji kering.
+262. **Segar otomatis (`AutoRefresh`) dipasang sekali di `DashboardShell`.**
+     `router.refresh()` tiap 30 detik saat tab terlihat dan saat tab kembali
+     fokus (bila data > 10 detik), dijeda saat ada `role=dialog/listbox`,
+     popover, sheet, atau kolom isian sedang difokuskan supaya ketikan tidak
+     hilang. Tidak memakai WebSocket/Realtime.
+263. **Pengingat setoran di dashboard** memakai `getMyDepositProgress()` yang
+     sudah ada; hanya tampil bila masih ada aturan aktif periode berjalan yang
+     belum "terpenuhi". Anggota bisa langsung mengetuk kartu untuk ke
+     `/deposits`.
+264. **PWA**: `src/app/manifest.ts` (standalone, tema `#0B0614`, ikon 192/512
+     dari `jigokubara-mark.png`), `public/sw.js` pass-through (tanpa cache agar
+     data keuangan tidak basi), `PwaRegister` hanya di production. Proxy
+     mengecualikan `icons/`, `docs/`, `sw.js`, `manifest.webmanifest` dan
+     ekstensi pdf/js/webmanifest dari pemeriksaan sesi.
+265. **Panduan peran** disalin ke `public/docs/panduan-peran.pdf` dan ditautkan
+     di footer sidebar (tab baru).
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord belum ada. PRD v1.0 menyatakan webhook tidak diperlukan,

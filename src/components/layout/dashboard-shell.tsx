@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   Archive,
   BadgeCheck,
+  BookOpen,
   Boxes,
   Building2,
   ClipboardCheck,
@@ -38,6 +39,7 @@ import { getInitials } from "@/lib/utils";
 import type { Announcement, PermissionCode } from "@/types";
 import { Logo } from "@/components/layout/logo";
 import { AnnouncementPopup } from "@/components/announcements/announcement-popup";
+import { AutoRefresh } from "@/components/layout/auto-refresh";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -243,17 +245,29 @@ export function DashboardShell({
       </Link>
       <div className="flex items-center justify-between gap-2">
         <StatusBadge status={user.status} className="px-2 py-0" />
-        <form action={logoutAction}>
-          <Button
-            type="submit"
-            variant="ghost"
-            size="sm"
-            className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-destructive"
+        <div className="flex items-center gap-0.5">
+          <a
+            href="/docs/panduan-peran.pdf"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-xs text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-gold"
+            title="Panduan peran Aniki, Waka, Oyabun (PDF)"
           >
-            <LogOut className="size-4" />
-            Keluar
-          </Button>
-        </form>
+            <BookOpen className="size-4" />
+            Panduan
+          </a>
+          <form action={logoutAction}>
+            <Button
+              type="submit"
+              variant="ghost"
+              size="sm"
+              className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-destructive"
+            >
+              <LogOut className="size-4" />
+              Keluar
+            </Button>
+          </form>
+        </div>
       </div>
     </div>
   );
@@ -340,6 +354,7 @@ export function DashboardShell({
       </Sheet>
 
       <AnnouncementPopup announcements={announcements} />
+      <AutoRefresh />
     </div>
   );
 }

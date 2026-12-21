@@ -581,6 +581,19 @@ diserahkan:
   di proyek live lewat REST API dan mencantumkan file yang belum dijalankan.
 - **CI** (`.github/workflows/ci.yml`): `typecheck`, `lint`, `npm test`, dan
   `build` otomatis pada setiap push/PR ke `main`.
+- **`npm run backup`**: menyalin seluruh tabel publik Supabase ke
+  `backups/<waktu>/` (JSON per tabel + CSV tabel utama, folder di-.gitignore).
+  Akun auth (email/sandi) dan berkas Storage tidak ikut. `-- --batal` untuk
+  menghitung baris tanpa menulis berkas.
+- **Segar otomatis**: halaman menyegarkan data tiap 30 detik selama tab terlihat
+  (dan saat tab kembali aktif) tanpa reload penuh; dijeda bila ada dialog,
+  popover, atau kolom isian yang sedang difokuskan.
+- **Pengingat setoran** di dashboard: kartu "Setoran Wajib Belum Terpenuhi"
+  tampil hanya bila aturan aktif periode berjalan belum dipenuhi.
+- **PWA**: `manifest.ts`, ikon 192/512 di `/icons/`, service worker
+  `public/sw.js` (tanpa cache data) → bisa dipasang ke layar utama HP.
+- **Panduan peran**: tautan **Panduan** di footer sidebar membuka
+  `/docs/panduan-peran.pdf` (salinan `docs/Panduan-Peran-Aniki-Waka-Oyabun.pdf`).
 
 ## 7g. Fitur Fase 8 - Master Data & Pengaturan
 
@@ -1038,7 +1051,10 @@ npm run test:redirect # uji validasi tujuan setelah masuk
 npm run test:preorder # uji preorder senjata (0043)
 npm run test:income   # uji pemasukan withdraw otomatis (0046)
 npm run test:debt     # uji perhitungan hutang putih + merah
-npm run test       # test:csv, test:dates, test:stock, test:pcs, test:ammo, lalu test:db
+npm run test:trend    # uji helper tren bulanan (zona WIB)
+npm run test       # semua uji di atas + test:db
+npm run check:migrations  # cek migrasi mana yang belum dijalankan di Supabase live
+npm run backup     # backup seluruh tabel ke backups/<waktu>/ (JSON + CSV)
 npm run check:supabase  # cek koneksi, tabel, seed, RPC ke proyek Supabase nyata
 npm run check:security  # uji RLS/RPC memakai akun uji (butuh akun di docs/TEST_ACCOUNTS.md)
 node scripts/build-apply-all.mjs  # gabungkan ulang supabase/apply_all.sql

@@ -29,6 +29,7 @@ import {
 } from "@/services/inventory";
 import {
   countDepositsByStatus,
+  getMyDepositProgress,
   getMyEarnings,
 } from "@/services/deposits";
 import { getActivityActionLabel } from "@/constants/audit";
@@ -36,6 +37,7 @@ import { formatDate, formatDateTime, getInitials, formatNumber } from "@/lib/uti
 import { STOCK_UNIT_LABEL } from "@/lib/stock";
 import { PageHeader } from "@/components/layout/page-header";
 import { GoldDivider } from "@/components/layout/gold-divider";
+import { DepositReminderCard } from "@/components/deposits/deposit-reminder-card";
 import { StockBadge } from "@/components/inventory/stock-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -82,6 +84,7 @@ export default async function DashboardPage() {
     lowStockItems,
     recentTransactions,
     recentLogs,
+    depositProgress,
   ] = await Promise.all([
     countProfilesByStatus("active"),
     current.isOyabun ? countProfilesByStatus("pending") : Promise.resolve(null),
@@ -106,6 +109,7 @@ export default async function DashboardPage() {
     canReadAudit
       ? getActivityLogs(1, { perPage: 4 }).then((result) => result.items)
       : Promise.resolve([] as ActivityLog[]),
+    getMyDepositProgress(),
   ]);
 
   const displayName = current.profile.ic_name || current.profile.username;
@@ -256,6 +260,8 @@ export default async function DashboardPage() {
           </div>
         </div>
       </section>
+
+      <DepositReminderCard progress={depositProgress.progress} />
 
       <section className="grid gap-4 md:grid-cols-2">
         {[
@@ -433,8 +439,8 @@ export default async function DashboardPage() {
         </section>
       ) : null}
 
-      <section className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-        <Card className="surface-panel border-gold/15">
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-[1.4fr_1fr]">
+        <Card className="surface-panel min-w-0 border-gold/15">
           <CardHeader className="flex flex-row items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <span className="flex size-8 items-center justify-center rounded-md border border-gold/20 bg-gold/5">
@@ -490,7 +496,7 @@ export default async function DashboardPage() {
           </CardContent>
         </Card>
 
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           {canReadTreasury ? (
             <Card className="surface-panel border-gold/15">
               <CardHeader className="flex flex-row items-center justify-between gap-3">

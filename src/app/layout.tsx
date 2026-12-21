@@ -3,6 +3,7 @@ import { Cinzel, Inter } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { RecoveryCatcher } from "@/components/auth/recovery-catcher";
 import { BrandFlight } from "@/components/layout/brand-flight";
+import { PwaRegister } from "@/components/layout/pwa-register";
 import "./globals.css";
 
 const inter = Inter({
@@ -26,6 +27,14 @@ export const metadata: Metadata = {
   description:
     "Sistem administrasi internal organisasi Jigokubara-Gumi untuk server FiveM Kotakita.",
   applicationName: "Jigokubara-Gumi",
+  appleWebApp: {
+    capable: true,
+    title: "Jigokubara",
+    statusBarStyle: "black-translucent",
+  },
+  icons: {
+    apple: "/icons/icon-192.png",
+  },
   robots: {
     index: false,
     follow: false,
@@ -51,6 +60,7 @@ export default function RootLayout({
         <RecoveryCatcher />
         {children}
         <BrandFlight />
+        <PwaRegister />
         <Toaster position="top-right" theme="dark" richColors closeButton />
       </body>
     </html>
