@@ -87,6 +87,33 @@ async function probe(table, column) {
   return { ok: false, error: "tidak dapat dihubungi" };
 }
 
+async function probeRpcRemoved(rpc) {
+  const target = `${url}/rest/v1/rpc/${rpc.name}`;
+
+  for (let attempt = 1; attempt <= 4; attempt += 1) {
+    try {
+      const res = await fetch(target, {
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify(rpc.args),
+      });
+      const text = await res.text();
+
+      if (res.ok) return { ok: false };
+      if (rpc.removedWhen.test(text)) return { ok: true };
+      // Galat lain (mis. izin) berarti fungsi masih ada.
+      return { ok: false };
+    } catch (error) {
+      if (attempt === 4) {
+        return { ok: false, error: String(error?.message ?? error) };
+      }
+      await new Promise((resolve) => setTimeout(resolve, 1200 * attempt));
+    }
+  }
+
+  return { ok: false, error: "tidak dapat dihubungi" };
+}
+
 // Urut dari migrasi terlama. `column: null` berarti memeriksa tabel.
 const MARKERS = [
   {
@@ -161,6 +188,20 @@ const MARKERS = [
     table: "profiles",
     column: "notifications_seen_at",
   },
+  {
+    file: "20261210005400_lock_profile_identity.sql",
+    label: "Nama IC & username terkunci (RPC update_my_profile dihapus)",
+    // Penanda: fungsi update_my_profile(text,text) sudah tidak ada, dan
+    // kolom 0053 sudah ada (tanpa 0053, 0054 hanya mengunci trigger).
+    table: "profiles",
+    column: "notifications_seen_at",
+    checkRpc: {
+      name: "update_my_profile",
+      args: { p_ic_name: "x", p_username: "abc" },
+      // RPC dianggap sudah dihapus bila PostgREST tidak menemukan fungsinya.
+      removedWhen: /could not find the function|does not exist|schema cache/i,
+    },
+  },
 ];
 
 const pending = [];
@@ -169,10 +210,22 @@ let explicitError = null;
 console.log(`Memeriksa ${MARKERS.length} penanda migrasi di ${url} ...\n`);
 
 for (const marker of MARKERS) {
-  const result = await probe(marker.table, marker.column);
-  const target = marker.column
-    ? `${marker.table}.${marker.column}`
-    : marker.table;
+  let result;
+  if (marker.checkRpc) {
+    const columnOk = await probe(marker.table, marker.column);
+    if (!columnOk.ok) {
+      result = columnOk;
+    } else {
+      result = await probeRpcRemoved(marker.checkRpc);
+    }
+  } else {
+    result = await probe(marker.table, marker.column);
+  }
+  const target = marker.checkRpc
+    ? `rpc ${marker.checkRpc.name} dihapus`
+    : marker.column
+      ? `${marker.table}.${marker.column}`
+      : marker.table;
 
   if (result.ok) {
     console.log(`  OK      ${marker.file}`);
