@@ -456,6 +456,29 @@ paling aman untuk keamanan dan operasional organisasi.
   panel terasa seperti brosur. Menghapusnya juga membuat tinggi panel tidak lagi
   bergantung pada teks tambahan, sehingga kotak tujuan penerbangan identitas
   tetap stabil di berbagai tinggi layar.
+- **Kolom form membesar dengan halus saat pindah ke halaman pendaftaran.**
+  Halaman masuk memakai kartu selebar `max-w-md` (28rem); halaman pendaftaran
+  melebar ke `max-w-xl` (36rem) karena memuat baris dua kolom Nama IC +
+  Username. Karena layout `(auth)` tetap terpasang saat berpindah antara
+  `/login` dan `/register`, `components/auth/auth-form-frame.tsx` dapat
+  menganimasikan perubahan itu: lebar dan tinggi bingkai lewat transisi CSS,
+  tinggi kartu lewat Web Animations API (tinggi `auto` tidak bisa ditransisikan
+  CSS), keduanya 520ms dengan `cubic-bezier(0.22, 1, 0.36, 1)`. Arah
+  sebaliknya (register → login) memakai jalur yang sama sehingga kartu
+  menyusut mulus. Saat diam, ukuran dicatat ulang lewat `ResizeObserver`.
+  Perubahan ukuran ini hanya terjadi antarhalaman akses; penerbangan identitas
+  dari/ke beranda tidak terpengaruh karena bingkai baru dipasang setelah rute
+  akses termount.
+- **Kolom isian halaman akses memakai label mengapung, tanpa placeholder.**
+  `components/auth/floating-field.tsx` menggantikan label-di-atas + placeholder
+  pada keempat formulir akses (masuk, daftar, lupa sandi, atur ulang sandi).
+  Nama kolom ("Email", "Kata Sandi", "Nama IC", dst.) tampil di dalam kolom
+  seperti placeholder; saat kolom diklik atau sudah berisi, tulisan itu meluncur
+  naik ke baris di atas kolom dan berubah menjadi emas. Baris label selalu
+  dicadangkan (`pt-5`) supaya kolom di bawahnya tidak bergeser. Deteksi kosong
+  memakai `:placeholder-shown` dengan `placeholder=" "` (satu spasi tak
+  terlihat) agar tidak perlu state React tambahan. Tautan "Lupa kata sandi?"
+  menempati ujung kanan baris label kolom kata sandi.
 - **Perpindahan beranda ↔ halaman akses memakai penerbangan identitas.** Bukan
   halaman yang bergeser, melainkan tiga elemen identitas yang benar-benar
   berpindah tempat, masing-masing ke posisi yang memang ia tempati di halaman
@@ -1524,6 +1547,43 @@ paling aman untuk keamanan dan operasional organisasi.
      tombol uji mengirim embed "Uji Notifikasi Discord" dan lapor setoran
      mengirim "Laporan Setoran Wajib Baru" dengan url
      `/persetujuan?tab=setoran`, mention role, dan field lengkap.
+
+## Fase 42 - Berat halaman: pemuatan malas (keputusan)
+
+272. **Pengukuran dulu, bukan menebak.** Build dianalisis per rute
+     (`rootMainFiles` + chunk rute dari `page_client-reference-manifest`),
+     lalu dicek di produksi lokal. Temuan: setiap halaman dasbor memuat
+     ± 302 KB gzip JS; `supabase-js` (± 68 KB) ikut di semua halaman karena
+     `RecoveryCatcher`, `motion` (± 21 KB) ikut karena `BrandFlight`, dan `zod`
+     (± 49 KB) ikut di halaman akses.
+273. **Supabase browser client dimuat malas.** Empat pemakainya
+     (`RecoveryCatcher`, login Discord, `proof-upload`, unggah arsip) kini
+     memakai `await import("@/lib/supabase/client")` di dalam cabang yang jarang
+     terjadi. Login biasa tetap lewat aksi server sehingga tidak butuh klien
+     peramban. Chunk Supabase hanya diunduh saat unggah/OAuth/pemulihan benar-
+     benar dipakai.
+274. **`BrandFlight` dipecah dua.** `brand-flight.tsx` menjadi pembungkus
+     ringan (`usePathname` + `next/dynamic`), sedangkan seluruh animasi dan
+     `motion/react` tinggal di `brand-flight-impl.tsx` dan hanya dimuat di rute
+     beranda/halaman akses (`brand-routes.ts`). Dasbor tidak lagi mengunduh
+     pustaka animasi sama sekali.
+275. **Laci navigasi ponsel dan popup pengumuman dimuat malas.** Keduanya
+     memakai primitif Dialog Radix. `mobile-nav.tsx` baru diunduh saat tombol
+     menu ponsel ditekan (dipanaskan setelah 2 detik di layar < 1024 px), dan
+     `AnnouncementPopup` hanya dirender bila memang ada pengumuman.
+276. **Zod dimuat saat validasi pertama.** Empat formulir akses memakai
+     `lazyZodResolver` (`src/lib/lazy-zod.ts`) yang memanggil
+     `import("@/lib/validations")` di dalam resolver. Validasi tetap berjalan
+     sama (pesan galat dari schema yang sama); hanya waktunya yang bergeser.
+277. **Gambar dioptimasi di sumbernya, bukan lewat optimizer.** `logo.webp`
+     diturunkan ke 900 px q60 (192 → 78 KB; masih tajam untuk tampil 420 px di
+     2× dan latar beropasitas 0,34). `KOTAKITA.1.png` menjadi WebP (40 → 20 KB),
+     `icon.png` 192 px berpalet (531 → 27 KB), `apple-icon.png`, `icon-512.png`
+     dan `icon-192.png` dikompresi dengan palet. PNG sumber dipindah ke
+     `docs/sumber-gambar/` agar keluar dari `public/`.
+278. **Tidak memakai `next/image` optimizer untuk lambang.** Keputusan #216
+     (satu URL, `unoptimized`) dipertahankan; penghematan dicapai dengan
+     mengecilkan berkas sumbernya.
 
 ## Fase berikutnya (belum dikerjakan)
 

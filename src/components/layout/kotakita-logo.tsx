@@ -13,7 +13,7 @@ interface KotakitaLogoProps {
 export function KotakitaLogo({ className, priority = false }: KotakitaLogoProps) {
   return (
     <Image
-      src="/images/KOTAKITA.1.png"
+      src="/images/KOTAKITA.1.webp"
       alt="Logo Kotakita"
       width={1021}
       height={736}

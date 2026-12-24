@@ -3,24 +3,14 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { requestPasswordResetAction } from "@/app/(auth)/actions";
-import {
-  passwordResetRequestSchema,
-  type PasswordResetRequestInput,
-} from "@/lib/validations";
+import { lazyZodResolver } from "@/lib/lazy-zod";
+import type { PasswordResetRequestInput } from "@/lib/validations";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
+import { Form, FormField } from "@/components/ui/form";
+import { FloatingField } from "@/components/auth/floating-field";
 import { GoldDivider } from "@/components/layout/gold-divider";
 
 export function ForgotPasswordForm() {
@@ -29,7 +19,9 @@ export function ForgotPasswordForm() {
   const [isPending, startTransition] = useTransition();
 
   const form = useForm<PasswordResetRequestInput>({
-    resolver: zodResolver(passwordResetRequestSchema),
+    resolver: lazyZodResolver<PasswordResetRequestInput>(() =>
+      import("@/lib/validations").then((m) => m.passwordResetRequestSchema)
+    ),
     defaultValues: { email: "" },
   });
 
@@ -93,19 +85,12 @@ export function ForgotPasswordForm() {
               control={form.control}
               name="email"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Email</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="email"
-                      autoComplete="email"
-                      placeholder="nama@email.com"
-                      className="h-10"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
+                <FloatingField
+                  label="Email"
+                  type="email"
+                  autoComplete="email"
+                  {...field}
+                />
               )}
             />
 

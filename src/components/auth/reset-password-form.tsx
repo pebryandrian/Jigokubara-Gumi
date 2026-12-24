@@ -3,21 +3,14 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 import { updatePasswordAction } from "@/app/(auth)/actions";
-import { newPasswordSchema, type NewPasswordInput } from "@/lib/validations";
+import { lazyZodResolver } from "@/lib/lazy-zod";
+import type { NewPasswordInput } from "@/lib/validations";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
+import { Form, FormField } from "@/components/ui/form";
+import { FloatingField } from "@/components/auth/floating-field";
 import { GoldDivider } from "@/components/layout/gold-divider";
 
 export function ResetPasswordForm() {
@@ -26,7 +19,9 @@ export function ResetPasswordForm() {
   const [isPending, startTransition] = useTransition();
 
   const form = useForm<NewPasswordInput>({
-    resolver: zodResolver(newPasswordSchema),
+    resolver: lazyZodResolver<NewPasswordInput>(() =>
+      import("@/lib/validations").then((m) => m.newPasswordSchema)
+    ),
     defaultValues: { password: "", confirm_password: "" },
   });
 
@@ -76,22 +71,15 @@ export function ResetPasswordForm() {
               control={form.control}
               name="password"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Kata sandi baru</FormLabel>
-                  <div className="relative">
-                    <FormControl>
-                      <Input
-                        type={showPassword ? "text" : "password"}
-                        autoComplete="new-password"
-                        placeholder="Minimal 8 karakter"
-                        className="h-10 pr-10"
-                        {...field}
-                      />
-                    </FormControl>
+                <FloatingField
+                  label="Kata sandi baru"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  trailing={
                     <button
                       type="button"
                       onClick={() => setShowPassword((value) => !value)}
-                      className="absolute top-1/2 right-2 -translate-y-1/2 rounded-sm p-1.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                      className="rounded-sm p-1.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                       aria-label={
                         showPassword
                           ? "Sembunyikan kata sandi"
@@ -104,9 +92,9 @@ export function ResetPasswordForm() {
                         <Eye className="size-4" />
                       )}
                     </button>
-                  </div>
-                  <FormMessage />
-                </FormItem>
+                  }
+                  {...field}
+                />
               )}
             />
 
@@ -114,19 +102,12 @@ export function ResetPasswordForm() {
               control={form.control}
               name="confirm_password"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Ulangi kata sandi baru</FormLabel>
-                  <FormControl>
-                    <Input
-                      type={showPassword ? "text" : "password"}
-                      autoComplete="new-password"
-                      placeholder="Ketik ulang kata sandi"
-                      className="h-10"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
+                <FloatingField
+                  label="Ulangi kata sandi baru"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  {...field}
+                />
               )}
             />
 

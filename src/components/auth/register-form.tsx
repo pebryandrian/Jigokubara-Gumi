@@ -3,7 +3,6 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import {
   AlertCircle,
   CheckCircle2,
@@ -13,19 +12,12 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { registerAction } from "@/app/(auth)/actions";
-import { registerSchema, type RegisterInput } from "@/lib/validations";
+import { lazyZodResolver } from "@/lib/lazy-zod";
+import type { RegisterInput } from "@/lib/validations";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
+import { Form, FormField } from "@/components/ui/form";
+import { FloatingField } from "@/components/auth/floating-field";
 import { GoldDivider } from "@/components/layout/gold-divider";
 
 export function RegisterForm() {
@@ -35,7 +27,9 @@ export function RegisterForm() {
   const [isPending, startTransition] = useTransition();
 
   const form = useForm<RegisterInput>({
-    resolver: zodResolver(registerSchema),
+    resolver: lazyZodResolver<RegisterInput>(() =>
+      import("@/lib/validations").then((m) => m.registerSchema)
+    ),
     defaultValues: {
       ic_name: "",
       username: "",
@@ -119,18 +113,11 @@ export function RegisterForm() {
                 control={form.control}
                 name="ic_name"
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Nama IC</FormLabel>
-                    <FormControl>
-                      <Input
-                        autoComplete="name"
-                        placeholder="Nama karakter"
-                        className="h-10"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
+                  <FloatingField
+                    label="Nama IC"
+                    autoComplete="name"
+                    {...field}
+                  />
                 )}
               />
 
@@ -138,19 +125,12 @@ export function RegisterForm() {
                 control={form.control}
                 name="username"
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Username</FormLabel>
-                    <FormControl>
-                      <Input
-                        autoComplete="username"
-                        placeholder="contoh: ryuji"
-                        className="h-10"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormDescription>Huruf, angka, titik, garis bawah.</FormDescription>
-                    <FormMessage />
-                  </FormItem>
+                  <FloatingField
+                    label="Username"
+                    autoComplete="username"
+                    description="Huruf, angka, titik, garis bawah."
+                    {...field}
+                  />
                 )}
               />
             </div>
@@ -159,19 +139,12 @@ export function RegisterForm() {
               control={form.control}
               name="email"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Email</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="email"
-                      autoComplete="email"
-                      placeholder="nama@email.com"
-                      className="h-10"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
+                <FloatingField
+                  label="Email"
+                  type="email"
+                  autoComplete="email"
+                  {...field}
+                />
               )}
             />
 
@@ -179,22 +152,15 @@ export function RegisterForm() {
               control={form.control}
               name="password"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Kata Sandi</FormLabel>
-                  <div className="relative">
-                    <FormControl>
-                      <Input
-                        type={showPassword ? "text" : "password"}
-                        autoComplete="new-password"
-                        placeholder="Minimal 8 karakter"
-                        className="h-10 pr-10"
-                        {...field}
-                      />
-                    </FormControl>
+                <FloatingField
+                  label="Kata Sandi"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  trailing={
                     <button
                       type="button"
                       onClick={() => setShowPassword((value) => !value)}
-                      className="absolute top-1/2 right-2 -translate-y-1/2 rounded-sm p-1.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                      className="rounded-sm p-1.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                       aria-label={
                         showPassword
                           ? "Sembunyikan kata sandi"
@@ -207,9 +173,9 @@ export function RegisterForm() {
                         <Eye className="size-4" />
                       )}
                     </button>
-                  </div>
-                  <FormMessage />
-                </FormItem>
+                  }
+                  {...field}
+                />
               )}
             />
 
@@ -217,19 +183,12 @@ export function RegisterForm() {
               control={form.control}
               name="confirm_password"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Konfirmasi Kata Sandi</FormLabel>
-                  <FormControl>
-                    <Input
-                      type={showPassword ? "text" : "password"}
-                      autoComplete="new-password"
-                      placeholder="Ulangi kata sandi"
-                      className="h-10"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
+                <FloatingField
+                  label="Konfirmasi Kata Sandi"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  {...field}
+                />
               )}
             />
 

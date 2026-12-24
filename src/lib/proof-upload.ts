@@ -1,5 +1,3 @@
-import { createClient } from "@/lib/supabase/client";
-
 export const MAX_PROOF_BYTES = 5 * 1024 * 1024;
 export const ACCEPTED_PROOF_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
@@ -16,6 +14,8 @@ export function validateProofFile(file: File): string | null {
 
 /** Mengunggah bukti gambar ke bucket privat `bukti` dan mengembalikan path-nya. */
 export async function uploadProofFile(file: File): Promise<string> {
+  // Supabase browser client dimuat malas saat unggah benar-benar dilakukan.
+  const { createClient } = await import("@/lib/supabase/client");
   const supabase = createClient();
   const {
     data: { user },

@@ -4,7 +4,6 @@ import { useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { FileUp, Loader2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
-import { createClient } from "@/lib/supabase/client";
 import { saveArchiveDocumentAction } from "@/app/(dashboard)/archives/actions";
 import { Button } from "@/components/ui/button";
 import {
@@ -35,6 +34,12 @@ import { formatFileSize } from "@/lib/utils";
 import { usePasteImage } from "@/lib/paste-image";
 
 const MAX_BYTES = 20 * 1024 * 1024;
+
+/** Supabase browser client dimuat malas saat unggah/hapus berkas benar-benar dipakai. */
+async function getSupabase() {
+  const { createClient } = await import("@/lib/supabase/client");
+  return createClient();
+}
 const ALLOWED_EXTENSIONS = [
   "pdf",
   "doc",
@@ -125,7 +130,7 @@ export function ArchiveUploadDialog({
   }
 
   async function uploadFile(input: File) {
-    const supabase = createClient();
+    const supabase = await getSupabase();
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -198,7 +203,7 @@ export function ArchiveUploadDialog({
       if (result.error) {
         // Bersihkan berkas yang telanjur terunggah agar tidak menumpuk.
         if (uploadedPath) {
-          const supabase = createClient();
+          const supabase = await getSupabase();
           await supabase.storage.from("arsip").remove([uploadedPath]);
         }
         setError(result.error);
@@ -207,7 +212,7 @@ export function ArchiveUploadDialog({
 
       // Ganti berkas lama: hapus objek sebelumnya setelah metadata diperbarui.
       if (uploadedPath && document?.file_path) {
-        const supabase = createClient();
+        const supabase = await getSupabase();
         await supabase.storage.from("arsip").remove([document.file_path]);
       }
 

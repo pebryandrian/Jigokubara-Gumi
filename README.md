@@ -397,9 +397,9 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
 - Stok **dihitung dari riwayat** (`item_stock`), bukan kolom yang bisa diubah.
 - Setiap barang punya **ikon** dari `public/images/item-inventory`. Barang yang
   belum punya berkas gambar memakai ikon kategori.
-- Lambang organisasi memakai **WebP** (`jigokubara-logo.webp` 192 KB,
-  `jigokubara-mark.webp` 14 KB). Versi PNG lama dibiarkan sebagai cadangan
-  tetapi tidak lagi dirujuk kode, sehingga tidak ikut diunduh.
+- Lambang organisasi memakai **WebP** (`jigokubara-logo.webp` 78 KB,
+  `jigokubara-mark.webp` 14 KB). Sumber PNG aslinya dipindah ke
+  `docs/sumber-gambar/` agar tidak ikut ter-deploy dan tidak pernah terunduh.
 - Empat barang Attachment (EXTENDED PISTOL, EXTENDED SMG, SUPRESOR SMG,
   COMPENSATOR PYTHON) memakai ikon masing-masing sejak migrasi `0044`;
   sebelumnya keempatnya masih menampilkan ikon kategori (kunci pas).
@@ -955,6 +955,43 @@ Bedanya dengan withdraw biasa:
   memuat kolom aman, sehingga semua anggota aktif bisa melihat tanpa membuka
   order biasa milik orang lain.
 - Paket belum bisa dipesan lewat preorder karena isinya bergantung komponen.
+
+## 7p. Pemuatan malas & berat halaman (Fase 42)
+
+Muatan awal JavaScript (gzip) sesudah optimasi:
+
+| Halaman | Sebelum | Sesudah | Selisih |
+|---|---|---|---|
+| Dasbor (semua halaman dasbor) | ± 302,6 KB | **± 192,1 KB** | − 36% |
+| Masuk / Daftar | ± 329,0 KB | **± 201,0 KB** | − 39% |
+
+Yang dipindah ke muatan malas:
+
+- **Supabase browser client (± 68 KB gzip)** — dulu ikut di setiap halaman
+  karena `RecoveryCatcher` di root layout. Sekarang dimuat hanya saat fragmen
+  pemulihan sandi ada, tombol login Discord ditekan, bukti withdraw diunggah,
+  atau berkas arsip diunggah/dihapus.
+- **Animasi identitas terbang (`motion`, ± 21 KB gzip)** — dulu ikut di semua
+  halaman lewat `BrandFlight` di root layout. `brand-flight.tsx` kini pembungkus
+  ringan yang hanya memuat `brand-flight-impl.tsx` di rute beranda dan halaman
+  akses.
+- **Laci navigasi ponsel & popup pengumuman** — primitif dialog Radix hanya
+  dimuat saat menu ponsel pertama dibuka (dipanaskan setelah 2 detik khusus
+  layar < 1024 px) atau saat memang ada pengumuman.
+- **Zod (± 49 KB gzip)** — formulir akses memakai `lazyZodResolver`
+  (`src/lib/lazy-zod.ts`) sehingga schema baru dimuat saat validasi pertama
+  (ketika tombol kirim ditekan), bukan saat halaman dibuka.
+
+Gambar:
+
+| Berkas | Sebelum | Sesudah |
+|---|---|---|
+| `images/jigokubara-logo.webp` | 192 KB | 78,5 KB (900 px, q60) |
+| `images/KOTAKITA.1.png` | 40 KB | 20 KB (WebP) |
+| `app/icon.png` | 531 KB | 27 KB (192 px, palet) |
+| `app/apple-icon.png` | 75 KB | 24 KB |
+| `icons/icon-512.png` | 664 KB | 166 KB |
+| `icons/icon-192.png` | 104 KB | 32 KB |
 
 ## 8. Database
 

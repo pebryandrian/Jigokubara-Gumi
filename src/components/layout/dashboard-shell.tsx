@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -38,10 +39,8 @@ import {
 import { getInitials } from "@/lib/utils";
 import type { Announcement, PermissionCode } from "@/types";
 import { Logo } from "@/components/layout/logo";
-import { AnnouncementPopup } from "@/components/announcements/announcement-popup";
 import { AutoRefresh } from "@/components/layout/auto-refresh";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { cn } from "@/lib/utils";
@@ -70,6 +69,22 @@ const ICONS = {
   announcements: Megaphone,
   settings: Settings2,
 } satisfies Record<NavItem["icon"], typeof LayoutDashboard>;
+
+/* Dua komponen berikut memakai primitif dialog Radix yang cukup berat.
+   Keduanya dimuat malas: laci navigasi hanya saat menu ponsel dibuka, dan
+   popup pengumuman hanya saat memang ada pengumuman untuk ditampilkan. */
+const MobileNav = dynamic(
+  () => import("@/components/layout/mobile-nav").then((m) => m.MobileNav),
+  { ssr: false }
+);
+
+const AnnouncementPopup = dynamic(
+  () =>
+    import("@/components/announcements/announcement-popup").then(
+      (m) => m.AnnouncementPopup
+    ),
+  { ssr: false }
+);
 
 interface DashboardShellProps {
   children: React.ReactNode;
@@ -110,6 +125,17 @@ export function DashboardShell({
 }: DashboardShellProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileOpened, setMobileOpened] = useState(false);
+
+  // Di layar ponsel, pemanasan potongan laci navigasi setelah halaman siap
+  // supaya pembukaan pertama terasa instan. Di layar lebar tidak diunduh.
+  useEffect(() => {
+    if (!window.matchMedia("(max-width: 1023px)").matches) return;
+    const timer = window.setTimeout(() => {
+      void import("@/components/layout/mobile-nav");
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const visibleGroups = useMemo(
     () =>
@@ -293,7 +319,10 @@ export function DashboardShell({
             type="button"
             variant="ghost"
             size="icon"
-            onClick={() => setMobileOpen(true)}
+            onClick={() => {
+              setMobileOpened(true);
+              setMobileOpen(true);
+            }}
             aria-label="Buka menu navigasi"
             className="size-9 shrink-0"
           >
@@ -331,15 +360,12 @@ export function DashboardShell({
         </footer>
       </div>
 
-      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent
-          side="left"
-          className="w-[290px] gap-0 border-sidebar-border bg-sidebar p-0 sm:w-[320px]"
+      {mobileOpened ? (
+        <MobileNav
+          open={mobileOpen}
+          onOpenChange={setMobileOpen}
+          brandName={branding.name}
         >
-          <SheetTitle className="sr-only">Menu navigasi</SheetTitle>
-          <SheetDescription className="sr-only">
-            Navigasi halaman {branding.name} sesuai izin akun.
-          </SheetDescription>
           <div className="flex h-[76px] shrink-0 items-center border-b border-sidebar-border/80 px-5">
             <Logo
               size={40}
@@ -350,10 +376,12 @@ export function DashboardShell({
           </div>
           {renderNavigation("Navigasi utama (ponsel)")}
           {userFooter}
-        </SheetContent>
-      </Sheet>
+        </MobileNav>
+      ) : null}
 
-      <AnnouncementPopup announcements={announcements} />
+      {announcements.length > 0 ? (
+        <AnnouncementPopup announcements={announcements} />
+      ) : null}
       <AutoRefresh />
     </div>
   );

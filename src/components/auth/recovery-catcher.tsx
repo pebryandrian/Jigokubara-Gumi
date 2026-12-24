@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import { createClient } from "@/lib/supabase/client";
 
 const RECOVERY_TARGET = "/atur-ulang-sandi";
 
@@ -35,16 +34,24 @@ export function RecoveryCatcher() {
       const type = params.get("type");
 
       if (accessToken && refreshToken && type === "recovery") {
-        const supabase = createClient();
-        void supabase.auth
-          .setSession({ access_token: accessToken, refresh_token: refreshToken })
-          .then(({ error }) => {
-            window.location.replace(
-              error
-                ? `${origin}/login?error=auth`
-                : `${origin}${RECOVERY_TARGET}`
-            );
-          });
+        // Supabase browser client berat (~68 KB gzip). Dimuat malas hanya
+        // saat fragmen pemulihan benar-benar ada, agar tidak ikut ke setiap
+        // halaman.
+        void import("@/lib/supabase/client").then(({ createClient }) => {
+          const supabase = createClient();
+          return supabase.auth
+            .setSession({
+              access_token: accessToken,
+              refresh_token: refreshToken,
+            })
+            .then(({ error }) => {
+              window.location.replace(
+                error
+                  ? `${origin}/login?error=auth`
+                  : `${origin}${RECOVERY_TARGET}`
+              );
+            });
+        });
         return;
       }
     }

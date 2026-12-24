@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { BrandLockup } from "@/components/layout/brand-lockup";
 import { KotakitaLogo } from "@/components/layout/kotakita-logo";
+import { AuthFormFrame } from "@/components/auth/auth-form-frame";
 
 export const metadata: Metadata = {
   title: "Akses",
@@ -109,7 +110,10 @@ export default function AuthLayout({
         </div>
 
         <div className="relative flex flex-1 items-center justify-center py-8">
-          <div className="w-full max-w-md">
+          {/* Bingkai ini membesar di halaman pendaftaran dan mengecil kembali
+              di halaman masuk; ukurannya dianimasikan halus oleh
+              `AuthFormFrame`. */}
+          <AuthFormFrame>
             {children}
             <p className="mt-8 flex flex-col items-center gap-2 text-center text-xs text-muted-foreground">
               <Link
@@ -122,7 +126,7 @@ export default function AuthLayout({
                 Lingkungan internal · Hanya untuk anggota Jigokubara-Gumi
               </span>
             </p>
-          </div>
+          </AuthFormFrame>
         </div>
       </main>
     </div>

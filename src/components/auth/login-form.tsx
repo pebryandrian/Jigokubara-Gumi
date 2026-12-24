@@ -3,22 +3,14 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2, MessageCircle } from "lucide-react";
 import { loginAction } from "@/app/(auth)/actions";
-import { loginSchema, type LoginInput } from "@/lib/validations";
-import { createClient } from "@/lib/supabase/client";
+import { lazyZodResolver } from "@/lib/lazy-zod";
+import type { LoginInput } from "@/lib/validations";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
+import { Form, FormField } from "@/components/ui/form";
+import { FloatingField } from "@/components/auth/floating-field";
 import { GoldDivider } from "@/components/layout/gold-divider";
 
 interface LoginFormProps {
@@ -42,7 +34,9 @@ export function LoginForm({
   const [discordPending, setDiscordPending] = useState(false);
 
   const form = useForm<LoginInput>({
-    resolver: zodResolver(loginSchema),
+    resolver: lazyZodResolver<LoginInput>(() =>
+      import("@/lib/validations").then((m) => m.loginSchema)
+    ),
     defaultValues: { email: "", password: "" },
   });
 
@@ -61,6 +55,8 @@ export function LoginForm({
     setDiscordPending(true);
 
     try {
+      // Hanya dimuat saat tombol Discord ditekan; login biasa lewat aksi server.
+      const { createClient } = await import("@/lib/supabase/client");
       const supabase = createClient();
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "discord",
@@ -127,19 +123,12 @@ export function LoginForm({
               control={form.control}
               name="email"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Email</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="email"
-                      autoComplete="email"
-                      placeholder="nama@email.com"
-                      className="h-10"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
+                <FloatingField
+                  label="Email"
+                  type="email"
+                  autoComplete="email"
+                  {...field}
+                />
               )}
             />
 
@@ -147,30 +136,23 @@ export function LoginForm({
               control={form.control}
               name="password"
               render={({ field }) => (
-                <FormItem>
-                  <div className="flex items-center justify-between gap-2">
-                    <FormLabel>Kata Sandi</FormLabel>
+                <FloatingField
+                  label="Kata Sandi"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  action={
                     <Link
                       href="/lupa-sandi"
                       className="text-xs font-medium text-gold/90 underline-offset-4 transition-colors hover:text-gold hover:underline"
                     >
                       Lupa kata sandi?
                     </Link>
-                  </div>
-                  <div className="relative">
-                    <FormControl>
-                      <Input
-                        type={showPassword ? "text" : "password"}
-                        autoComplete="current-password"
-                        placeholder="Masukkan kata sandi"
-                        className="h-10 pr-10"
-                        {...field}
-                      />
-                    </FormControl>
+                  }
+                  trailing={
                     <button
                       type="button"
                       onClick={() => setShowPassword((value) => !value)}
-                      className="absolute top-1/2 right-2 -translate-y-1/2 rounded-sm p-1.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                      className="rounded-sm p-1.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                       aria-label={
                         showPassword
                           ? "Sembunyikan kata sandi"
@@ -183,9 +165,9 @@ export function LoginForm({
                         <Eye className="size-4" />
                       )}
                     </button>
-                  </div>
-                  <FormMessage />
-                </FormItem>
+                  }
+                  {...field}
+                />
               )}
             />
 
