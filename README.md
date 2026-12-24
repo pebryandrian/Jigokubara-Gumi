@@ -601,13 +601,14 @@ diserahkan:
   **antrean baru** (withdraw/preorder, laporan setoran wajib, laporan crafting,
   transaksi bisnis) dan **kabar kejadian**: keputusan (withdraw, setoran,
   crafting, bisnis disetujui/ditolak, lengkap dengan alasan penolakan),
-  pendapatan dibayar, pengumuman baru, dan pendaftar anggota baru. Mention role
-  (`DISCORD_MENTION_ROLE_ID`) hanya dipasang pada antrean baru, pendaftar baru,
-  dan pesan uji. Atur `DISCORD_WEBHOOK_URL` (dan opsional
-  `DISCORD_MENTION_ROLE_ID`) di environment server. Pengiriman berjalan setelah
-  respons (`after`) sehingga tidak memperlambat anggota; kegagalan Discord
-  tidak menggagalkan aksi. Tombol **Kirim pesan uji** ada di `/settings`
-  (khusus Oyabun). Rinciannya di `docs/ASSUMPTIONS.md` Fase 41 & 43.
+  pendapatan dibayar, pelunasan withdraw, pengumuman baru, dan pendaftar
+  anggota baru. Mention role (`DISCORD_MENTION_ROLE_ID`) hanya dipasang pada
+  antrean baru, pendaftar baru, dan pesan uji. Atur `DISCORD_WEBHOOK_URL` (dan
+  opsional `DISCORD_MENTION_ROLE_ID`) di environment server. Pengiriman
+  berjalan setelah respons (`after`) sehingga tidak memperlambat anggota;
+  kegagalan Discord tidak menggagalkan aksi. Tombol **Kirim pesan uji** ada di
+  `/settings` (khusus Oyabun). Rekap otomatis mingguan/bulanan di bagian 7r.
+  Rinciannya di `docs/ASSUMPTIONS.md` Fase 41, 43 & 44.
 - **Tautan reset sandi oleh Oyabun**: `/organization` → Aksi (⋯) → **Tautan
   reset sandi** untuk anggota aktif. Lihat bagian 7q.
 
@@ -1031,6 +1032,39 @@ ke anggota (Discord/WhatsApp). Tautan/token tidak disimpan di database;
 pembuatannya dicatat di audit log (`member.reset_link`). Fitur ini berguna
 karena email bawaan Supabase sering dibatasi sehingga tidak sampai ke anggota.
 
+## 7r. Rekap Discord otomatis (Fase 44)
+
+Workflow `.github/workflows/discord-recap.yml` diperiksa setiap hari pukul
+00:00 WIB (17:00 UTC) dan hanya mengirim:
+
+- **Rekap mingguan** setiap hari Senin untuk 7 hari penuh sebelumnya
+  (Senin–Minggu),
+- **Rekap bulanan** setiap tanggal 1 untuk bulan kalender sebelumnya.
+
+Isi rekap: anggota baru aktif, withdraw disetujui/selesai, setoran diverifikasi
+beserta nominalnya, crafting disetujui, transaksi bisnis disetujui, pendapatan
+dibayar beserta totalnya, dan saldo brankas (Uang Putih & Uang Merah). Rekap
+tidak me-mention role. Tautan mengarah ke `/dashboard`, footer
+"Jigokubara-Gumi · Rekap"; semua periode mengikuti WIB.
+
+Secret GitHub yang dipakai: `NEXT_PUBLIC_SUPABASE_URL` dan
+`SUPABASE_SERVICE_ROLE_KEY` (sudah diisi untuk backup) serta
+`DISCORD_WEBHOOK_URL` (tambahkan di **Settings → Secrets and variables →
+Actions**). Opsional: `DISCORD_RECAP_WEBHOOK_URL` bila rekap ingin dikirim ke
+channel Discord yang berbeda dari notifikasi lain.
+
+Uji manual: **Actions → Rekap Discord → Run workflow**, pilih `mingguan`,
+`bulanan`, atau `otomatis`. Di komputer sendiri:
+
+```bash
+npm run recap -- --mingguan --kering  # tampilkan payload tanpa mengirim
+npm run recap -- --bulanan            # kirim; butuh DISCORD_WEBHOOK_URL di .env.local
+```
+
+`--akhir=YYYY-MM-DD` dipakai untuk menguji periode tertentu. Pelunasan hutang
+withdraw (`settleOrderPaymentAction`) juga mengirim embed "Pelunasan Withdraw"
+ke webhook yang sama.
+
 ## 8. Database
 
 ### Tabel
@@ -1142,6 +1176,7 @@ npm run test:discord  # uji pembentuk pesan webhook Discord
 npm run test       # semua uji di atas + test:db
 npm run check:migrations  # cek migrasi mana yang belum dijalankan di Supabase live
 npm run backup     # backup seluruh tabel ke backups/<waktu>/ (JSON + CSV)
+npm run recap -- --mingguan --kering  # pratinjau rekap Discord tanpa mengirim
 npm run check:supabase  # cek koneksi, tabel, seed, RPC ke proyek Supabase nyata
 npm run check:security  # uji RLS/RPC memakai akun uji (butuh akun di docs/TEST_ACCOUNTS.md)
 node scripts/build-apply-all.mjs  # gabungkan ulang supabase/apply_all.sql
@@ -1149,7 +1184,7 @@ node scripts/build-apply-all.mjs  # gabungkan ulang supabase/apply_all.sql
 
 Hasil verifikasi terakhir: **lint, typecheck, build lulus**, **315 pemeriksaan
 database offline + 9 CSV + 7 tanggal + 13 stok + 7 konversi pcs + 4 ikon amunisi
-+ 8 pengalihan + 20 Discord
++ 8 pengalihan + 27 Discord
 lulus**, serta
 **`check:supabase` dan `check:security` (48 pemeriksaan) lulus terhadap proyek
 Supabase nyata** (lihat `docs/TESTING.md`).
@@ -1209,7 +1244,8 @@ Langkah yang sudah dilakukan:
    - `DISCORD_WEBHOOK_URL` + opsional `DISCORD_MENTION_ROLE_ID` — tambahkan
      sendiri di Vercel → Settings → Environment Variables (Production) untuk
      mengaktifkan notifikasi Discord (antrean baru, keputusan, pengumuman,
-     pendaftar, pendapatan).
+     pendaftar, pendapatan, pelunasan). Rekap berkala memakai
+     `.github/workflows/discord-recap.yml` (lihat bagian 7r).
 3. `vercel --prod` → build lulus, domain produksi aktif.
 
 Langkah manual yang masih harus dilakukan di dashboard:

@@ -130,6 +130,64 @@ export async function notifyOrderDecision(
   }
 }
 
+export async function notifyOrderPaymentSettled(
+  orderId: string
+): Promise<void> {
+  if (!isDiscordNotificationConfigured()) return;
+  try {
+    const admin = createAdminClient();
+    const { data } = await admin
+      .from("orders")
+      .select(
+        "payment_status, total_bersih, total_kotor, order_items(item_name, quantity, unit), profile:profiles!orders_user_id_fkey(ic_name, username, rank:ranks(name))"
+      )
+      .eq("id", orderId)
+      .maybeSingle();
+
+    const row = data as {
+      payment_status: string;
+      total_bersih: number | string | null;
+      total_kotor: number | string | null;
+      order_items:
+        | { item_name: string; quantity: number; unit: ItemUnit }[]
+        | null;
+      profile: ProfileJoin | ProfileJoin[] | null;
+    } | null;
+
+    if (!row || row.payment_status !== "lunas") return;
+
+    const lines = (row.order_items ?? []).map(
+      (item) =>
+        `${item.item_name} × ${formatNumber(item.quantity)} ${unitLabel(item.unit)}`
+    );
+
+    const fields: { name: string; value: string }[] = [];
+    const bersih = Number(row.total_bersih ?? 0);
+    const kotor = Number(row.total_kotor ?? 0);
+    if (bersih > 0) {
+      fields.push({ name: "Uang Putih", value: formatCurrency(bersih) });
+    }
+    if (kotor > 0) {
+      fields.push({ name: "Uang Merah", value: formatCurrency(kotor) });
+    }
+    if (fields.length === 0) {
+      fields.push({ name: "Total", value: formatCurrency(0) });
+    }
+
+    queueDiscordEvent({
+      title: "Pelunasan Withdraw",
+      tone: "approved",
+      actor: toActor(row.profile),
+      lines,
+      fields,
+      note: "Pembayaran ditandai lunas dan pemasukan sudah masuk ke brankas.",
+      url: `${getSiteUrl()}/orders`,
+    });
+  } catch (error) {
+    console.error("Notifikasi Discord (pelunasan withdraw) gagal:", error);
+  }
+}
+
 export async function notifyDepositDecision(
   depositIds: string[],
   approve: boolean,

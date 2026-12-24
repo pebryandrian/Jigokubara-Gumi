@@ -10,7 +10,10 @@ import {
   isDiscordNotificationConfigured,
   queueDiscordNotification,
 } from "@/lib/discord";
-import { notifyOrderDecision } from "@/lib/discord-events";
+import {
+  notifyOrderDecision,
+  notifyOrderPaymentSettled,
+} from "@/lib/discord-events";
 import { formatNumber } from "@/lib/utils";
 import { ITEM_UNIT_LABELS, type CurrencyKind, type ItemUnit } from "@/types";
 import {
@@ -348,11 +351,26 @@ export async function settleOrderPaymentAction(input: {
   }
 
   const supabase = await createClient();
+  const { data: beforeData } = await supabase
+    .from("orders")
+    .select("payment_status")
+    .eq("id", parsed.data.order_id)
+    .maybeSingle();
+  const wasUnpaid =
+    (beforeData as { payment_status?: string } | null)?.payment_status ===
+    "hutang";
+
   const { error } = await supabase.rpc("settle_order_payment", {
     p_order_id: parsed.data.order_id,
   });
 
   if (error) return { error: mapRpcError(error.message) };
+
+  // RPC idempoten: order yang sudah lunas tidak berubah lagi, jadi hanya
+  // order yang benar-benar baru dilunasi yang dikabarkan ke Discord.
+  if (wasUnpaid) {
+    await notifyOrderPaymentSettled(parsed.data.order_id);
+  }
 
   revalidateOrders();
   return {

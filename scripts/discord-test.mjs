@@ -9,6 +9,11 @@ import {
   formatQueueLines,
   isDiscordWebhookUrl,
 } from "../src/lib/discord-format.ts";
+import {
+  buildRecapPayload,
+  resolveRecapPeriod,
+  wibToday,
+} from "../src/lib/discord-recap.ts";
 
 let checks = 0;
 
@@ -261,6 +266,143 @@ check("kejadian tanpa baris tidak menambah field Barang", () => {
     embed.fields.map((f) => f.name),
     ["Calon anggota"]
   );
+});
+
+check("footer embed kejadian dapat disesuaikan", () => {
+  const custom = buildEventEmbed(
+    { ...eventBase, footer: "Jigokubara-Gumi · Rekap" },
+    NOW
+  );
+  assert.equal(custom.footer.text, "Jigokubara-Gumi · Rekap");
+  const fallback = buildEventEmbed({ ...eventBase, footer: "   " }, NOW);
+  assert.equal(fallback.footer.text, "Jigokubara-Gumi · Notifikasi");
+});
+
+check("wibToday mengikuti batas hari WIB", () => {
+  assert.equal(wibToday(new Date("2026-12-20T16:59:59.000Z")), "2026-12-20");
+  assert.equal(wibToday(new Date("2026-12-20T17:00:00.000Z")), "2026-12-21");
+});
+
+check("periode rekap mingguan: 7 hari penuh sebelum hari ini", () => {
+  const period = resolveRecapPeriod("mingguan", "2026-12-21");
+  assert.equal(period.startDate, "2026-12-14");
+  assert.equal(period.endDate, "2026-12-21");
+  assert.equal(period.startIso, "2026-12-14T00:00:00+07:00");
+  assert.equal(period.endIso, "2026-12-21T00:00:00+07:00");
+  assert.equal(period.label, "14–20 Des 2026");
+});
+
+check("periode rekap mingguan lintas tahun", () => {
+  const period = resolveRecapPeriod("mingguan", "2027-01-04");
+  assert.equal(period.startDate, "2026-12-28");
+  assert.equal(period.endDate, "2027-01-04");
+  assert.equal(period.label, "28 Des 2026 – 3 Jan 2027");
+});
+
+check("periode rekap bulanan: bulan kalender sebelumnya", () => {
+  const desember = resolveRecapPeriod("bulanan", "2027-01-01");
+  assert.equal(desember.startDate, "2026-12-01");
+  assert.equal(desember.endDate, "2027-01-01");
+  assert.equal(desember.startIso, "2026-12-01T00:00:00+07:00");
+  assert.equal(desember.endIso, "2027-01-01T00:00:00+07:00");
+  assert.equal(desember.label, "Desember 2026");
+
+  const februari = resolveRecapPeriod("bulanan", "2026-03-15");
+  assert.equal(februari.startDate, "2026-02-01");
+  assert.equal(februari.endDate, "2026-03-01");
+  assert.equal(februari.label, "Februari 2026");
+});
+
+check("payload rekap: judul, nada, field, footer, url", () => {
+  const period = resolveRecapPeriod("mingguan", "2026-12-21");
+  const payload = buildRecapPayload({
+    period,
+    siteUrl: "https://jigokubara-gumi.vercel.app/",
+    stats: {
+      newMembers: 3,
+      approvedOrders: 5,
+      verifiedDeposits: 12,
+      depositValueText: "$KK1.250.000",
+      approvedCrafting: 2,
+      approvedBusiness: 1,
+      paidPayrolls: 4,
+      payrollTotalText: "$KK850.000",
+      treasuryPutihText: "$KK9.000.000",
+      treasuryMerahText: "$KK2.500.000",
+    },
+  });
+  const embed = buildEventEmbed(payload, NOW);
+  assert.equal(embed.title, "Rekap Mingguan");
+  assert.equal(embed.color, 0x60a5fa);
+  assert.equal(embed.description, "Aktivitas organisasi 14–20 Des 2026 (WIB).");
+  assert.equal(embed.footer.text, "Jigokubara-Gumi · Rekap");
+  assert.equal(embed.url, "https://jigokubara-gumi.vercel.app/dashboard");
+  assert.deepEqual(
+    embed.fields.map((field) => field.name),
+    [
+      "Anggota baru",
+      "Withdraw",
+      "Setoran",
+      "Crafting",
+      "Bisnis",
+      "Pendapatan",
+      "Saldo brankas",
+    ]
+  );
+  assert.equal(embed.fields[0].value, "3 anggota");
+  assert.equal(embed.fields[1].value, "5 disetujui/selesai");
+  assert.equal(embed.fields[2].value, "12 diverifikasi · $KK1.250.000");
+  assert.equal(embed.fields[4].value, "1 disetujui");
+  assert.equal(embed.fields[5].value, "4 dibayar · $KK850.000");
+  assert.equal(
+    embed.fields[6].value,
+    "Uang Putih $KK9.000.000\nUang Merah $KK2.500.000"
+  );
+
+  const bulanan = buildRecapPayload({
+    period: resolveRecapPeriod("bulanan", "2027-01-01"),
+    siteUrl: "https://jigokubara-gumi.vercel.app",
+    stats: {
+      newMembers: 0,
+      approvedOrders: 0,
+      verifiedDeposits: 0,
+      depositValueText: "$KK0",
+      approvedCrafting: 0,
+      approvedBusiness: 0,
+      paidPayrolls: 0,
+      payrollTotalText: "$KK0",
+      treasuryPutihText: "$KK0",
+      treasuryMerahText: "$KK0",
+    },
+  });
+  assert.equal(bulanan.title, "Rekap Bulanan");
+  assert.equal(bulanan.tone, "gold");
+  assert.equal(bulanan.description, "Aktivitas organisasi Desember 2026 (WIB).");
+});
+
+check("rekap tidak me-mention role walau ID tersedia", () => {
+  const payload = buildRecapPayload({
+    period: resolveRecapPeriod("mingguan", "2026-12-21"),
+    siteUrl: "https://jigokubara-gumi.vercel.app",
+    stats: {
+      newMembers: 0,
+      approvedOrders: 0,
+      verifiedDeposits: 0,
+      depositValueText: "$KK0",
+      approvedCrafting: 0,
+      approvedBusiness: 0,
+      paidPayrolls: 0,
+      payrollTotalText: "$KK0",
+      treasuryPutihText: "$KK0",
+      treasuryMerahText: "$KK0",
+    },
+  });
+  const body = buildEventWebhookBody(payload, {
+    mentionRoleId: "123456789012345678",
+    now: NOW,
+  });
+  assert.equal("content" in body, false);
+  assert.equal(body.embeds[0].fields[0].value, "0 anggota");
 });
 
 console.log(`\nDISCORD LULUS — ${checks} pemeriksaan`);

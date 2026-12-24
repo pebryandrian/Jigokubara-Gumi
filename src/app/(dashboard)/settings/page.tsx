@@ -168,7 +168,7 @@ export default async function SettingsPage() {
             <CardContent className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs text-muted-foreground">
-                  Antrean baru, keputusan, pengumuman, pendaftar
+                  Antrean baru, keputusan, pendaftar, rekap
                 </span>
                 <Badge
                   variant="outline"

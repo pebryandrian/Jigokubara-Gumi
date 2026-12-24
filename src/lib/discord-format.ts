@@ -1,8 +1,8 @@
 /**
- * Pembentuk pesan webhook Discord: notifikasi antrean baru dan kabar
- * kejadian (keputusan, pendapatan, pengumuman, pendaftaran).
- * Dipisah dari pengirim (`src/lib/discord.ts`) supaya bisa diuji tanpa
- * jaringan dan tanpa Next.js (lihat `scripts/discord-test.mjs`).
+ * Pembentuk pesan webhook Discord: notifikasi antrean baru, kabar
+ * kejadian (keputusan, pendapatan, pengumuman, pendaftaran), dan rekap
+ * berkala. Dipisah dari pengirim (`src/lib/discord.ts`) supaya bisa diuji
+ * tanpa jaringan dan tanpa Next.js (lihat `scripts/discord-test.mjs`).
  */
 
 export type DiscordQueueKind = "withdraw" | "setoran" | "crafting" | "bisnis";
@@ -26,6 +26,8 @@ export interface DiscordEventPayload {
   /** Bidang tambahan, mis. { name: "Alasan", value: "..." }. */
   fields?: { name: string; value: string }[];
   note?: string | null;
+  /** Teks footer; bawaan "Jigokubara-Gumi · Notifikasi". */
+  footer?: string;
   /** Tautan absolut ke halaman terkait. */
   url: string;
 }
@@ -238,7 +240,7 @@ export function buildEventEmbed(
       : {}),
     color: TONE_COLORS[payload.tone],
     fields,
-    footer: { text: EVENT_FOOTER_TEXT },
+    footer: { text: (payload.footer ?? "").trim() || EVENT_FOOTER_TEXT },
     timestamp: now.toISOString(),
   };
 }
@@ -296,7 +298,7 @@ export function buildTestWebhookBody(
     title: "Uji Notifikasi Discord",
     url: `${base}/persetujuan`,
     description:
-      "Webhook tersambung. Pengajuan baru, keputusan, pendapatan, pengumuman, dan pendaftar baru akan dikirim ke channel ini.",
+      "Webhook tersambung. Pengajuan baru, keputusan, pendapatan, pengumuman, pendaftar baru, dan rekap berkala akan dikirim ke channel ini.",
     color: COLORS.withdraw,
     fields: [],
     footer: { text: FOOTER_TEXT },

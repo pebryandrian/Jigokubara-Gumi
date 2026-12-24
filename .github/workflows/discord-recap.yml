@@ -1,0 +1,92 @@
+name: Rekap Discord
+
+on:
+  schedule:
+    # Diperiksa setiap hari 00:00 WIB (17:00 UTC). Workflow hanya mengirim
+    # rekap mingguan pada hari Senin dan rekap bulanan pada tanggal 1 (WIB).
+    - cron: "0 17 * * *"
+  workflow_dispatch:
+    inputs:
+      jenis:
+        description: "Jenis rekap yang dikirim"
+        required: true
+        default: "mingguan"
+        type: choice
+        options:
+          - mingguan
+          - bulanan
+          - otomatis
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rekap-discord
+  cancel-in-progress: false
+
+jobs:
+  recap:
+    name: Kirim rekap Discord
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Periksa rahasia
+        env:
+          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          WEBHOOK_REKAP: ${{ secrets.DISCORD_RECAP_WEBHOOK_URL }}
+          WEBHOOK_UTAMA: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          missing=0
+          if [ -z "$SUPABASE_URL" ]; then
+            echo "::error::Secret NEXT_PUBLIC_SUPABASE_URL belum diatur di GitHub."
+            missing=1
+          fi
+          if [ -z "$SERVICE_KEY" ]; then
+            echo "::error::Secret SUPABASE_SERVICE_ROLE_KEY belum diatur di GitHub."
+            missing=1
+          fi
+          if [ -z "$WEBHOOK_REKAP" ] && [ -z "$WEBHOOK_UTAMA" ]; then
+            echo "::error::Secret DISCORD_WEBHOOK_URL (atau DISCORD_RECAP_WEBHOOK_URL) belum diatur di GitHub."
+            missing=1
+          fi
+          exit $missing
+
+      - name: Kirim rekap
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          DISCORD_RECAP_WEBHOOK_URL: ${{ secrets.DISCORD_RECAP_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          NEXT_PUBLIC_SITE_URL: https://jigokubara-gumi.vercel.app
+          JENIS: ${{ inputs.jenis || 'otomatis' }}
+        run: |
+          set -euo pipefail
+          if [ "$JENIS" != "otomatis" ]; then
+            node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/discord-recap.mjs "--$JENIS"
+            exit 0
+          fi
+
+          HARI=$(TZ=Asia/Jakarta date +%u)
+          TGL=$(TZ=Asia/Jakarta date +%d)
+          dikirim=0
+
+          if [ "$TGL" = "01" ]; then
+            node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/discord-recap.mjs --bulanan
+            dikirim=1
+          fi
+          if [ "$HARI" = "1" ]; then
+            node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/discord-recap.mjs --mingguan
+            dikirim=1
+          fi
+          if [ "$dikirim" = "0" ]; then
+            echo "Bukan jadwal rekap (Senin atau tanggal 1 WIB); tidak ada yang dikirim."
+          fi

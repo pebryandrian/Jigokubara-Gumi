@@ -1623,12 +1623,46 @@ paling aman untuk keamanan dan operasional organisasi.
      (satu URL, `unoptimized`) dipertahankan; penghematan dicapai dengan
      mengecilkan berkas sumbernya.
 
+## Fase 44 - Rekap Discord berkala & notifikasi pelunasan withdraw
+
+279. **Rekap mingguan/bulanan** (`src/lib/discord-recap.ts` modul murni,
+     `scripts/discord-recap.mjs`, `.github/workflows/discord-recap.yml`).
+     Workflow diperiksa harian 17:00 UTC (00:00 WIB); hari Senin mengirim rekap
+     7 hari penuh sebelumnya, tanggal 1 mengirim rekap bulan kalender sebelumnya
+     (keduanya bila bertepatan). Periode WIB. Angka diambil lewat REST service
+     role: anggota aktif baru (`profiles.created_at`), withdraw
+     disetujui/selesai (`orders.decided_at`), setoran diverifikasi
+     (`deposits.verified_at` + total `value`), crafting/bisnis disetujui
+     (`decided_at`), pendapatan dibayar (`payrolls.created_at` + total), dan
+     saldo `treasury_overview`. Embed memakai nada info (mingguan) / emas
+     (bulanan), footer "Jigokubara-Gumi · Rekap", tanpa mention role, tautan
+     `/dashboard`. Footer kustom ditambahkan sebagai `footer?` pada
+     `DiscordEventPayload` di `discord-format.ts`. Rahasia GitHub:
+     `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
+     `DISCORD_WEBHOOK_URL` (atau `DISCORD_RECAP_WEBHOOK_URL` untuk channel
+     khusus). Skrip mendukung `--mingguan`, `--bulanan`, `--kering`,
+     `--akhir=YYYY-MM-DD`; workflow manual lewat `workflow_dispatch` (`jenis`:
+     mingguan/bulanan/otomatis). Log workflow tidak mencetak angka rinci karena
+     repo publik; mode `--kering` di lokal mencetak payload lengkap.
+280. **Pelunasan withdraw** (`notifyOrderPaymentSettled`): dipanggil dari
+     `settleOrderPaymentAction` hanya bila status sebelumnya `hutang`, sehingga
+     RPC idempoten tidak mengirim notifikasi ganda. Embed "Pelunasan Withdraw"
+     (nada disetujui) berisi anggota, barang, Uang Putih/Merah, catatan
+     pemasukan ke brankas, dan tautan `/orders`; tanpa mention.
+281. **Pengujian**: `npm run test:discord` naik menjadi 27 pemeriksaan (batas
+     hari WIB, periode mingguan/bulanan lintas bulan/tahun, payload rekap,
+     footer kustom, tanpa mention). Uji lokal: `npm run recap -- --mingguan
+     --kering` dan `--bulanan --kering` terhadap data live; pengiriman diuji ke
+     server webhook tiruan lokal (1 pesan, url `/dashboard`). Pelunasan withdraw
+     tidak diuji ke data live karena baris order/audit tidak dapat dihapus;
+     ditutup typecheck + unit test.
+
 ## Fase berikutnya (belum dikerjakan)
 
-119. Notifikasi Discord sudah mencakup antrean baru dan kabar kejadian
-     (keputusan, pendapatan dibayar, pengumuman baru, pendaftar baru) sejak
-     Fase 41 & 43. Yang belum: rekap otomatis mingguan/bulanan ke Discord dan
-     notifikasi pelunasan hutang withdraw (`settleOrderPaymentAction`).
+119. Notifikasi Discord kini lengkap: antrean baru, kabar kejadian (Fase 41 &
+     43), pelunasan withdraw, serta rekap mingguan/bulanan (Fase 44). Yang
+     belum: 2FA Oyabun dan pencarian global; lihat item 120-121 untuk ekspor
+     PDF/Excel dan gambar barang yang belum ada.
 120. Ekspor CSV dan ringkasan statistik dashboard sudah dikerjakan pada Fase 11;
      yang belum ada adalah ekspor PDF/Excel asli dan grafik tren waktu.
 121. Sembilan barang belum punya berkas gambar: Bulu Babi, Bulu Rubah, Kotoran
