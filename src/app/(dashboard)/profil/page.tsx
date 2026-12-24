@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { AtSign, CalendarDays, IdCard, KeyRound, Mail, ShieldCheck } from "lucide-react";
 import { requireActiveMember } from "@/lib/permissions";
+import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/layout/page-header";
 import { PasswordForm } from "@/components/profile/password-form";
+import { MfaCard } from "@/components/profile/mfa-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -10,17 +12,29 @@ import { formatDate, getInitials } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Profil Saya" };
 
+async function getMfaEnabled(): Promise<boolean> {
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.auth.mfa.listFactors();
+    if (error) return false;
+    return data.totp.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 export default async function ProfilePage() {
   const current = await requireActiveMember();
   const { profile, user } = current;
   const displayName = profile.ic_name || profile.username;
+  const mfaEnabled = current.isOyabun ? await getMfaEnabled() : false;
 
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Akun"
         title="Profil Saya"
-        description="Data akun dan kata sandi."
+        description="Data akun, kata sandi, dan keamanan."
       />
 
       <Card className="surface-panel border-gold/15">
@@ -108,6 +122,8 @@ export default async function ProfilePage() {
           </CardContent>
         </Card>
       </div>
+
+      {current.isOyabun ? <MfaCard enabled={mfaEnabled} /> : null}
     </div>
   );
 }

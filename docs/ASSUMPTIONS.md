@@ -1657,12 +1657,57 @@ paling aman untuk keamanan dan operasional organisasi.
      tidak diuji ke data live karena baris order/audit tidak dapat dihapus;
      ditutup typecheck + unit test.
 
+## Fase 45 - Verifikasi dua langkah (2FA) Oyabun
+
+282. **TOTP bawaan Supabase Auth**, tanpa migrasi database dan tanpa pustaka
+     baru. Pendaftaran di `/profil` (kartu "Verifikasi dua langkah (2FA)",
+     khusus Oyabun): `mfa.enroll({ factorType: "totp", friendlyName/issuer:
+     "Jigokubara-Gumi" })` mengembalikan QR + secret sekali tampil; konfirmasi
+     memakai `mfa.challengeAndVerify` sehingga sesi naik ke `aal2`. Faktor
+     belum terverifikasi dari percobaan yang dibatalkan dibersihkan saat mulai
+     ulang. Menonaktifkan wajib kode 6 digit yang valid; semua faktor TOTP
+     dihapus. Audit `member.mfa_enabled` / `member.mfa_disabled` lewat service
+     role (tanpa QR/secret). Kode QR Supabase berisi SVG mentah dengan spasi dan
+     baris baru; UI meng-encode ulang menjadi data URI yang aman (Next Image
+     menolak data URI semacam itu).
+283. **Penegakan aal2**:
+     - `src/lib/mfa.ts` (murni, diuji `scripts/mfa-test.mjs`): `hasVerifiedTotp`,
+       `needsMfaChallenge` (`nextLevel === "aal2"` dan `currentLevel !== "aal2"`),
+       `safeMfaNext` (menolak tautan luar, loop `/verifikasi-2fa`, halaman auth),
+       `mfaVerifyHref`.
+     - `src/lib/supabase/middleware.ts`: sesi dengan faktor TOTP terverifikasi
+       yang masih `aal1` dialihkan ke `/verifikasi-2fa?next=…` untuk semua
+       halaman internal; halaman auth/pemulihan/verifikasi dikecualikan agar
+       tidak loop. Memakai `getAuthenticatorAssuranceLevel()` dari sesi lokal
+       tanpa permintaan jaringan tambahan.
+     - `getCurrentUserWithPermissions()` mengembalikan `null` bila masih `aal1`
+       dengan faktor terverifikasi, sebagai lapis kedua untuk server action,
+       layout, dan `/api/export`.
+     - `loginAction` mengarahkan ke `/verifikasi-2fa` setelah kata sandi benar
+       bila akun ber-2FA. `/verifikasi-2fa` memeriksa profil aktif, faktor TOTP,
+       dan level; form `MfaVerifyForm` memanggil `verifyMfaCodeAction` (rate
+       limit 6 percobaan / 5 menit per IP+akun) lalu memuat ulang penuh agar
+       cookie `aal2` terkirim. Kode salah ditolak dengan pesan jelas.
+284. **Pemulihan darurat**: `npm run mfa:reset -- email --ya`
+     (`scripts/mfa-reset.mjs`) menghapus semua faktor TOTP lewat Supabase Admin
+     API (`auth.admin.mfa.listFactors`/`deleteFactor`) dan mengeluarkan seluruh
+     sesi akun. Tidak ada kode pemulihan di aplikasi; pemulihan dilakukan
+     pemilik server dengan service role key.
+285. **Pengujian**: 4 pemeriksaan `test:mfa`; uji browser dengan akun sementara
+     (Oyabun + Aniki) memastikan: Aniki tidak melihat kartu; daftar 2FA
+     (QR+secret) lalu kartu menjadi Aktif; login ulang diarahkan ke
+     `/verifikasi-2fa?next=…`; akses `/profil` saat `aal1` dialihkan kembali ke
+     verifikasi; kode salah ditolak; kode benar membuka `/profil` dan
+     `/organization`; nonaktifkan 2FA mengembalikan login langsung ke dashboard;
+     reset paksa CLI menghapus faktor dan login kembali tanpa 2FA. Akun uji
+     dihapus; jejak audit akun uji tersisa (insert-only).
+
 ## Fase berikutnya (belum dikerjakan)
 
-119. Notifikasi Discord kini lengkap: antrean baru, kabar kejadian (Fase 41 &
-     43), pelunasan withdraw, serta rekap mingguan/bulanan (Fase 44). Yang
-     belum: 2FA Oyabun dan pencarian global; lihat item 120-121 untuk ekspor
-     PDF/Excel dan gambar barang yang belum ada.
+119. Notifikasi Discord lengkap (Fase 41, 43, 44) dan 2FA Oyabun sudah ada
+     (Fase 45). Yang belum: pencarian global, ekspor PDF/Excel (item 120),
+     grafik tren waktu, E2E Playwright di CI, dan gambar barang yang belum ada
+     (item 121).
 120. Ekspor CSV dan ringkasan statistik dashboard sudah dikerjakan pada Fase 11;
      yang belum ada adalah ekspor PDF/Excel asli dan grafik tren waktu.
 121. Sembilan barang belum punya berkas gambar: Bulu Babi, Bulu Rubah, Kotoran

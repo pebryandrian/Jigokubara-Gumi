@@ -611,6 +611,10 @@ diserahkan:
   Rinciannya di `docs/ASSUMPTIONS.md` Fase 41, 43 & 44.
 - **Tautan reset sandi oleh Oyabun**: `/organization` → Aksi (⋯) → **Tautan
   reset sandi** untuk anggota aktif. Lihat bagian 7q.
+- **Verifikasi dua langkah (2FA) Oyabun**: `/profil` → kartu **Verifikasi dua
+  langkah (2FA)** untuk mengaktifkan TOTP (Google Authenticator/Authy). Setelah
+  aktif, login Oyabun wajib memasukkan kode 6 digit di `/verifikasi-2fa`. Lihat
+  bagian 7s.
 
 ## 7g. Fitur Fase 8 - Master Data & Pengaturan
 
@@ -1065,6 +1069,34 @@ npm run recap -- --bulanan            # kirim; butuh DISCORD_WEBHOOK_URL di .env
 withdraw (`settleOrderPaymentAction`) juga mengirim embed "Pelunasan Withdraw"
 ke webhook yang sama.
 
+## 7s. Verifikasi dua langkah (2FA) Oyabun (Fase 45)
+
+Khusus akun **Oyabun** (anggota lain tidak melihat kartunya). Memakai MFA TOTP
+bawaan Supabase Auth — tidak perlu migrasi database.
+
+- **Mengaktifkan:** `/profil` → **Verifikasi dua langkah (2FA)** → **Aktifkan
+  2FA** → pindai kode QR dengan Google Authenticator/Authy (atau salin kunci
+  rahasia) → masukkan 6 digit kode → **Verifikasi & aktifkan**. Setelah aktif,
+  kode 6 digit diminta setiap kali masuk (halaman `/verifikasi-2fa`).
+- **Menonaktifkan:** `/profil` → **Nonaktifkan 2FA** → masukkan kode 6 digit
+  yang valid.
+- **Proteksi:** semua halaman internal, server action, ekspor CSV, dan
+  `getCurrentUserWithPermissions` menolak sesi `aal1` selama akun punya faktor
+  TOTP terverifikasi. Setelah login password, sesi harus dinaikkan ke `aal2`
+  lewat kode 6 digit. Mention/percobaan kode dibatasi 6 kali per 5–10 menit.
+- **Audit:** aktivasi dan penonaktifan dicatat sebagai `member.mfa_enabled` dan
+  `member.mfa_disabled` (tanpa rahasia/QR).
+- **Kehilangan ponsel autentikator:** jalankan dari komputer yang memiliki
+  `.env.local`:
+
+  ```bash
+  npm run mfa:reset -- email-oyabun@contoh.com --ya
+  ```
+
+  Perintah ini menghapus semua faktor TOTP akun lewat Supabase Admin API dan
+  mengeluarkan seluruh sesinya. Setelah itu masuk dengan kata sandi lalu
+  daftarkan ulang 2FA di Profil Saya.
+
 ## 8. Database
 
 ### Tabel
@@ -1173,10 +1205,12 @@ npm run test:income   # uji pemasukan withdraw otomatis (0046)
 npm run test:debt     # uji perhitungan hutang putih + merah
 npm run test:trend    # uji helper tren bulanan (zona WIB)
 npm run test:discord  # uji pembentuk pesan webhook Discord
+npm run test:mfa      # uji bantuan 2FA (level aal, tujuan aman)
 npm run test       # semua uji di atas + test:db
 npm run check:migrations  # cek migrasi mana yang belum dijalankan di Supabase live
 npm run backup     # backup seluruh tabel ke backups/<waktu>/ (JSON + CSV)
 npm run recap -- --mingguan --kering  # pratinjau rekap Discord tanpa mengirim
+npm run mfa:reset -- email@contoh.com --ya  # darurat: hapus faktor 2FA akun
 npm run check:supabase  # cek koneksi, tabel, seed, RPC ke proyek Supabase nyata
 npm run check:security  # uji RLS/RPC memakai akun uji (butuh akun di docs/TEST_ACCOUNTS.md)
 node scripts/build-apply-all.mjs  # gabungkan ulang supabase/apply_all.sql
@@ -1184,7 +1218,7 @@ node scripts/build-apply-all.mjs  # gabungkan ulang supabase/apply_all.sql
 
 Hasil verifikasi terakhir: **lint, typecheck, build lulus**, **315 pemeriksaan
 database offline + 9 CSV + 7 tanggal + 13 stok + 7 konversi pcs + 4 ikon amunisi
-+ 8 pengalihan + 27 Discord
++ 8 pengalihan + 27 Discord + 4 2FA
 lulus**, serta
 **`check:supabase` dan `check:security` (48 pemeriksaan) lulus terhadap proyek
 Supabase nyata** (lihat `docs/TESTING.md`).

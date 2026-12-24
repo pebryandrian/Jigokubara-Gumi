@@ -2,6 +2,11 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { getSupabaseAnonKey, getSupabaseUrl } from "@/lib/env";
 import { isMissingSessionError } from "@/lib/supabase/session-error";
+import {
+  MFA_VERIFY_PATH,
+  needsMfaChallenge,
+  safeMfaNext,
+} from "@/lib/mfa";
 
 const AUTH_ROUTES = ["/login", "/register", "/pending"];
 const PASSWORD_ROUTES = ["/lupa-sandi", "/atur-ulang-sandi"];
@@ -25,6 +30,18 @@ const fetchWithTimeout: typeof fetch = (input, init) =>
 function isAuthCallback(pathname: string) {
   return pathname.startsWith(AUTH_CALLBACK_PREFIX);
 }
+
+/**
+ * Halaman yang boleh dibuka dengan sesi aal1 (belum lolos 2FA) supaya
+ * pengguna bisa masuk, melihat status, memulihkan sandi, atau justru
+ * menyelesaikan verifikasi. Halaman internal lain wajib aal2.
+ */
+const MFA_EXEMPT_ROUTES = [
+  MFA_VERIFY_PATH,
+  ...AUTH_ROUTES,
+  ...PASSWORD_ROUTES,
+  "/auth-error",
+];
 
 export async function updateSession(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
@@ -94,6 +111,37 @@ export async function updateSession(request: NextRequest) {
           : `?next=${encodeURIComponent(
               `${request.nextUrl.pathname}${request.nextUrl.search}`
             )}`;
+      return NextResponse.redirect(url);
+    }
+
+    /**
+     * Akun dengan faktor TOTP terverifikasi wajib menaikkan sesi ke aal2
+     * (verifikasi 2FA) sebelum membuka halaman internal. Pemeriksaan ini
+     * memakai sesi lokal (tanpa permintaan jaringan tambahan).
+     */
+    const { data: assurance, error: assuranceError } =
+      await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+
+    if (assuranceError) {
+      if (pathname === "/auth-error") return response;
+      const url = request.nextUrl.clone();
+      url.pathname = "/auth-error";
+      url.search = "?alasan=sesi";
+      return NextResponse.redirect(url);
+    }
+
+    if (
+      needsMfaChallenge(assurance) &&
+      !MFA_EXEMPT_ROUTES.includes(pathname) &&
+      !isAuthCallback(pathname)
+    ) {
+      const url = request.nextUrl.clone();
+      url.pathname = MFA_VERIFY_PATH;
+      url.search = "";
+      const target = safeMfaNext(`${pathname}${request.nextUrl.search}`);
+      if (target !== "/dashboard") {
+        url.searchParams.set("next", target);
+      }
       return NextResponse.redirect(url);
     }
 

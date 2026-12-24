@@ -4,6 +4,8 @@ export const ACTIVITY_ACTION_LABELS: Record<string, string> = {
   "member.change_rank": "Perubahan jabatan",
   "member.change_status": "Perubahan status",
   "member.reset_link": "Tautan reset sandi",
+  "member.mfa_enabled": "2FA Oyabun diaktifkan",
+  "member.mfa_disabled": "2FA Oyabun dinonaktifkan",
   "bootstrap.oyabun": "Bootstrap Oyabun",
   "category.create": "Kategori baru",
   "category.update": "Perubahan kategori",

@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "check:migrations": "node scripts/check-migrations.mjs",
     "backup": "node scripts/backup.mjs",
+    "mfa:reset": "node scripts/mfa-reset.mjs",
     "recap": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/discord-recap.mjs",
     "test:db": "node scripts/db-test.mjs && node scripts/bootstrap-test.mjs && node scripts/repair-test.mjs",
     "test:csv": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/csv-test.mjs",
@@ -26,7 +27,8 @@
     "test:debt": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/debt-test.mjs",
     "test:trend": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/trend-test.mjs",
     "test:discord": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/discord-test.mjs",
-    "test": "npm run test:csv && npm run test:dates && npm run test:stock && npm run test:pcs && npm run test:ammo && npm run test:redirect && npm run test:preorder && npm run test:income && npm run test:debt && npm run test:trend && npm run test:discord && npm run test:db",
+    "test:mfa": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/mfa-test.mjs",
+    "test": "npm run test:csv && npm run test:dates && npm run test:stock && npm run test:pcs && npm run test:ammo && npm run test:redirect && npm run test:preorder && npm run test:income && npm run test:debt && npm run test:trend && npm run test:discord && npm run test:mfa && npm run test:db",
     "check:supabase": "node scripts/check-supabase.mjs",
     "check:security": "node scripts/check-security.mjs"
   },

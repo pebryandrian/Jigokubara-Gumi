@@ -9,6 +9,25 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Kata sandi wajib diisi."),
 });
 
+export const totpCodeSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, "Kode verifikasi harus 6 angka.");
+
+export const verifyMfaSchema = z.object({
+  code: totpCodeSchema,
+  next: z.string().max(500).nullable().optional(),
+});
+
+export const confirmMfaEnrollmentSchema = z.object({
+  factor_id: z.string().trim().min(1, "Faktor 2FA tidak valid.").max(128),
+  code: totpCodeSchema,
+});
+
+export const disableMfaSchema = z.object({
+  code: totpCodeSchema,
+});
+
 export const registerSchema = z
   .object({
     ic_name: z

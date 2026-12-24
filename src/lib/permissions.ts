@@ -4,6 +4,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isMissingSessionError } from "@/lib/supabase/session-error";
+import { needsMfaChallenge } from "@/lib/mfa";
 import type { CurrentUser, PermissionCode, Profile, Rank } from "@/types";
 
 type AuthPresence = "none" | "session" | "error";
@@ -58,6 +59,19 @@ export const getCurrentUserWithPermissions = cache(
         console.error("Gagal membaca profil pengguna:", profileError?.message);
         return null;
       }
+
+      /**
+       * Lapis kedua setelah proxy: akun dengan 2FA yang sesinya masih aal1
+       * tidak dianggap masuk, sehingga server action/API tidak bisa dipakai
+       * sebelum kode 6 digit diverifikasi.
+       */
+      const { data: assurance, error: assuranceError } =
+        await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (assuranceError) {
+        console.error("Gagal memeriksa level 2FA:", assuranceError.message);
+        return null;
+      }
+      if (needsMfaChallenge(assurance)) return null;
 
       type RankPermissionJoin = {
         permissions: { code: string } | { code: string }[] | null;

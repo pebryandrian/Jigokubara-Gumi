@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSiteUrl } from "@/lib/env";
 import { notifyMemberRegistered } from "@/lib/discord-events";
+import { mfaVerifyHref, needsMfaChallenge } from "@/lib/mfa";
 import { safeNextPath } from "@/lib/redirect";
 import {
   checkRateLimit,
@@ -152,7 +153,20 @@ export async function loginAction(
 
   // Kembalikan pengguna ke halaman yang tadi dituju (mis. tautan dalam
   // menuju /persetujuan), bukan selalu ke dashboard.
-  redirect(safeNextPath(next, "/dashboard") ?? "/dashboard");
+  const target = safeNextPath(next, "/dashboard") ?? "/dashboard";
+
+  // Akun dengan 2FA (faktor TOTP terverifikasi) wajib menyelesaikan kode
+  // 6 digit dulu; sesi password baru berada di aal1.
+  const { data: assurance, error: assuranceError } =
+    await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (assuranceError) {
+    console.error("Gagal memeriksa level 2FA saat masuk:", assuranceError.message);
+  }
+  if (assuranceError || needsMfaChallenge(assurance)) {
+    redirect(mfaVerifyHref(target));
+  }
+
+  redirect(target);
 }
 
 export async function registerAction(
