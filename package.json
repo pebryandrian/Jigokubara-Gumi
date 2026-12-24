@@ -30,6 +30,7 @@
     "test:mfa": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/mfa-test.mjs",
     "test:search": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/search-test.mjs",
     "test:export": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/export-test.mjs",
+    "test:e2e": "playwright test",
     "test": "npm run test:csv && npm run test:dates && npm run test:stock && npm run test:pcs && npm run test:ammo && npm run test:redirect && npm run test:preorder && npm run test:income && npm run test:debt && npm run test:trend && npm run test:discord && npm run test:mfa && npm run test:search && npm run test:export && npm run test:db",
     "check:supabase": "node scripts/check-supabase.mjs",
     "check:security": "node scripts/check-security.mjs"
@@ -57,6 +58,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",
+    "@playwright/test": "1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",

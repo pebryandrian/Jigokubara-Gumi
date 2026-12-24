@@ -17,6 +17,7 @@
 | `npm run test:preorder` | **19 pemeriksaan lulus**, 0 gagal (preorder senjata) |
 | `npm run test:income` | **20 pemeriksaan lulus**, 0 gagal (pemasukan withdraw otomatis) |
 | `npm run test:debt` | **7 pemeriksaan lulus**, 0 gagal (hutang putih + merah) |
+| `npm run test:e2e` | **11 uji lulus** (10 smoke + 1 login/profil/logout dengan Supabase tiruan) |
 | `npm run check:supabase` | **Semua lulus** terhadap proyek Supabase nyata |
 | `npm run check:security` | **48/48 lulus** terhadap proyek Supabase nyata |
 | Uji browser lokal (desktop + mobile) | Lulus, 0 console error, 0 HTTP ≥ 400 |
@@ -42,6 +43,7 @@ Akun uji yang dipakai tercatat di [`TEST_ACCOUNTS.md`](TEST_ACCOUNTS.md).
 | `npm run test:preorder` | **19 pemeriksaan lulus**, 0 gagal |
 | `npm run test:income` | **20 pemeriksaan lulus**, 0 gagal |
 | `npm run test:debt` | **7 pemeriksaan lulus**, 0 gagal |
+| `npm run test:e2e` | **11 uji lulus** (butuh `npm run build`; CI memakai Supabase tiruan) |
 
 `npm run test:db` menjalankan PostgreSQL via **PGlite** dengan mock skema `auth`
 Supabase, lalu mengeksekusi seluruh migrasi, seed, bootstrap, dan skenario

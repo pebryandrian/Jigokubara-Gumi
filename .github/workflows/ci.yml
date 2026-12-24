@@ -12,15 +12,17 @@ concurrency:
 
 jobs:
   check:
-    name: Typecheck, lint, test, build
+    name: Typecheck, lint, test, build, E2E
     runs-on: ubuntu-latest
     env:
       NEXT_TELEMETRY_DISABLED: "1"
-      # Nilai dummy: build tidak menghubungi Supabase, hanya butuh variabel terisi.
-      NEXT_PUBLIC_SUPABASE_URL: https://ci-placeholder.supabase.co
+      # Nilai dummy: build tidak menghubungi Supabase. URL lokal menunjuk ke
+      # server Supabase tiruan yang dijalankan Playwright saat E2E.
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
       SUPABASE_SERVICE_ROLE_KEY: ci-placeholder-service-role-key
-      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+      E2E_MOCK_SUPABASE: "1"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -45,3 +47,20 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E Playwright
+        run: npm run test:e2e
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7

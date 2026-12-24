@@ -27,6 +27,7 @@ uang Uang Putih/Merah), dan **mata uang $KK** sudah berfungsi.
 | Database & Auth | Supabase (PostgreSQL, Auth, RLS, RPC) via `@supabase/ssr` |
 | Validasi & Form | Zod 4 + react-hook-form |
 | Ikon & Notifikasi | lucide-react, sonner |
+| Pengujian | PGlite + skrip Node (unit/DB), Playwright (E2E Chromium) |
 | Deploy | Vercel |
 
 Antarmuka 100% Bahasa Indonesia, dark mode saja, responsif desktop/ponsel.
@@ -396,7 +397,9 @@ Bersifat in-memory per instance (lihat `docs/ASSUMPTIONS.md`).
   - Riwayat stok menampilkan pelaku, waktu, jumlah bertanda, dan catatan.
 - Stok **dihitung dari riwayat** (`item_stock`), bukan kolom yang bisa diubah.
 - Setiap barang punya **ikon** dari `public/images/item-inventory`. Barang yang
-  belum punya berkas gambar memakai ikon kategori.
+  belum punya berkas gambar memakai ikon kategori. Lima barang Disnaker (Bulu
+  Babi, Bulu Rubah, Kotoran Hewan, Pupuk, Serbuk Kayu) sengaja dibiarkan
+  memakai ikon kategori karena jarang dipakai.
 - Lambang organisasi memakai **WebP** (`jigokubara-logo.webp` 78 KB,
   `jigokubara-mark.webp` 14 KB). Sumber PNG aslinya dipindah ke
   `docs/sumber-gambar/` agar tidak ikut ter-deploy dan tidak pernah terunduh.
@@ -582,8 +585,8 @@ diserahkan:
   `mark_notifications_seen`.
 - **`npm run check:migrations`**: memeriksa penanda tiap migrasi setelah `0024`
   di proyek live lewat REST API dan mencantumkan file yang belum dijalankan.
-- **CI** (`.github/workflows/ci.yml`): `typecheck`, `lint`, `npm test`, dan
-  `build` otomatis pada setiap push/PR ke `main`.
+- **CI** (`.github/workflows/ci.yml`): `typecheck`, `lint`, `npm test`,
+  `build`, dan E2E Playwright otomatis pada setiap push/PR ke `main`.
 - **`npm run backup`**: menyalin seluruh tabel publik Supabase ke
   `backups/<waktu>/` (JSON per tabel + CSV tabel utama, folder di-.gitignore).
   Akun auth (email/sandi) dan berkas Storage tidak ikut. `-- --batal` untuk
@@ -1166,6 +1169,38 @@ Tombol **Ekspor** di halaman data kini membuka pilihan **CSV**, **Excel
 - **Izin:** pemeriksaan tetap di server per dataset; tanpa sesi `401`, tanpa izin
   `403`, format tidak dikenal `400`.
 
+## 7w. E2E Playwright di CI (Fase 50)
+
+Pengujian browser end-to-end memakai **Playwright** (Chromium) terhadap build
+produksi. Tidak ada database live yang disentuh: server Supabase tiruan statis
+(`e2e/mock-supabase.mjs`) melayani login/logout dan profil satu akun Waka uji,
+tanpa operasi tulis.
+
+- **Cakupan 11 uji:**
+  - `e2e/smoke.spec.ts` (10 uji, aman tanpa database): beranda publik, validasi
+    formulir login/daftar/lupa sandi, tombol tampilkan sandi, pesan dari query
+    string login, halaman akses ditolak, pengalihan rute internal ke
+    `/login?next=...`, penolakan `401` untuk semua dataset ekspor dalam format
+    CSV/Excel/PDF tanpa sesi, aset PWA/ikon/logo/panduan, serta lebar halaman
+    ponsel tanpa gulir horizontal.
+  - `e2e/auth.spec.ts` (1 uji, aktif bila `E2E_MOCK_SUPABASE=1`): sandi salah
+    ditolak, sandi benar masuk mengikuti `next=/profil`, data profil Waka
+    tampil, dan tombol **Keluar** menghapus sesi.
+- **Konfigurasi:** `playwright.config.ts` menjalankan server tiruan di
+  `127.0.0.1:54321` dan aplikasi di `127.0.0.1:3000`; mode hemat gerak aktif
+  agar animasi tidak membuat uji goyah; trace dan tangkapan layar disimpan saat
+  gagal.
+- **CI:** `.github/workflows/ci.yml` membangun aplikasi dengan URL Supabase
+  tiruan, memasang Chromium (`npx playwright install --with-deps chromium`),
+  menjalankan `npm run test:e2e`, dan mengunggah laporan Playwright bila gagal.
+- **Lokal:** jalankan `npm run build` lalu `npm run test:e2e`. Tanpa
+  `E2E_MOCK_SUPABASE=1`, 10 uji smoke berjalan dan uji login dilewati. Untuk
+  menjalankan uji login secara lokal, build dengan
+  `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321` lalu jalankan dengan
+  `E2E_MOCK_SUPABASE=1`.
+- **Dependensi:** hanya `@playwright/test` (versi tepat `1.65.2`, devDependency)
+  dan Chromium; tidak ada migrasi atau secret baru.
+
 ## 8. Database
 
 ### Tabel
@@ -1277,6 +1312,7 @@ npm run test:discord  # uji pembentuk pesan webhook Discord
 npm run test:mfa      # uji bantuan 2FA (level aal, tujuan aman)
 npm run test:search   # uji bantuan pencarian global (normalisasi, tautan)
 npm run test:export   # uji pembentuk ekspor CSV, Excel (.xlsx), dan PDF
+npm run test:e2e      # E2E Playwright (butuh build; CI memakai Supabase tiruan)
 npm run test       # semua uji di atas + test:db
 npm run check:migrations  # cek migrasi mana yang belum dijalankan di Supabase live
 npm run backup     # backup seluruh tabel ke backups/<waktu>/ (JSON + CSV)
@@ -1289,7 +1325,8 @@ node scripts/build-apply-all.mjs  # gabungkan ulang supabase/apply_all.sql
 
 Hasil verifikasi terakhir: **lint, typecheck, build lulus**, **315 pemeriksaan
 database offline + 9 CSV + 7 tanggal + 13 stok + 7 konversi pcs + 4 ikon amunisi
-+ 8 pengalihan + 27 Discord + 4 2FA + 4 pencarian + 9 ekspor
++ 8 pengalihan + 27 Discord + 4 2FA + 4 pencarian + 9 ekspor + 11 E2E
+Playwright (10 smoke + 1 login/profil/logout dengan Supabase tiruan)
 lulus**, serta
 **`check:supabase` dan `check:security` (48 pemeriksaan) lulus terhadap proyek
 Supabase nyata** (lihat `docs/TESTING.md`).

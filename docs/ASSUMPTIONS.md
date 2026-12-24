@@ -1787,20 +1787,43 @@ paling aman untuk keamanan dan operasional organisasi.
      halaman tampil rapi, `400` format salah, `401` tanpa sesi, tanpa error
      konsol.
 
+## Fase 50 - E2E Playwright di CI
+
+290. E2E browser memakai `@playwright/test` 1.65.2 (Chromium saja) dengan
+     `playwright.config.ts`. Uji tidak pernah menyentuh Supabase live:
+     `e2e/mock-supabase.mjs` adalah server Supabase tiruan statis (hanya token,
+     user, dan profil Waka aktif; tanpa operasi tulis) di 127.0.0.1:54321, dan
+     CI membangun aplikasi dengan
+     `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321`.
+     `e2e/smoke.spec.ts` (10 uji) mencakup beranda, validasi login/daftar/lupa
+     sandi, pesan query login, halaman akses ditolak, pengalihan rute internal
+     dengan `next`, penolakan 401 semua dataset ekspor dalam tiga format,
+     manifest/service worker/ikon/logo/panduan, dan lebar ponsel.
+     `e2e/auth.spec.ts` (1 uji, aktif bila `E2E_MOCK_SUPABASE=1`) menguji sandi
+     salah, login mengikuti `next=/profil`, data profil Waka, dan keluar. Total
+     11 uji. CI menjalankan `npx playwright install --with-deps chromium` lalu
+     `npm run test:e2e` setelah build, dan mengunggah laporan saat gagal. Tanpa
+     database, tanpa migrasi, tanpa secret.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord lengkap (Fase 41, 43, 44), 2FA Oyabun (Fase 45),
      grafik tren di dashboard (Fase 46), pencarian global (Fase 47), animasi
-     ringan (Fase 48), dan ekspor CSV/Excel/PDF (Fase 49) sudah ada. Yang
-     belum: E2E Playwright di CI dan gambar barang yang belum ada (item 121).
+     ringan (Fase 48), ekspor CSV/Excel/PDF (Fase 49), dan E2E Playwright di CI
+     (Fase 50) sudah ada. Gambar barang yang belum ada (item 121) dibiarkan
+     memakai ikon kategori atas keputusan pemilik proyek; tidak ada backlog
+     wajib yang tersisa.
 120. Ekspor CSV dan ringkasan statistik dashboard sudah dikerjakan pada Fase 11;
      grafik tren 6 bulan sudah ada di Ringkasan Keuangan dan Dashboard (Fase
      46); ekspor Excel (.xlsx) dan PDF (.pdf) asli sudah ada sejak Fase 49
      (item 289). Tidak ada sisa untuk item ini.
-121. Sembilan barang belum punya berkas gambar: Bulu Babi, Bulu Rubah, Kotoran
-     Hewan, Pupuk, Serbuk Kayu, empat Attachment (EXTENDED PISTOL, EXTENDED
-     SMG, SUPRESOR SMG, COMPENSATOR PYTHON). Semuanya tampil dengan ikon
-     kategori. Peluru .22 Long Rifle sudah punya ikon sejak migrasi `0036`.
+121. Lima barang Disnaker belum punya berkas gambar: Bulu Babi, Bulu Rubah,
+     Kotoran Hewan, Pupuk, dan Serbuk Kayu. Semuanya tampil dengan ikon kategori
+     dan dibiarkan begitu karena jarang dipakai. Empat Attachment (EXTENDED
+     PISTOL, EXTENDED SMG, SUPRESOR SMG, COMPENSATOR PYTHON) sudah dipetakan ke
+     gambar yang tersedia sejak migrasi `0044`; FULL SET adalah bundle sehingga
+     tidak memakai gambar barang. Peluru .22 Long Rifle sudah punya ikon sejak
+     migrasi `0036`.
 122. Pengaturan organisasi sengaja dibatasi empat kunci. Menambah preferensi baru
      berarti menambah migrasi dan memperbarui whitelist di RPC.
 123. Logo pada halaman login/daftar tetap memakai berkas bawaan karena rute
