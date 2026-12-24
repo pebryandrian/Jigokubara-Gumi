@@ -1760,15 +1760,43 @@ paling aman untuk keamanan dan operasional organisasi.
      Brankas, mode hemat gerak (`animation-name: none`, `scroll-behavior: auto`),
      dan tampilan ponsel tanpa error konsol.
 
+## Fase 49 - Ekspor Excel dan PDF
+
+289. Ekspor data kini tersedia dalam CSV, Excel (.xlsx), dan PDF (.pdf) lewat
+     `?format=csv|xlsx|pdf` pada route `/api/export/[dataset]` (tanpa format =
+     CSV). Layanan `src/services/export.ts` mengembalikan `ExportTable` netral
+     (header + baris nilai mentah) sehingga aturan filter dan izin tetap satu
+     sumber. `ExportButton` menjadi menu dropdown dengan tiga pilihan; label
+     halaman disesuaikan menjadi "Ekspor", "Ekspor audit", dan seterusnya.
+     Excel dibentuk sendiri di `src/lib/xlsx.ts` (ZIP deflate + SpreadsheetML)
+     tanpa pustaka tambahan: header beku, filter otomatis, lebar kolom, angka
+     sebagai sel angka asli, teks `inlineStr` (aman dari injeksi rumus), sel
+     dipotong 32.767 karakter. PDF memakai `pdf-lib` (hanya server, tidak masuk
+     bundle klien) di `src/lib/pdf.ts`: A4 lanskap, header berulang, footer
+     nomor halaman, angka berformat ribuan Indonesia, teks non-WinAnsi
+     disaring/diganti, teks panjang maksimal 3 baris per sel, dan dibatasi
+     `PDF_MAX_ROWS = 2000` baris pertama dengan catatan di bawah judul
+     (Excel/CSV tetap seluruh data). CSV tetap angka mentah/BOM/CRLF/anti-formula.
+     Format tidak dikenal ditolak `400`, tanpa sesi `401`, tanpa izin `403`.
+     `scripts/export-test.mjs` menguji 9 hal (format, CSV matrix, nama berkas,
+     nama lembar, struktur XLSX + tipe sel, batas teks, PDF valid, karakter non-
+     WinAnsi, paginasi). Diverifikasi di browser dengan akun sementara Oyabun
+     (dihapus): menu lebar 192px, unduhan CSV/Excel/PDF dari `/transactions`
+     dan `/brankas`, filter `akun=putih` terbawa, XLSX dibaca pustaka pembaca
+     Excel (32 dan 61 baris, angka asli), PDF transaksi 1 halaman dan stok 3
+     halaman tampil rapi, `400` format salah, `401` tanpa sesi, tanpa error
+     konsol.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord lengkap (Fase 41, 43, 44), 2FA Oyabun (Fase 45),
-     grafik tren di dashboard (Fase 46), pencarian global (Fase 47), dan
-     animasi ringan (Fase 48) sudah ada. Yang belum: ekspor PDF/Excel (item
-     120), E2E Playwright di CI, dan gambar barang yang belum ada (item 121).
+     grafik tren di dashboard (Fase 46), pencarian global (Fase 47), animasi
+     ringan (Fase 48), dan ekspor CSV/Excel/PDF (Fase 49) sudah ada. Yang
+     belum: E2E Playwright di CI dan gambar barang yang belum ada (item 121).
 120. Ekspor CSV dan ringkasan statistik dashboard sudah dikerjakan pada Fase 11;
      grafik tren 6 bulan sudah ada di Ringkasan Keuangan dan Dashboard (Fase
-     46). Yang belum: ekspor PDF/Excel asli.
+     46); ekspor Excel (.xlsx) dan PDF (.pdf) asli sudah ada sejak Fase 49
+     (item 289). Tidak ada sisa untuk item ini.
 121. Sembilan barang belum punya berkas gambar: Bulu Babi, Bulu Rubah, Kotoran
      Hewan, Pupuk, Serbuk Kayu, empat Attachment (EXTENDED PISTOL, EXTENDED
      SMG, SUPRESOR SMG, COMPENSATOR PYTHON). Semuanya tampil dengan ikon

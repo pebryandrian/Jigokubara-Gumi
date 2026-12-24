@@ -776,7 +776,8 @@ itu dolar biasa atau uang KK.
 - **Ekspor CSV** tersedia di `/transactions`, `/persetujuan` (withdraw & setoran),
   `/order`, `/deposits`, `/payroll`, `/brankas`, dan `/audit-log`.
   Berkas diunduh dari `/api/export/[dataset]` dengan filter halaman aktif ikut
-  terbawa.
+  terbawa. Sejak Fase 49 tombol **Ekspor** juga menyediakan Excel (.xlsx) dan
+  PDF; lihat bagian 7v.
 - Izin diperiksa **di server** pada setiap permintaan. Pemegang izin tinjau
   (`orders.review`, `deposits.review`, `payroll.pay`) mengekspor seluruh data;
   anggota lain hanya barisnya sendiri.
@@ -1140,6 +1141,31 @@ dikerjakan compositor tanpa memicu layout ulang.
 - **Hemat gerak:** `prefers-reduced-motion: reduce` mematikan seluruh animasi
   di atas, mematikan efek angkat hover, dan mengembalikan gulir ke instan.
 
+## 7v. Ekspor CSV, Excel, dan PDF (Fase 49)
+
+Tombol **Ekspor** di halaman data kini membuka pilihan **CSV**, **Excel
+(.xlsx)**, dan **PDF (.pdf)**. Tidak perlu migrasi database.
+
+- **Cakupan:** dataset tetap sama (`transaksi`, `withdraw`, `setoran`,
+  `payroll`, `stok`, `audit`) dan filter halaman aktif ikut terbawa ke ketiga
+  format.
+- **Alamat:** `/api/export/[dataset]` untuk CSV (default), `?format=xlsx` untuk
+  Excel, dan `?format=pdf` untuk PDF. Format lain ditolak dengan `400`.
+- **Excel:** berkas `.xlsx` asli berisi satu lembar, baris header dibekukan,
+  filter otomatis aktif, dan angka disimpan sebagai sel angka asli. Teks selalu
+  ditulis sebagai `inlineStr` sehingga nilai seperti `=1+1` tidak pernah
+  dieksekusi sebagai rumus. Pembentuknya ditulis sendiri di `src/lib/xlsx.ts`
+  (ZIP + SpreadsheetML) tanpa pustaka tambahan.
+- **PDF:** A4 lanskap dengan header tabel berulang, nomor halaman, dan angka
+  berformat ribuan Indonesia. Teks panjang dipotong maksimal 3 baris per sel;
+  PDF dibatasi 2.000 baris pertama dengan catatan di bawah judul, sedangkan
+  Excel/CSV tetap memuat seluruh data (hingga batas ekspor 20.000 baris).
+  Pustaka `pdf-lib` hanya dipakai di server dan tidak masuk bundle klien.
+- **CSV:** tetap angka mentah, BOM UTF-8, pemisah koma, CRLF, dan proteksi
+  injeksi rumus.
+- **Izin:** pemeriksaan tetap di server per dataset; tanpa sesi `401`, tanpa izin
+  `403`, format tidak dikenal `400`.
+
 ## 8. Database
 
 ### Tabel
@@ -1250,6 +1276,7 @@ npm run test:trend    # uji helper tren bulanan (zona WIB)
 npm run test:discord  # uji pembentuk pesan webhook Discord
 npm run test:mfa      # uji bantuan 2FA (level aal, tujuan aman)
 npm run test:search   # uji bantuan pencarian global (normalisasi, tautan)
+npm run test:export   # uji pembentuk ekspor CSV, Excel (.xlsx), dan PDF
 npm run test       # semua uji di atas + test:db
 npm run check:migrations  # cek migrasi mana yang belum dijalankan di Supabase live
 npm run backup     # backup seluruh tabel ke backups/<waktu>/ (JSON + CSV)
@@ -1262,7 +1289,7 @@ node scripts/build-apply-all.mjs  # gabungkan ulang supabase/apply_all.sql
 
 Hasil verifikasi terakhir: **lint, typecheck, build lulus**, **315 pemeriksaan
 database offline + 9 CSV + 7 tanggal + 13 stok + 7 konversi pcs + 4 ikon amunisi
-+ 8 pengalihan + 27 Discord + 4 2FA + 4 pencarian
++ 8 pengalihan + 27 Discord + 4 2FA + 4 pencarian + 9 ekspor
 lulus**, serta
 **`check:supabase` dan `check:security` (48 pemeriksaan) lulus terhadap proyek
 Supabase nyata** (lihat `docs/TESTING.md`).

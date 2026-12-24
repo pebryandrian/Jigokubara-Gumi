@@ -1,10 +1,7 @@
 import "server-only";
 
-import {
-  buildCsv,
-  csvFilename,
-  type CsvColumn,
-} from "@/lib/csv";
+import type { CsvColumn } from "@/lib/csv";
+import type { ExportTable } from "@/lib/export-format";
 import { getActivityActionLabel } from "@/constants/audit";
 import { STOCK_UNIT_LABEL, priceUnitLabel } from "@/lib/stock";
 import { listCatalog } from "@/services/inventory";
@@ -100,9 +97,22 @@ function label<T extends string>(
   return map[value] ?? value;
 }
 
-export interface ExportFile {
-  filename: string;
-  csv: string;
+interface ExportMeta {
+  baseName: string;
+  title: string;
+  sheetName: string;
+}
+
+function toTable<T>(
+  meta: ExportMeta,
+  columns: CsvColumn<T>[],
+  rows: T[]
+): ExportTable {
+  return {
+    ...meta,
+    headers: columns.map((column) => column.label),
+    rows: rows.map((row) => columns.map((column) => column.value(row))),
+  };
 }
 
 // ------------------------------------------------------------
@@ -115,7 +125,7 @@ export async function exportTransactions(filters: {
   from?: string;
   to?: string;
   createdBy?: string;
-}): Promise<ExportFile> {
+}): Promise<ExportTable> {
   const accounts = await getTreasuryOverview();
   const accountNames = new Map(
     accounts.accounts.map((account) => [account.id, account.name])
@@ -145,10 +155,15 @@ export async function exportTransactions(filters: {
     { label: "Alasan penolakan", value: (row) => row.rejection_reason },
   ];
 
-  return {
-    filename: csvFilename("transaksi"),
-    csv: buildCsv(columns, rows),
-  };
+  return toTable(
+    {
+      baseName: "transaksi",
+      title: "Transaksi Brankas",
+      sheetName: "Transaksi",
+    },
+    columns,
+    rows
+  );
 }
 
 // ------------------------------------------------------------
@@ -158,7 +173,7 @@ export async function exportOrders(options: {
   scope: "all" | "own";
   userId: string;
   status?: OrderStatus | "all";
-}): Promise<ExportFile> {
+}): Promise<ExportTable> {
   const rows =
     options.scope === "all"
       ? await collectPages<Order>((page) =>
@@ -204,10 +219,15 @@ export async function exportOrders(options: {
     { label: "Alasan penolakan", value: (row) => row.rejection_reason },
   ];
 
-  return {
-    filename: csvFilename("withdraw"),
-    csv: buildCsv(columns, rows),
-  };
+  return toTable(
+    {
+      baseName: "withdraw",
+      title: "Withdraw / Order",
+      sheetName: "Withdraw",
+    },
+    columns,
+    rows
+  );
 }
 
 // ------------------------------------------------------------
@@ -216,7 +236,7 @@ export async function exportOrders(options: {
 export async function exportDeposits(options: {
   scope: "all" | "own";
   status?: DepositStatus | "all";
-}): Promise<ExportFile> {
+}): Promise<ExportTable> {
   const rows =
     options.scope === "all"
       ? await collectPages<Deposit>((page) =>
@@ -257,10 +277,15 @@ export async function exportDeposits(options: {
     { label: "Alasan penolakan", value: (row) => row.rejection_reason },
   ];
 
-  return {
-    filename: csvFilename("setoran"),
-    csv: buildCsv(columns, rows),
-  };
+  return toTable(
+    {
+      baseName: "setoran",
+      title: "Setoran Wajib",
+      sheetName: "Setoran Wajib",
+    },
+    columns,
+    rows
+  );
 }
 
 // ------------------------------------------------------------
@@ -269,7 +294,7 @@ export async function exportDeposits(options: {
 export async function exportPayroll(options: {
   scope: "all" | "own";
   userId: string;
-}): Promise<ExportFile> {
+}): Promise<ExportTable> {
   const { items } = await listPayrolls({
     userId: options.scope === "own" ? options.userId : undefined,
     limit: PAGE_SIZE,
@@ -289,10 +314,15 @@ export async function exportPayroll(options: {
     { label: "Catatan", value: (row) => row.note },
   ];
 
-  return {
-    filename: csvFilename("payroll"),
-    csv: buildCsv(columns, items),
-  };
+  return toTable(
+    {
+      baseName: "payroll",
+      title: "Rekap Pendapatan",
+      sheetName: "Payroll",
+    },
+    columns,
+    items
+  );
 }
 
 // ------------------------------------------------------------
@@ -301,7 +331,7 @@ export async function exportPayroll(options: {
 export async function exportStock(filters: {
   search?: string;
   categoryId?: string;
-}): Promise<ExportFile> {
+}): Promise<ExportTable> {
   const rows = await collectPages<ItemStock>((page) =>
     listCatalog({
       search: filters.search,
@@ -336,10 +366,15 @@ export async function exportStock(filters: {
     { label: "Aktif", value: (row) => (row.is_active ? "Ya" : "Tidak") },
   ];
 
-  return {
-    filename: csvFilename("stok-brankas"),
-    csv: buildCsv(columns, rows),
-  };
+  return toTable(
+    {
+      baseName: "stok-brankas",
+      title: "Stok Brankas",
+      sheetName: "Stok Brankas",
+    },
+    columns,
+    rows
+  );
 }
 
 // ------------------------------------------------------------
@@ -347,7 +382,8 @@ export async function exportStock(filters: {
 // ------------------------------------------------------------
 export async function exportAuditLog(
   fetchPage: (page: number) => Promise<{ items: ActivityLog[]; totalPages: number }>
-): Promise<ExportFile> {  const rows = await collectPages<ActivityLog>(fetchPage);
+): Promise<ExportTable> {
+  const rows = await collectPages<ActivityLog>(fetchPage);
 
   const columns: CsvColumn<ActivityLog>[] = [
     { label: "Waktu", value: (row) => localDateTime(row.created_at) },
@@ -370,8 +406,13 @@ export async function exportAuditLog(
     },
   ];
 
-  return {
-    filename: csvFilename("audit-log"),
-    csv: buildCsv(columns, rows),
-  };
+  return toTable(
+    {
+      baseName: "audit-log",
+      title: "Audit Log",
+      sheetName: "Audit Log",
+    },
+    columns,
+    rows
+  );
 }

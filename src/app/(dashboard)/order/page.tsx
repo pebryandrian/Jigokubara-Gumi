@@ -239,12 +239,12 @@ export default async function OrderPage({ searchParams }: OrderPageProps) {
               <>
                 <ExportButton
                   dataset="setoran"
-                  label="CSV setoran"
+                  label="Ekspor setoran"
                   className="h-8 text-xs"
                 />
                 <ExportButton
                   dataset="withdraw"
-                  label="CSV withdraw"
+                  label="Ekspor withdraw"
                   className="h-8 text-xs"
                 />
               </>

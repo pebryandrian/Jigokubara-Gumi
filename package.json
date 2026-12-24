@@ -29,7 +29,8 @@
     "test:discord": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/discord-test.mjs",
     "test:mfa": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/mfa-test.mjs",
     "test:search": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/search-test.mjs",
-    "test": "npm run test:csv && npm run test:dates && npm run test:stock && npm run test:pcs && npm run test:ammo && npm run test:redirect && npm run test:preorder && npm run test:income && npm run test:debt && npm run test:trend && npm run test:discord && npm run test:mfa && npm run test:search && npm run test:db",
+    "test:export": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/export-test.mjs",
+    "test": "npm run test:csv && npm run test:dates && npm run test:stock && npm run test:pcs && npm run test:ammo && npm run test:redirect && npm run test:preorder && npm run test:income && npm run test:debt && npm run test:trend && npm run test:discord && npm run test:mfa && npm run test:search && npm run test:export && npm run test:db",
     "check:supabase": "node scripts/check-supabase.mjs",
     "check:security": "node scripts/check-security.mjs"
   },
@@ -43,6 +44,7 @@
     "motion": "^15.0.2",
     "next": "16.5.1",
     "next-themes": "^0.4.6",
+    "pdf-lib": "^1.17.1",
     "radix-ui": "^1.8.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",

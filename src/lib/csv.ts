@@ -37,13 +37,23 @@ function escapeCell(value: CsvValue): string {
   return text;
 }
 
-export function buildCsv<T>(columns: CsvColumn<T>[], rows: T[]): string {
-  const header = columns.map((column) => escapeCell(column.label)).join(",");
+export function buildCsvRows(
+  headers: string[],
+  rows: CsvValue[][]
+): string {
+  const header = headers.map((label) => escapeCell(label)).join(",");
   const body = rows.map((row) =>
-    columns.map((column) => escapeCell(column.value(row))).join(",")
+    row.map((value) => escapeCell(value)).join(",")
   );
 
   return [header, ...body].join("\r\n");
+}
+
+export function buildCsv<T>(columns: CsvColumn<T>[], rows: T[]): string {
+  return buildCsvRows(
+    columns.map((column) => column.label),
+    rows.map((row) => columns.map((column) => column.value(row)))
+  );
 }
 
 /**
@@ -61,8 +71,16 @@ export function csvResponse(filename: string, csv: string): Response {
 }
 
 /** Nama berkas aman: hanya huruf, angka, titik, dan tanda hubung. */
-export function csvFilename(prefix: string, date = new Date()): string {
+export function exportFilename(
+  prefix: string,
+  extension: "csv" | "xlsx" | "pdf",
+  date = new Date()
+): string {
   const stamp = date.toISOString().slice(0, 10);
   const safe = prefix.replace(/[^a-zA-Z0-9._-]/g, "-").replace(/-+/g, "-");
-  return `${safe}-${stamp}.csv`;
+  return `${safe}-${stamp}.${extension}`;
+}
+
+export function csvFilename(prefix: string, date = new Date()): string {
+  return exportFilename(prefix, "csv", date);
 }

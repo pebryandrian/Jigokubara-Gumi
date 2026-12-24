@@ -171,7 +171,6 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
             <ExportButton
               dataset="stok"
               params={{ q, kategori: params.kategori }}
-              label="Ekspor CSV"
               className="h-8 text-xs"
             />
           </div>

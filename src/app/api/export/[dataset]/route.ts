@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { csvResponse } from "@/lib/csv";
 import { parseDateParam } from "@/lib/dates";
+import {
+  isExportFormat,
+  type ExportTable,
+} from "@/lib/export-format";
+import { buildExportResponse } from "@/lib/export-response";
 import { getCurrentUserWithPermissions } from "@/lib/permissions";
 import { getActivityLogs } from "@/services/audit";
 import {
@@ -22,8 +26,9 @@ import type {
 } from "@/types";
 
 /**
- * Ekspor CSV. Semua pemeriksaan izin dilakukan di server:
- * tautan unduhan hanya kenyamanan, bukan kontrol keamanan.
+ * Ekspor data dalam format CSV, Excel (.xlsx), atau PDF. Semua pemeriksaan
+ * izin dilakukan di server: tautan unduhan hanya kenyamanan, bukan kontrol
+ * keamanan.
  */
 
 const ORDER_STATUSES: OrderStatus[] = [
@@ -97,7 +102,16 @@ export async function GET(
     );
   }
 
-  let file: { filename: string; csv: string };
+  const rawFormat = (params.get("format") ?? "csv").trim().toLowerCase();
+  if (!isExportFormat(rawFormat)) {
+    return NextResponse.json(
+      { error: "Format ekspor tidak dikenal." },
+      { status: 400 }
+    );
+  }
+
+  const format = rawFormat;
+  let table: ExportTable;
 
   switch (dataset) {
     case "transaksi": {
@@ -107,7 +121,7 @@ export async function GET(
       const accountCode: TreasuryAccountCode | "all" =
         akun === "putih" || akun === "merah" ? akun : "all";
 
-      file = await exportTransactions({
+      table = await exportTransactions({
         accountCode,
         type: pick(TREASURY_TYPES, params.get("jenis")),
         status: pick(TREASURY_STATUSES, params.get("status")),
@@ -121,7 +135,7 @@ export async function GET(
     case "withdraw": {
       const canReview = hasPermission(current, "orders.review");
 
-      file = await exportOrders({
+      table = await exportOrders({
         scope: canReview ? "all" : "own",
         userId: current.user.id,
         status: pick(ORDER_STATUSES, params.get("status")),
@@ -132,7 +146,7 @@ export async function GET(
     case "setoran": {
       const canReview = hasPermission(current, "deposits.review");
 
-      file = await exportDeposits({
+      table = await exportDeposits({
         scope: canReview ? "all" : "own",
         status: pick(DEPOSIT_STATUSES, params.get("status")),
       });
@@ -142,7 +156,7 @@ export async function GET(
     case "payroll": {
       const canPay = hasPermission(current, "payroll.pay");
 
-      file = await exportPayroll({
+      table = await exportPayroll({
         scope: canPay ? "all" : "own",
         userId: current.user.id,
       });
@@ -152,7 +166,7 @@ export async function GET(
     case "stok": {
       if (!hasPermission(current, "inventory.read")) return forbidden();
 
-      file = await exportStock({
+      table = await exportStock({
         search: params.get("q") ?? undefined,
         categoryId: params.get("kategori") ?? undefined,
       });
@@ -162,7 +176,7 @@ export async function GET(
     case "audit": {
       if (!hasPermission(current, "audit.read")) return forbidden();
 
-      file = await exportAuditLog((page) =>
+      table = await exportAuditLog((page) =>
         getActivityLogs(page, {
           perPage: 500,
           action: params.get("aksi") ?? undefined,
@@ -175,5 +189,5 @@ export async function GET(
     }
   }
 
-  return csvResponse(file.filename, file.csv);
+  return buildExportResponse(table, format);
 }
