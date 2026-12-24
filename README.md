@@ -1100,6 +1100,24 @@ bawaan Supabase Auth — tidak perlu migrasi database.
   mengeluarkan seluruh sesinya. Setelah itu masuk dengan kata sandi lalu
   daftarkan ulang 2FA di Profil Saya.
 
+## 7t. Pencarian global Ctrl+K (Fase 47)
+
+Pencarian cepat ke seluruh aplikasi tanpa meninggalkan halaman. Tidak perlu
+migrasi database.
+
+- **Membuka:** tekan `Ctrl+K` (Windows/Linux) atau `Cmd+K` (macOS), klik tombol
+  **Cari…** di bawah logo sidebar, atau ikon kaca pembesar di header ponsel.
+- **Mencari:** ketik minimal 2 karakter. Hasil dikelompokkan menjadi
+  **Halaman** (menu yang boleh diakses + Profil Saya, tampil paling atas),
+  **Anggota** (hanya pemegang `members.manage`/Oyabun), **Barang** (katalog
+  aktif non-paket → `/brankas?q=…`), **Pengumuman** (`/announcements?q=…`), dan
+  **Arsip** (hanya pemegang `archives.manage`/Oyabun → `/archives?q=…`).
+- **Navigasi:** `↑`/`↓` memilih baris, `Enter` membuka, `Esc` menutup. Saat
+  kotak masih kosong, dialog menampilkan saran halaman yang bisa diakses.
+- **Server:** `globalSearchAction` memeriksa sesi aktif dan `aal2`, membatasi
+  120 pencarian/menit per pengguna, membersihkan karakter liar dari kata kunci,
+  dan mengabaikan kelompok yang gagal tanpa menggagalkan kelompok lain.
+
 ## 8. Database
 
 ### Tabel
@@ -1209,6 +1227,7 @@ npm run test:debt     # uji perhitungan hutang putih + merah
 npm run test:trend    # uji helper tren bulanan (zona WIB)
 npm run test:discord  # uji pembentuk pesan webhook Discord
 npm run test:mfa      # uji bantuan 2FA (level aal, tujuan aman)
+npm run test:search   # uji bantuan pencarian global (normalisasi, tautan)
 npm run test       # semua uji di atas + test:db
 npm run check:migrations  # cek migrasi mana yang belum dijalankan di Supabase live
 npm run backup     # backup seluruh tabel ke backups/<waktu>/ (JSON + CSV)
@@ -1221,7 +1240,7 @@ node scripts/build-apply-all.mjs  # gabungkan ulang supabase/apply_all.sql
 
 Hasil verifikasi terakhir: **lint, typecheck, build lulus**, **315 pemeriksaan
 database offline + 9 CSV + 7 tanggal + 13 stok + 7 konversi pcs + 4 ikon amunisi
-+ 8 pengalihan + 27 Discord + 4 2FA
++ 8 pengalihan + 27 Discord + 4 2FA + 4 pencarian
 lulus**, serta
 **`check:supabase` dan `check:security` (48 pemeriksaan) lulus terhadap proyek
 Supabase nyata** (lihat `docs/TESTING.md`).

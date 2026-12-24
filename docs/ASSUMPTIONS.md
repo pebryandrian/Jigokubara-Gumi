@@ -1716,12 +1716,33 @@ paling aman untuk keamanan dan operasional organisasi.
      grafik. Diverifikasi dengan akun sementara Oyabun (grafik tampil) dan
      Aniki (tidak tampil).
 
+## Fase 47 - Pencarian global (Ctrl+K)
+
+287. Pencarian global berupa dialog palet perintah (Ctrl+K / Cmd+K, tombol
+     "Cari…" di sidebar, ikon cari di header ponsel) untuk halaman, anggota,
+     barang, pengumuman, dan arsip tanpa migrasi database. Bantuan murni di
+     `src/lib/search.ts` (normalisasi kata kunci, minimal 2 karakter, encode
+     tautan) diuji oleh `scripts/search-test.mjs` (4 pemeriksaan). Server action
+     `globalSearchAction` memakai `getCurrentUserWithPermissions` (sesi aktif +
+     aal2), batas 120 pencarian/menit per pengguna, hanya mengembalikan halaman
+     yang boleh diakses, dan membatasi anggota (`active_member_directory`) ke
+     `members.manage`/Oyabun serta arsip ke `archives.manage`/Oyabun. Kelompok
+     Halaman selalu tampil paling atas; baris dalam Halaman diurutkan yang
+     berawalan kata kunci lebih dulu. Kegagalan satu kelompok dicatat ke log dan
+     kelompok lain tetap tampil. Dialog dimuat malas (`next/dynamic`, hanya saat
+     dibuka), debounce 220 ms, navigasi ↑/↓/Enter/Esc, dan saran halaman saat
+     kotak kosong. Diverifikasi end-to-end dengan akun sementara Oyabun dan
+     Aniki: pencarian halaman + Enter, anggota (Oyabun) menuju
+     `/organization?tab=members&status=all&q=…`, barang menuju `/brankas?q=…`,
+     pengumuman, tanpa hasil, minimal 2 karakter, serta Aniki tidak melihat
+     Organisasi/anggota tetapi tetap bisa mencari barang. Akun uji dihapus.
+
 ## Fase berikutnya (belum dikerjakan)
 
-119. Notifikasi Discord lengkap (Fase 41, 43, 44), 2FA Oyabun (Fase 45), dan
-     grafik tren di dashboard (Fase 46) sudah ada. Yang belum: pencarian
-     global, ekspor PDF/Excel (item 120), E2E Playwright di CI, dan gambar
-     barang yang belum ada (item 121).
+119. Notifikasi Discord lengkap (Fase 41, 43, 44), 2FA Oyabun (Fase 45),
+     grafik tren di dashboard (Fase 46), dan pencarian global (Fase 47) sudah
+     ada. Yang belum: ekspor PDF/Excel (item 120), E2E Playwright di CI, dan
+     gambar barang yang belum ada (item 121).
 120. Ekspor CSV dan ringkasan statistik dashboard sudah dikerjakan pada Fase 11;
      grafik tren 6 bulan sudah ada di Ringkasan Keuangan dan Dashboard (Fase
      46). Yang belum: ekspor PDF/Excel asli.

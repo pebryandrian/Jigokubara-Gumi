@@ -26,6 +26,7 @@ import {
   ReceiptText,
   Scale,
   ScrollText,
+  Search,
   Settings2,
   ShoppingBag,
   Wallet,
@@ -86,6 +87,14 @@ const AnnouncementPopup = dynamic(
   { ssr: false }
 );
 
+const GlobalSearchDialog = dynamic(
+  () =>
+    import("@/components/layout/global-search").then(
+      (m) => m.GlobalSearchDialog
+    ),
+  { ssr: false }
+);
+
 interface DashboardShellProps {
   children: React.ReactNode;
   user: {
@@ -126,6 +135,27 @@ export function DashboardShell({
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileOpened, setMobileOpened] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  function openSearch() {
+    setSearchOpen(true);
+  }
+
+  // Pintasan papan tunjuk: Ctrl+K (Windows/Linux) atau Cmd+K (macOS).
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        event.key.toLowerCase() === "k"
+      ) {
+        event.preventDefault();
+        setSearchOpen(true);
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   // Di layar ponsel, pemanasan potongan laci navigasi setelah halaman siap
   // supaya pembukaan pertama terasa instan. Di layar lebar tidak diunduh.
@@ -150,6 +180,18 @@ export function DashboardShell({
 
   const allVisibleItems = useMemo(
     () => visibleGroups.flatMap((group) => group.items),
+    [visibleGroups]
+  );
+
+  const searchPages = useMemo(
+    () =>
+      visibleGroups.flatMap((group) =>
+        group.items.map((item) => ({
+          href: item.href,
+          label: item.label,
+          group: group.label,
+        }))
+      ),
     [visibleGroups]
   );
 
@@ -309,6 +351,20 @@ export function DashboardShell({
             src={branding.logoUrl || undefined}
           />
         </div>
+        <div className="px-3 pt-3">
+          <button
+            type="button"
+            onClick={openSearch}
+            aria-label="Cari di aplikasi (Ctrl+K)"
+            className="flex w-full items-center gap-2.5 rounded-md border border-sidebar-border/80 bg-background/30 px-3 py-2 text-left text-xs text-muted-foreground transition-colors hover:border-gold/35 hover:text-foreground focus-visible:border-gold/50 focus-visible:ring-2 focus-visible:ring-gold/25 focus-visible:outline-none"
+          >
+            <Search className="size-4 shrink-0 text-gold/80" />
+            <span className="flex-1 truncate">Cari…</span>
+            <kbd className="rounded border border-border/80 bg-background/50 px-1.5 py-0.5 font-mono text-xs leading-none text-muted-foreground">
+              Ctrl K
+            </kbd>
+          </button>
+        </div>
         {renderNavigation("Navigasi utama")}
         {userFooter}
       </aside>
@@ -336,6 +392,16 @@ export function DashboardShell({
               {branding.name}
             </p>
           </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={openSearch}
+            aria-label="Cari di aplikasi"
+            className="size-9 shrink-0"
+          >
+            <Search className="size-5" />
+          </Button>
           <Link href="/profil" aria-label="Buka Profil Saya">
             <Avatar className="size-8 border border-gold/25">
               <AvatarFallback className="bg-gold/10 text-xs font-semibold text-gold">
@@ -377,6 +443,13 @@ export function DashboardShell({
           {renderNavigation("Navigasi utama (ponsel)")}
           {userFooter}
         </MobileNav>
+      ) : null}
+
+      {searchOpen ? (
+        <GlobalSearchDialog
+          onOpenChange={setSearchOpen}
+          pages={searchPages}
+        />
       ) : null}
 
       {announcements.length > 0 ? (
