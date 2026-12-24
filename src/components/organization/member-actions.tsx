@@ -2,13 +2,15 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, MoreHorizontal, ShieldCheck, UserCog } from "lucide-react";
+import { Loader2, MoreHorizontal, Copy, KeyRound, ShieldCheck, UserCog } from "lucide-react";
 import { toast } from "sonner";
 import {
   changeMemberRankAction,
+  createPasswordResetLinkAction,
   setMemberStatusAction,
 } from "@/app/(dashboard)/organization/actions";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -49,7 +51,7 @@ interface MemberActionsProps {
   isSelf: boolean;
 }
 
-type Mode = "rank" | "status" | null;
+type Mode = "rank" | "status" | "reset" | null;
 
 const STATUS_OPTIONS: { value: MemberStatus; label: string }[] = [
   { value: "active", label: "Aktif" },
@@ -64,6 +66,7 @@ export function MemberActions({ member, ranks, isSelf }: MemberActionsProps) {
   const [rankId, setRankId] = useState(member.rank_id ?? "");
   const [status, setStatus] = useState<MemberStatus>(member.status);
   const [reason, setReason] = useState("");
+  const [resetUrl, setResetUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -83,6 +86,36 @@ export function MemberActions({ member, ranks, isSelf }: MemberActionsProps) {
     setMode(null);
     setError(null);
     setReason("");
+    setResetUrl(null);
+  }
+
+  function handleResetLink() {
+    setError(null);
+    setResetUrl(null);
+
+    startTransition(async () => {
+      const result = await createPasswordResetLinkAction({
+        user_id: member.id,
+      });
+
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+
+      setResetUrl(result.url ?? null);
+      toast.success(result.message ?? "Tautan reset sandi dibuat.");
+    });
+  }
+
+  async function handleCopyResetLink() {
+    if (!resetUrl) return;
+    try {
+      await navigator.clipboard.writeText(resetUrl);
+      toast.success("Tautan disalin.");
+    } catch {
+      toast.error("Gagal menyalin. Salin manual dari kotak.");
+    }
   }
 
   function handleRank() {
@@ -160,6 +193,12 @@ export function MemberActions({ member, ranks, isSelf }: MemberActionsProps) {
             <ShieldCheck className="size-4 text-gold" />
             Ubah status
           </DropdownMenuItem>
+          {member.status === "active" ? (
+            <DropdownMenuItem onSelect={() => setMode("reset")}>
+              <KeyRound className="size-4 text-gold" />
+              Tautan reset sandi
+            </DropdownMenuItem>
+          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
 
@@ -282,6 +321,85 @@ export function MemberActions({ member, ranks, isSelf }: MemberActionsProps) {
               {isPending ? <Loader2 className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
               Simpan status
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={mode === "reset"} onOpenChange={(open) => !open && close()}>
+        <DialogContent className="surface-panel border-gold/20 sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Buat tautan reset sandi</DialogTitle>
+            <DialogDescription>
+              Tautan atur ulang sandi untuk {member.ic_name} (@{member.username}).
+              Berlaku sekali dan kedaluwarsa sekitar 1 jam.
+            </DialogDescription>
+          </DialogHeader>
+
+          {resetUrl ? (
+            <div className="space-y-2">
+              <Label htmlFor={`reset-link-${member.id}`}>
+                Tautan atur ulang sandi
+              </Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id={`reset-link-${member.id}`}
+                  readOnly
+                  value={resetUrl}
+                  onFocus={(event) => event.currentTarget.select()}
+                  className="text-xs"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-9 shrink-0 gap-1.5"
+                  onClick={handleCopyResetLink}
+                >
+                  <Copy className="size-3.5" />
+                  Salin
+                </Button>
+              </div>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Salin dan kirim ke anggota lewat Discord atau WhatsApp. Anggota
+                membuka tautan, memasukkan kata sandi baru, lalu masuk ulang.
+              </p>
+            </div>
+          ) : (
+            <p className="rounded-md border border-border/60 bg-secondary/30 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+              Tautan hanya untuk anggota aktif dan tidak disimpan di aplikasi.
+            </p>
+          )}
+
+          {error ? (
+            <p className="text-xs text-destructive" role="alert">
+              {error}
+            </p>
+          ) : null}
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={close}
+              disabled={isPending}
+            >
+              Tutup
+            </Button>
+            {resetUrl ? null : (
+              <Button
+                type="button"
+                onClick={handleResetLink}
+                disabled={isPending}
+                className="bg-gold text-[#0B0614] hover:bg-[#c5a133]"
+              >
+                {isPending ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <KeyRound className="size-4" />
+                )}
+                Buat tautan
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

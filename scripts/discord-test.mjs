@@ -1,6 +1,8 @@
 // Uji pembentuk pesan webhook Discord (src/lib/discord-format.ts) tanpa jaringan.
 import assert from "node:assert/strict";
 import {
+  buildEventEmbed,
+  buildEventWebhookBody,
   buildQueueEmbed,
   buildQueueWebhookBody,
   buildTestWebhookBody,
@@ -161,9 +163,104 @@ check("pesan uji", () => {
   const embed = body.embeds[0];
   assert.equal(embed.title, "Uji Notifikasi Discord");
   assert.equal(embed.url, "https://jigokubara-gumi.vercel.app/persetujuan");
-  assert.equal(embed.description.includes("Antrean baru"), true);
+  assert.equal(embed.description.includes("Webhook tersambung"), true);
   assert.equal(body.username, "Jigokubara-Gumi");
   assert.equal("content" in body, false);
+});
+
+const eventBase = {
+  title: "Withdraw Disetujui",
+  tone: "approved",
+  actor: { name: "Jon De La Cruz", username: "jon", rank: "Aniki" },
+  lines: ["Paketan Borax × 300 Pcs"],
+  fields: [{ name: "Uang Putih", value: "$KK490.000" }],
+  url: "https://jigokubara-gumi.vercel.app/orders",
+};
+
+check("embed kejadian: judul, warna, footer, field", () => {
+  const embed = buildEventEmbed(eventBase, NOW);
+  assert.equal(embed.title, "Withdraw Disetujui");
+  assert.equal(embed.color, 0x34d399);
+  assert.equal(embed.footer.text, "Jigokubara-Gumi · Notifikasi");
+  assert.equal(embed.url, eventBase.url);
+  assert.equal(embed.timestamp, NOW.toISOString());
+  assert.deepEqual(
+    embed.fields.map((f) => f.name),
+    ["Anggota", "Barang", "Uang Putih"]
+  );
+  assert.equal(embed.fields[0].value, "Jon De La Cruz (@jon) · Aniki");
+  assert.equal(embed.fields[1].value, "• Paketan Borax × 300 Pcs");
+  assert.equal("description" in embed, false);
+});
+
+check("warna tiap nada kejadian", () => {
+  const colors = {};
+  for (const tone of ["approved", "rejected", "info", "gold"]) {
+    colors[tone] = buildEventEmbed({ ...eventBase, tone }, NOW).color;
+  }
+  assert.deepEqual(colors, {
+    approved: 0x34d399,
+    rejected: 0xf87171,
+    info: 0x60a5fa,
+    gold: 0xc5a133,
+  });
+});
+
+check("kejadian tanpa mention role secara bawaan", () => {
+  const body = buildEventWebhookBody(eventBase, {
+    mentionRoleId: "123456789012345678",
+    now: NOW,
+  });
+  assert.equal("content" in body, false);
+  assert.deepEqual(body.allowed_mentions, { parse: ["roles"] });
+});
+
+check("kejadian dengan mention: true memasang role", () => {
+  const body = buildEventWebhookBody(eventBase, {
+    mentionRoleId: "123456789012345678",
+    mention: true,
+    now: NOW,
+  });
+  assert.equal(body.content, "<@&123456789012345678>");
+});
+
+check("kejadian: aktor opsional, label Detail, deskripsi dipotong 600", () => {
+  const embed = buildEventEmbed(
+    {
+      title: "Pengumuman Baru",
+      tone: "gold",
+      description: "z".repeat(1500),
+      lines: ["Resep: Small Armor 1Hilux"],
+      linesLabel: "Detail",
+      fields: [{ name: "Judul", value: "TASK DESEMBER" }],
+      url: "https://jigokubara-gumi.vercel.app/announcements",
+    },
+    NOW
+  );
+  assert.equal(embed.description.length, 600);
+  assert.equal(embed.description.endsWith("…"), true);
+  assert.equal(
+    embed.fields.some((f) => f.name === "Anggota"),
+    false
+  );
+  assert.equal(embed.fields[0].name, "Detail");
+  assert.equal(embed.fields[1].value, "TASK DESEMBER");
+});
+
+check("kejadian tanpa baris tidak menambah field Barang", () => {
+  const embed = buildEventEmbed(
+    {
+      title: "Pendaftaran Anggota Baru",
+      tone: "info",
+      fields: [{ name: "Calon anggota", value: "Budi (@budi)" }],
+      url: "https://jigokubara-gumi.vercel.app/organization?tab=pending",
+    },
+    NOW
+  );
+  assert.deepEqual(
+    embed.fields.map((f) => f.name),
+    ["Calon anggota"]
+  );
 });
 
 console.log(`\nDISCORD LULUS — ${checks} pemeriksaan`);

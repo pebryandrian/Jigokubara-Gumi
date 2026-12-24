@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUserWithPermissions } from "@/lib/permissions";
+import { notifyAnnouncementPublished } from "@/lib/discord-events";
 import {
   announcementIdSchema,
   announcementSchema,
@@ -105,6 +106,25 @@ export async function saveAnnouncementAction(input: {
   }
 
   if (error) return { error: mapRpcError(error.message) };
+
+  // Hanya pengumuman baru yang dikabarkan ke Discord; suntingan tidak.
+  if (!parsed.data.id) {
+    try {
+      notifyAnnouncementPublished({
+        actor: {
+          name: current.profile.ic_name || current.profile.username,
+          username: current.profile.username,
+          rank: current.profile.rank?.name ?? null,
+        },
+        title: parsed.data.title,
+        body: parsed.data.body,
+        isPinned: parsed.data.is_pinned,
+        isPopup: parsed.data.is_popup,
+      });
+    } catch (notifyError) {
+      console.error("Notifikasi Discord (pengumuman) gagal disiapkan:", notifyError);
+    }
+  }
 
   revalidateAnnouncements();
   if (popupUnavailable && parsed.data.is_popup) {

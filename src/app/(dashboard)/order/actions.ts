@@ -10,6 +10,7 @@ import {
   isDiscordNotificationConfigured,
   queueDiscordNotification,
 } from "@/lib/discord";
+import { notifyOrderDecision } from "@/lib/discord-events";
 import { formatNumber } from "@/lib/utils";
 import { ITEM_UNIT_LABELS, type CurrencyKind, type ItemUnit } from "@/types";
 import {
@@ -302,6 +303,12 @@ export async function decideOrderAction(input: {
       message += " Pemasukan sudah dicatat ke brankas.";
     }
   }
+
+  await notifyOrderDecision(
+    parsed.data.order_id,
+    parsed.data.approve,
+    parsed.data.reason ?? null
+  );
 
   revalidateOrders();
   return { ok: true, message };

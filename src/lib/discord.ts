@@ -2,9 +2,11 @@ import "server-only";
 
 import { after } from "next/server";
 import {
+  buildEventWebhookBody,
   buildQueueWebhookBody,
   buildTestWebhookBody,
   isDiscordWebhookUrl,
+  type DiscordEventPayload,
   type DiscordQueuePayload,
 } from "@/lib/discord-format";
 
@@ -22,6 +24,14 @@ function getWebhookUrl(): string | null {
     return raw;
   }
   return null;
+}
+
+function warnInvalidWebhook(): void {
+  if (process.env.DISCORD_WEBHOOK_URL?.trim()) {
+    console.error(
+      "DISCORD_WEBHOOK_URL tidak valid (harus URL webhook discord.com)."
+    );
+  }
 }
 
 function webhookOptions() {
@@ -66,24 +76,8 @@ async function postWebhook(url: string, body: unknown): Promise<PostResult> {
   }
 }
 
-/**
- * Mengirim notifikasi antrean baru setelah respons server selesai, sehingga
- * anggota tidak menunggu Discord. Kegagalan Discord hanya dicatat di log dan
- * tidak pernah menggagalkan aksi di aplikasi.
- */
-export function queueDiscordNotification(payload: DiscordQueuePayload): void {
-  const url = getWebhookUrl();
-  if (!url) {
-    if (process.env.DISCORD_WEBHOOK_URL?.trim()) {
-      console.error(
-        "DISCORD_WEBHOOK_URL tidak valid (harus URL webhook discord.com)."
-      );
-    }
-    return;
-  }
-
-  const body = buildQueueWebhookBody(payload, webhookOptions());
-
+/** Mengirim body setelah respons selesai; tidak pernah melempar galat. */
+function scheduleWebhook(url: string, body: unknown): void {
   try {
     after(async () => {
       await postWebhook(url, body);
@@ -91,6 +85,43 @@ export function queueDiscordNotification(payload: DiscordQueuePayload): void {
   } catch (error) {
     console.error("Notifikasi Discord tidak dapat dijadwalkan:", error);
   }
+}
+
+/**
+ * Notifikasi antrean baru (withdraw/preorder, setoran, crafting, bisnis).
+ * Mention role dipasang bila `DISCORD_MENTION_ROLE_ID` diatur.
+ */
+export function queueDiscordNotification(payload: DiscordQueuePayload): void {
+  const url = getWebhookUrl();
+  if (!url) {
+    warnInvalidWebhook();
+    return;
+  }
+
+  scheduleWebhook(url, buildQueueWebhookBody(payload, webhookOptions()));
+}
+
+/**
+ * Kabar kejadian (keputusan, pendapatan, pengumuman, pendaftar baru).
+ * Mention role hanya dipasang bila `options.mention` true.
+ */
+export function queueDiscordEvent(
+  payload: DiscordEventPayload,
+  options: { mention?: boolean } = {}
+): void {
+  const url = getWebhookUrl();
+  if (!url) {
+    warnInvalidWebhook();
+    return;
+  }
+
+  scheduleWebhook(
+    url,
+    buildEventWebhookBody(payload, {
+      ...webhookOptions(),
+      mention: options.mention === true,
+    })
+  );
 }
 
 /** Pesan uji langsung (ditampilkan hasilnya ke Oyabun di Pengaturan). */
@@ -105,7 +136,10 @@ export async function sendDiscordTestNotification(
     };
   }
 
-  const result = await postWebhook(url, buildTestWebhookBody(siteUrl, webhookOptions()));
+  const result = await postWebhook(
+    url,
+    buildTestWebhookBody(siteUrl, webhookOptions())
+  );
   if (result.ok) return { ok: true };
 
   if (

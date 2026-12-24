@@ -1548,6 +1548,44 @@ paling aman untuk keamanan dan operasional organisasi.
      mengirim "Laporan Setoran Wajib Baru" dengan url
      `/persetujuan?tab=setoran`, mention role, dan field lengkap.
 
+## Fase 43 - Notifikasi Discord tahap 2, tautan reset sandi, backup terjadwal
+
+272. **Kabar kejadian Discord** (`src/lib/discord-events.ts`, `server-only`):
+     - keputusan withdraw/setoran/crafting/bisnis (disetujui/ditolak + alasan),
+     - pendapatan dibayar (`pay_payroll`),
+     - pengumuman baru (hanya saat dibuat, bukan saat disunting),
+     - pendaftar anggota baru (`registerAction`; user dengan `identities` kosong
+       dari Supabase dianggap email sudah terdaftar dan tidak dikabarkan).
+     Detail dibaca lewat klien service role (`createAdminClient`) agar peninjau
+     non-Oyabun tidak perlu izin membaca profil anggota lain. Semua fungsi
+     menelan galat (hanya `console.error`). Verifikasi setoran massal
+     dikelompokkan per anggota (maks. 10 pesan per aksi). Mention role hanya
+     untuk antrean baru, pendaftar baru, dan pesan uji; kabar keputusan tidak
+     me-mention. Embed kejadian memakai footer "Jigokubara-Gumi · Notifikasi",
+     warna per nada (disetujui hijau, ditolak merah, info biru, emas), deskripsi
+     opsional dipotong 600 karakter, tautan ke `/orders`, `/deposits`,
+     `/crafting`, `/bisnis`, `/payroll`, `/announcements`,
+     `/organization?tab=pending`.
+273. **Tautan reset sandi oleh Oyabun** (`createPasswordResetLinkAction`):
+     khusus Oyabun, anggota target harus `active` dan bukan akun sendiri, rate
+     limit 5 tautan / 10 menit per Oyabun. Memakai
+     `admin.auth.admin.generateLink({ type: "recovery", redirectTo:
+     `${siteUrl}/atur-ulang-sandi` })`; tautan memakai alur implisit (hash
+     `#access_token&type=recovery`) yang sudah ditangani `RecoveryCatcher`.
+     UI: `/organization` → Aksi (⋯) → **Tautan reset sandi** → dialog dengan
+     kotak tautan + tombol **Salin**. Tautan/token tidak disimpan; audit log
+     `member.reset_link` (via service role, hanya username target) dicatat.
+     Label audit ditambah di `src/constants/audit.ts`.
+274. **Backup terjadwal** `.github/workflows/backup.yml`: cron harian 17:00
+     UTC (00:00 WIB) + `workflow_dispatch`. Tanpa `npm ci` (skrip backup hanya
+     memakai modul bawaan Node). Rahasia GitHub: `NEXT_PUBLIC_SUPABASE_URL`,
+     `SUPABASE_SERVICE_ROLE_KEY`, `BACKUP_PASSPHRASE`. Karena repo publik,
+     arsip `tar.gz` dienkripsi `openssl enc -aes-256-cbc -salt -pbkdf2 -iter
+     200000` menjadi `backup.tar.gz.enc` sebelum diunggah sebagai artifact
+     (retensi 30 hari); tanpa `BACKUP_PASSPHRASE` workflow gagal dengan sengaja
+     dan tidak mengunggah apa pun. Ringkasan jumlah tabel/baris ditulis ke
+     step summary (tanpa isi data).
+
 ## Fase 42 - Berat halaman: pemuatan malas (keputusan)
 
 272. **Pengukuran dulu, bukan menebak.** Build dianalisis per rute
@@ -1587,9 +1625,10 @@ paling aman untuk keamanan dan operasional organisasi.
 
 ## Fase berikutnya (belum dikerjakan)
 
-119. Notifikasi Discord untuk antrean baru sudah ada (Fase 41). Yang belum:
-     notifikasi keputusan (setuju/tolak), pelunasan/payroll, pengumuman baru,
-     dan anggota baru mendaftar.
+119. Notifikasi Discord sudah mencakup antrean baru dan kabar kejadian
+     (keputusan, pendapatan dibayar, pengumuman baru, pendaftar baru) sejak
+     Fase 41 & 43. Yang belum: rekap otomatis mingguan/bulanan ke Discord dan
+     notifikasi pelunasan hutang withdraw (`settleOrderPaymentAction`).
 120. Ekspor CSV dan ringkasan statistik dashboard sudah dikerjakan pada Fase 11;
      yang belum ada adalah ekspor PDF/Excel asli dan grafik tren waktu.
 121. Sembilan barang belum punya berkas gambar: Bulu Babi, Bulu Rubah, Kotoran

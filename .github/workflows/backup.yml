@@ -1,0 +1,103 @@
+name: Backup Database
+
+on:
+  schedule:
+    # Harian 00:00 WIB (17:00 UTC). GitHub bisa menggeser jadwal beberapa menit.
+    - cron: "0 17 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-database
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Backup Supabase (terenkripsi)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Periksa rahasia
+        env:
+          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          missing=0
+          if [ -z "$SUPABASE_URL" ]; then
+            echo "::error::Secret NEXT_PUBLIC_SUPABASE_URL belum diatur di GitHub."
+            missing=1
+          fi
+          if [ -z "$SERVICE_KEY" ]; then
+            echo "::error::Secret SUPABASE_SERVICE_ROLE_KEY belum diatur di GitHub."
+            missing=1
+          fi
+          if [ -z "$PASSPHRASE" ]; then
+            echo "::error::Secret BACKUP_PASSPHRASE belum diatur. Backup TIDAK diunggah tanpa enkripsi karena repo ini publik."
+            missing=1
+          fi
+          exit $missing
+
+      - name: Ambil backup
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/backup.mjs
+
+      - name: Enkripsi backup
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          tar -czf backup.tar.gz -C backups .
+          openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 \
+            -pass env:BACKUP_PASSPHRASE \
+            -in backup.tar.gz -out backup.tar.gz.enc
+          rm -f backup.tar.gz
+
+      - name: Unggah artifact terenkripsi
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-${{ github.run_id }}
+          path: backup.tar.gz.enc
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Ringkasan
+        if: always()
+        run: |
+          {
+            echo "## Backup database"
+            echo ""
+            if compgen -G "backups/*/manifest.json" > /dev/null; then
+              node -e '
+                const fs = require("node:fs");
+                const path = require("node:path");
+                const dirs = fs.readdirSync("backups");
+                const manifest = JSON.parse(
+                  fs.readFileSync(path.join("backups", dirs[0], "manifest.json"), "utf8")
+                );
+                const ok = manifest.tables.filter((t) => t.rows !== null);
+                const rows = ok.reduce((sum, t) => sum + t.rows, 0);
+                console.log(`- Waktu (UTC): ${manifest.createdAt}`);
+                console.log(`- Tabel berhasil: ${ok.length} / ${manifest.tables.length}`);
+                console.log(`- Total baris: ${rows}`);
+                console.log(`- Tabel gagal: ${manifest.errors}`);
+              '
+            else
+              echo "- Backup tidak selesai; lihat log langkah sebelumnya."
+            fi
+            echo ""
+            echo "Artifact \`backup-<run_id>.tar.gz.enc\` disimpan 30 hari dan terenkripsi AES-256."
+            echo "Cara membuka: lihat README bagian 7q."
+          } >> "$GITHUB_STEP_SUMMARY"

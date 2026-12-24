@@ -10,6 +10,10 @@ import {
   isDiscordNotificationConfigured,
   queueDiscordNotification,
 } from "@/lib/discord";
+import {
+  notifyDepositDecision,
+  notifyPayrollPaid,
+} from "@/lib/discord-events";
 import { STOCK_UNIT_LABEL } from "@/lib/stock";
 import { formatNumber } from "@/lib/utils";
 import {
@@ -441,6 +445,12 @@ export async function verifyDepositAction(input: {
 
   if (error) return { error: mapRpcError(error.message) };
 
+  await notifyDepositDecision(
+    [parsed.data.deposit_id],
+    parsed.data.approve,
+    parsed.data.reason ?? null
+  );
+
   revalidateDeposits();
   return {
     ok: true,
@@ -469,6 +479,7 @@ export async function verifyDepositsAction(input: {
 
   const supabase = await createClient();
   const failed: string[] = [];
+  const succeeded: string[] = [];
   let successCount = 0;
 
   for (const depositId of parsed.data.deposit_ids) {
@@ -482,6 +493,7 @@ export async function verifyDepositsAction(input: {
       failed.push(mapRpcError(error.message));
     } else {
       successCount += 1;
+      succeeded.push(depositId);
     }
   }
 
@@ -490,6 +502,12 @@ export async function verifyDepositsAction(input: {
   if (successCount === 0) {
     return { error: failed[0] ?? "Tindakan gagal diproses." };
   }
+
+  await notifyDepositDecision(
+    succeeded,
+    parsed.data.approve,
+    parsed.data.reason ?? null
+  );
 
   if (failed.length > 0) {
     return {
@@ -538,10 +556,15 @@ export async function payPayrollAction(input: {
 
   if (error) return { error: mapRpcError(error.message) };
 
+  const payrollId = typeof data === "string" ? data : undefined;
+  if (payrollId) {
+    await notifyPayrollPaid(payrollId);
+  }
+
   revalidateDeposits();
   return {
     ok: true,
-    id: typeof data === "string" ? data : undefined,
+    id: payrollId,
     message:
       "Pendapatan ditandai dibayar, setorannya terkunci, dan saldo brankas berkurang.",
   };

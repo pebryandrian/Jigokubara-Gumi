@@ -116,6 +116,10 @@ export const setStatusSchema = z.object({
   reason: z.string().trim().max(500).optional(),
 });
 
+export const resetLinkSchema = z.object({
+  user_id: z.string().uuid("ID anggota tidak valid."),
+});
+
 // ------------------------------------------------------------
 // Fase 2 — Brankas
 // ------------------------------------------------------------

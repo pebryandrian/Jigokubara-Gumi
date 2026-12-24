@@ -3,6 +3,7 @@ export const ACTIVITY_ACTION_LABELS: Record<string, string> = {
   "member.reject": "Penolakan anggota",
   "member.change_rank": "Perubahan jabatan",
   "member.change_status": "Perubahan status",
+  "member.reset_link": "Tautan reset sandi",
   "bootstrap.oyabun": "Bootstrap Oyabun",
   "category.create": "Kategori baru",
   "category.update": "Perubahan kategori",

@@ -597,14 +597,19 @@ diserahkan:
   `public/sw.js` (tanpa cache data) → bisa dipasang ke layar utama HP.
 - **Panduan peran**: tautan **Panduan** di footer sidebar membuka
   `/docs/panduan-peran.pdf` (salinan `docs/Panduan-Peran-Aniki-Waka-Oyabun.pdf`).
-- **Notifikasi Discord (antrean baru)**: webhook mengirim embed ke channel
-  Discord setiap ada permintaan withdraw/preorder, laporan setoran wajib,
-  laporan crafting, atau transaksi bisnis baru. Atur `DISCORD_WEBHOOK_URL`
-  (dan opsional `DISCORD_MENTION_ROLE_ID` untuk mention role) di environment
-  server. Pengiriman berjalan setelah respons (`after`) sehingga tidak
-  memperlambat anggota; kegagalan Discord tidak menggagalkan aksi. Tombol
-  **Kirim pesan uji** ada di `/settings` (khusus Oyabun). Rinciannya di
-  `docs/ASSUMPTIONS.md` Fase 41.
+- **Notifikasi Discord**: webhook mengirim embed ke channel Discord untuk
+  **antrean baru** (withdraw/preorder, laporan setoran wajib, laporan crafting,
+  transaksi bisnis) dan **kabar kejadian**: keputusan (withdraw, setoran,
+  crafting, bisnis disetujui/ditolak, lengkap dengan alasan penolakan),
+  pendapatan dibayar, pengumuman baru, dan pendaftar anggota baru. Mention role
+  (`DISCORD_MENTION_ROLE_ID`) hanya dipasang pada antrean baru, pendaftar baru,
+  dan pesan uji. Atur `DISCORD_WEBHOOK_URL` (dan opsional
+  `DISCORD_MENTION_ROLE_ID`) di environment server. Pengiriman berjalan setelah
+  respons (`after`) sehingga tidak memperlambat anggota; kegagalan Discord
+  tidak menggagalkan aksi. Tombol **Kirim pesan uji** ada di `/settings`
+  (khusus Oyabun). Rinciannya di `docs/ASSUMPTIONS.md` Fase 41 & 43.
+- **Tautan reset sandi oleh Oyabun**: `/organization` → Aksi (⋯) → **Tautan
+  reset sandi** untuk anggota aktif. Lihat bagian 7q.
 
 ## 7g. Fitur Fase 8 - Master Data & Pengaturan
 
@@ -993,6 +998,39 @@ Gambar:
 | `icons/icon-512.png` | 664 KB | 166 KB |
 | `icons/icon-192.png` | 104 KB | 32 KB |
 
+## 7q. Backup database terjadwal & tautan reset sandi (Fase 43)
+
+**Backup otomatis** — `.github/workflows/backup.yml` berjalan harian pukul
+00:00 WIB (dan bisa dipicu manual dari tab **Actions → Backup Database → Run
+workflow**). Isi rahasia berikut di GitHub → **Settings → Secrets and variables
+→ Actions**:
+
+| Secret | Isi |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | URL proyek Supabase |
+| `SUPABASE_SERVICE_ROLE_KEY` | Service role key (rahasia) |
+| `BACKUP_PASSPHRASE` | Frasa sandi bebas untuk enkripsi — simpan baik-baik; tanpa ini backup tidak bisa dibuka |
+
+Karena repo ini publik, backup **tidak pernah diunggah mentah**. Workflow
+mengemas `backups/` menjadi `backup.tar.gz.enc` (AES-256, PBKDF2 200.000
+iterasi) dan menyimpannya sebagai artifact `backup-<run_id>` selama 30 hari.
+Untuk membuka di komputer sendiri (Git Bash/WSL/Linux):
+
+```bash
+export BACKUP_PASSPHRASE='frasa sandi yang sama'
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
+  -pass env:BACKUP_PASSPHRASE -in backup.tar.gz.enc -out backup.tar.gz
+tar -xzf backup.tar.gz
+```
+
+**Tautan reset sandi oleh Oyabun** — di `/organization` → **Aksi (⋯)** →
+**Tautan reset sandi** (hanya anggota aktif, bukan akun sendiri). Aplikasi
+membuat tautan pemulihan sekali pakai lewat Supabase Auth (`generateLink`
+recovery, berlaku ±1 jam) lalu menampilkannya untuk disalin dan dikirim manual
+ke anggota (Discord/WhatsApp). Tautan/token tidak disimpan di database;
+pembuatannya dicatat di audit log (`member.reset_link`). Fitur ini berguna
+karena email bawaan Supabase sering dibatasi sehingga tidak sampai ke anggota.
+
 ## 8. Database
 
 ### Tabel
@@ -1111,7 +1149,7 @@ node scripts/build-apply-all.mjs  # gabungkan ulang supabase/apply_all.sql
 
 Hasil verifikasi terakhir: **lint, typecheck, build lulus**, **315 pemeriksaan
 database offline + 9 CSV + 7 tanggal + 13 stok + 7 konversi pcs + 4 ikon amunisi
-+ 8 pengalihan + 14 Discord
++ 8 pengalihan + 20 Discord
 lulus**, serta
 **`check:supabase` dan `check:security` (48 pemeriksaan) lulus terhadap proyek
 Supabase nyata** (lihat `docs/TESTING.md`).
@@ -1170,7 +1208,8 @@ Langkah yang sudah dilakukan:
    - `SUPABASE_SERVICE_ROLE_KEY` (disimpan sebagai *sensitive*)
    - `DISCORD_WEBHOOK_URL` + opsional `DISCORD_MENTION_ROLE_ID` — tambahkan
      sendiri di Vercel → Settings → Environment Variables (Production) untuk
-     mengaktifkan notifikasi antrean baru ke Discord.
+     mengaktifkan notifikasi Discord (antrean baru, keputusan, pengumuman,
+     pendaftar, pendapatan).
 3. `vercel --prod` → build lulus, domain produksi aktif.
 
 Langkah manual yang masih harus dilakukan di dashboard:

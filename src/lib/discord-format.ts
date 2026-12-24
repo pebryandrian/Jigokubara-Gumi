@@ -1,10 +1,34 @@
 /**
- * Pembentuk pesan webhook Discord untuk notifikasi antrean baru.
+ * Pembentuk pesan webhook Discord: notifikasi antrean baru dan kabar
+ * kejadian (keputusan, pendapatan, pengumuman, pendaftaran).
  * Dipisah dari pengirim (`src/lib/discord.ts`) supaya bisa diuji tanpa
  * jaringan dan tanpa Next.js (lihat `scripts/discord-test.mjs`).
  */
 
 export type DiscordQueueKind = "withdraw" | "setoran" | "crafting" | "bisnis";
+
+export type DiscordTone = "approved" | "rejected" | "info" | "gold";
+
+export interface DiscordEventPayload {
+  title: string;
+  tone: DiscordTone;
+  /** Anggota yang terkait (pemilik pengajuan / anggota yang dibayar). */
+  actor?: {
+    name: string;
+    username: string;
+    rank?: string | null;
+  };
+  /** Baris barang / detail; judul field diatur `linesLabel`. */
+  lines?: string[];
+  linesLabel?: string;
+  /** Kutipan singkat, mis. isi pengumuman. */
+  description?: string;
+  /** Bidang tambahan, mis. { name: "Alasan", value: "..." }. */
+  fields?: { name: string; value: string }[];
+  note?: string | null;
+  /** Tautan absolut ke halaman terkait. */
+  url: string;
+}
 
 export interface DiscordQueuePayload {
   kind: DiscordQueueKind;
@@ -57,12 +81,14 @@ export interface DiscordBodyOptions {
 
 const WEBHOOK_USERNAME = "Jigokubara-Gumi";
 const FOOTER_TEXT = "Jigokubara-Gumi · Antrean Persetujuan";
+const EVENT_FOOTER_TEXT = "Jigokubara-Gumi · Notifikasi";
 
 const MAX_LINES = 10;
 /** Batas panjang nilai field embed menurut Discord. */
 const MAX_FIELD_VALUE = 1024;
 const MAX_TITLE = 256;
 const MAX_NOTE = 500;
+const MAX_DESCRIPTION = 600;
 
 const TITLES: Record<DiscordQueueKind, string> = {
   withdraw: "Permintaan Withdraw Baru",
@@ -76,6 +102,13 @@ const COLORS: Record<DiscordQueueKind, number> = {
   setoran: 0x34d399,
   crafting: 0x60a5fa,
   bisnis: 0xa78bfa,
+};
+
+const TONE_COLORS: Record<DiscordTone, number> = {
+  approved: 0x34d399,
+  rejected: 0xf87171,
+  info: 0x60a5fa,
+  gold: 0xc5a133,
 };
 
 function truncateText(value: string, max: number): string {
@@ -110,24 +143,20 @@ export function formatQueueLines(lines: string[]): string {
   return truncateText(visible.join("\n"), MAX_FIELD_VALUE);
 }
 
-export function buildQueueEmbed(
-  payload: DiscordQueuePayload,
-  now: Date = new Date()
-): DiscordEmbed {
-  const actor = `${payload.actor.name} (@${payload.actor.username})`;
-  const actorValue = payload.actor.rank
-    ? `${actor} · ${payload.actor.rank}`
-    : actor;
+function actorLine(actor: {
+  name: string;
+  username: string;
+  rank?: string | null;
+}): string {
+  const base = `${actor.name} (@${actor.username})`;
+  return actor.rank ? `${base} · ${actor.rank}` : base;
+}
 
-  const fields: DiscordEmbedField[] = [
-    { name: "Anggota", value: truncateText(actorValue, MAX_FIELD_VALUE) },
-    {
-      name: payload.kind === "crafting" ? "Detail" : "Barang",
-      value: formatQueueLines(payload.lines),
-    },
-  ];
-
-  for (const field of payload.fields ?? []) {
+function appendExtraFields(
+  fields: DiscordEmbedField[],
+  extra: { name: string; value: string }[] | undefined
+) {
+  for (const field of extra ?? []) {
     const name = field.name.trim();
     const value = field.value.trim();
     if (!name || !value) continue;
@@ -136,6 +165,21 @@ export function buildQueueEmbed(
       value: truncateText(value, MAX_FIELD_VALUE),
     });
   }
+}
+
+export function buildQueueEmbed(
+  payload: DiscordQueuePayload,
+  now: Date = new Date()
+): DiscordEmbed {
+  const fields: DiscordEmbedField[] = [
+    { name: "Anggota", value: truncateText(actorLine(payload.actor), MAX_FIELD_VALUE) },
+    {
+      name: payload.kind === "crafting" ? "Detail" : "Barang",
+      value: formatQueueLines(payload.lines),
+    },
+  ];
+
+  appendExtraFields(fields, payload.fields);
 
   const note = (payload.note ?? "").trim();
   if (note) {
@@ -157,9 +201,52 @@ export function buildQueueEmbed(
   };
 }
 
+export function buildEventEmbed(
+  payload: DiscordEventPayload,
+  now: Date = new Date()
+): DiscordEmbed {
+  const fields: DiscordEmbedField[] = [];
+
+  if (payload.actor) {
+    fields.push({
+      name: "Anggota",
+      value: truncateText(actorLine(payload.actor), MAX_FIELD_VALUE),
+    });
+  }
+
+  if (payload.lines && payload.lines.length > 0) {
+    fields.push({
+      name: truncateText(payload.linesLabel ?? "Barang", 256),
+      value: formatQueueLines(payload.lines),
+    });
+  }
+
+  appendExtraFields(fields, payload.fields);
+
+  const note = (payload.note ?? "").trim();
+  if (note) {
+    fields.push({ name: "Catatan", value: truncateText(note, MAX_NOTE) });
+  }
+
+  const description = (payload.description ?? "").trim();
+
+  return {
+    title: truncateText(payload.title, MAX_TITLE),
+    url: payload.url,
+    ...(description
+      ? { description: truncateText(description, MAX_DESCRIPTION) }
+      : {}),
+    color: TONE_COLORS[payload.tone],
+    fields,
+    footer: { text: EVENT_FOOTER_TEXT },
+    timestamp: now.toISOString(),
+  };
+}
+
 function withMention(
   embed: DiscordEmbed,
-  options: DiscordBodyOptions = {}
+  options: DiscordBodyOptions = {},
+  allowMention = true
 ): DiscordWebhookBody {
   const body: DiscordWebhookBody = {
     username: options.username ?? WEBHOOK_USERNAME,
@@ -167,7 +254,7 @@ function withMention(
     embeds: [embed],
   };
 
-  const roleId = normalizeMentionRole(options.mentionRoleId);
+  const roleId = allowMention ? normalizeMentionRole(options.mentionRoleId) : null;
   if (roleId) {
     body.content = `<@&${roleId}>`;
   }
@@ -182,6 +269,22 @@ export function buildQueueWebhookBody(
   return withMention(buildQueueEmbed(payload, options.now), options);
 }
 
+export interface DiscordEventBodyOptions extends DiscordBodyOptions {
+  /** Mention role hanya dipasang bila true (mis. pendaftar baru). */
+  mention?: boolean;
+}
+
+export function buildEventWebhookBody(
+  payload: DiscordEventPayload,
+  options: DiscordEventBodyOptions = {}
+): DiscordWebhookBody {
+  return withMention(
+    buildEventEmbed(payload, options.now),
+    options,
+    options.mention === true
+  );
+}
+
 /** Pesan uji untuk tombol "Kirim pesan uji" di Pengaturan. */
 export function buildTestWebhookBody(
   siteUrl: string,
@@ -193,7 +296,7 @@ export function buildTestWebhookBody(
     title: "Uji Notifikasi Discord",
     url: `${base}/persetujuan`,
     description:
-      "Webhook tersambung. Antrean baru (withdraw, setoran, crafting, bisnis) akan dikirim ke channel ini.",
+      "Webhook tersambung. Pengajuan baru, keputusan, pendapatan, pengumuman, dan pendaftar baru akan dikirim ke channel ini.",
     color: COLORS.withdraw,
     fields: [],
     footer: { text: FOOTER_TEXT },

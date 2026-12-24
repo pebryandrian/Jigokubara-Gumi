@@ -2,11 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUserWithPermissions } from "@/lib/permissions";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { getSiteUrl } from "@/lib/env";
 import {
   approveMemberSchema,
   changeRankSchema,
   rejectMemberSchema,
+  resetLinkSchema,
   setStatusSchema,
 } from "@/lib/validations";
 
@@ -14,6 +18,8 @@ export type MemberActionResult = {
   ok?: boolean;
   error?: string;
   message?: string;
+  /** Hanya untuk createPasswordResetLinkAction. */
+  url?: string;
 };
 
 function mapRpcError(message: string) {
@@ -174,4 +180,120 @@ export async function setMemberStatusAction(input: {
 
   revalidateOrganization();
   return { ok: true, message: "Status anggota berhasil diperbarui." };
+}
+
+/**
+ * Oyabun membuat tautan atur ulang kata sandi untuk anggota (pengganti email
+ * pemulihan yang tidak selalu sampai). Tautan memakai token sekali pakai dari
+ * Supabase Auth; ditampilkan sekali ke Oyabun untuk disalin lalu dikirim
+ * manual ke anggota. Tautan/token tidak disimpan di database maupun log.
+ */
+export async function createPasswordResetLinkAction(input: {
+  user_id: string;
+}): Promise<MemberActionResult> {
+  const denied = await ensureOyabun();
+  if (denied) return denied;
+
+  const current = await getCurrentUserWithPermissions();
+  if (!current) {
+    return { error: "Sesi tidak valid. Silakan masuk ulang." };
+  }
+
+  const parsed = resetLinkSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Data tidak valid." };
+  }
+  if (parsed.data.user_id === current.user.id) {
+    return {
+      error: "Gunakan halaman Profil Saya untuk mengganti kata sandi sendiri.",
+    };
+  }
+
+  const limit = checkRateLimit(`reset-link:${current.user.id}`, {
+    limit: 5,
+    windowMs: 10 * 60 * 1000,
+  });
+  if (!limit.allowed) {
+    return {
+      error: `Terlalu banyak tautan reset dibuat. Coba lagi dalam ${Math.max(
+        1,
+        Math.ceil(limit.retryAfterSeconds / 60)
+      )} menit.`,
+    };
+  }
+
+  try {
+    const admin = createAdminClient();
+
+    const { data: profileData } = await admin
+      .from("profiles")
+      .select("id, ic_name, username, status")
+      .eq("id", parsed.data.user_id)
+      .maybeSingle();
+
+    const target = profileData as {
+      id: string;
+      ic_name: string;
+      username: string;
+      status: string;
+    } | null;
+
+    if (!target) {
+      return { error: "Anggota tidak ditemukan. Muat ulang halaman." };
+    }
+    if (target.status !== "active") {
+      return { error: "Tautan reset hanya dapat dibuat untuk anggota aktif." };
+    }
+
+    const { data: authData, error: userError } =
+      await admin.auth.admin.getUserById(target.id);
+
+    const email = authData.user?.email ?? "";
+    if (userError || !email) {
+      console.error("getUserById gagal:", userError?.message);
+      return { error: "Email akun anggota tidak ditemukan di Supabase Auth." };
+    }
+
+    const { data: linkData, error: linkError } =
+      await admin.auth.admin.generateLink({
+        type: "recovery",
+        email,
+        options: { redirectTo: `${getSiteUrl()}/atur-ulang-sandi` },
+      });
+
+    const link = linkData?.properties?.action_link;
+    if (linkError || !link) {
+      console.error("generateLink recovery gagal:", linkError?.message);
+      const normalized = (linkError?.message ?? "").toLowerCase();
+      if (normalized.includes("rate limit") || normalized.includes("too many")) {
+        return {
+          error: "Supabase membatasi pembuatan tautan. Coba lagi beberapa saat lagi.",
+        };
+      }
+      return { error: "Tautan reset gagal dibuat. Coba lagi." };
+    }
+
+    // Audit tanpa tautan/token.
+    try {
+      await admin.from("activity_logs").insert({
+        actor_id: current.user.id,
+        action: "member.reset_link",
+        entity: "profiles",
+        entity_id: target.id,
+        after: { username: target.username },
+      });
+    } catch (auditError) {
+      console.error("Audit tautan reset gagal dicatat:", auditError);
+    }
+
+    revalidateOrganization();
+    return {
+      ok: true,
+      url: link,
+      message: "Tautan reset sandi dibuat. Salin dan kirim ke anggota.",
+    };
+  } catch (error) {
+    console.error("Tautan reset sandi gagal dibuat:", error);
+    return { error: "Tautan reset gagal dibuat. Periksa konfigurasi server." };
+  }
 }

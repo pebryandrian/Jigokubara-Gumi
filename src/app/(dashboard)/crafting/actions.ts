@@ -9,6 +9,7 @@ import {
   isDiscordNotificationConfigured,
   queueDiscordNotification,
 } from "@/lib/discord";
+import { notifyCraftingDecision } from "@/lib/discord-events";
 import { formatNumber } from "@/lib/utils";
 import { ITEM_UNIT_LABELS, type ItemUnit } from "@/types";
 import {
@@ -321,6 +322,12 @@ export async function decideCraftingAction(input: {
   });
 
   if (error) return { error: mapRpcError(error.message) };
+
+  await notifyCraftingDecision(
+    parsed.data.request_id,
+    parsed.data.approve,
+    parsed.data.reason ?? null
+  );
 
   revalidateCrafting();
   return {

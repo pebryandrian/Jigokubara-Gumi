@@ -10,6 +10,7 @@ import {
   isDiscordNotificationConfigured,
   queueDiscordNotification,
 } from "@/lib/discord";
+import { notifyBusinessDecision } from "@/lib/discord-events";
 import { formatNumber } from "@/lib/utils";
 import { ITEM_UNIT_LABELS, type ItemUnit } from "@/types";
 import {
@@ -286,6 +287,12 @@ export async function decideBusinessDealAction(input: {
   });
 
   if (error) return { error: mapRpcError(error.message) };
+
+  await notifyBusinessDecision(
+    parsed.data.deal_id,
+    parsed.data.approve,
+    parsed.data.reason ?? null
+  );
 
   revalidateBusiness();
   return {

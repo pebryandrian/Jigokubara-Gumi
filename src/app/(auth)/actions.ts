@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSiteUrl } from "@/lib/env";
+import { notifyMemberRegistered } from "@/lib/discord-events";
 import { safeNextPath } from "@/lib/redirect";
 import {
   checkRateLimit,
@@ -212,6 +213,20 @@ export async function registerAction(
 
   if (error) {
     return { error: mapAuthError(error.message) };
+  }
+
+  // Supabase mengembalikan user dengan identities kosong bila email sudah
+  // terdaftar; jangan kabarkan pendaftaran palsu ke Discord.
+  const identities = data.user?.identities;
+  const isNewUser =
+    Boolean(data.user) && (!identities || identities.length > 0);
+
+  if (isNewUser) {
+    try {
+      notifyMemberRegistered({ name: ic_name, username });
+    } catch (notifyError) {
+      console.error("Notifikasi Discord (pendaftaran) gagal disiapkan:", notifyError);
+    }
   }
 
   if (data.session) {
