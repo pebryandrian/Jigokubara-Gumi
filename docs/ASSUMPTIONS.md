@@ -1702,14 +1702,29 @@ paling aman untuk keamanan dan operasional organisasi.
      reset paksa CLI menghapus faktor dan login kembali tanpa 2FA. Akun uji
      dihapus; jejak audit akun uji tersisa (insert-only).
 
+## Fase 46 - Grafik tren di Dashboard
+
+286. Grafik `FinanceTrends` (6 bulan, WIB) yang sebelumnya hanya ada di
+     `/ringkasan-keuangan` kini juga tampil di `/dashboard` untuk pengguna
+     dengan izin `orders.review` atau `deposits.review` (termasuk Oyabun).
+     Arus kas brankas hanya muncul bila punya `treasury.read`; aktivitas
+     anggota (setoran diverifikasi vs withdraw disetujui) tampil untuk peninjau.
+     Data diambil paralel dalam gelombang `Promise.all` dashboard
+     (`getTreasuryTrend`, `getActivityTrend`) sehingga anggota biasa tidak
+     mengirim query tambahan. Tautan "Ringkasan Keuangan" ada di header bagian.
+     Komponen grafik tidak diubah; tetap dirender di server tanpa pustaka
+     grafik. Diverifikasi dengan akun sementara Oyabun (grafik tampil) dan
+     Aniki (tidak tampil).
+
 ## Fase berikutnya (belum dikerjakan)
 
-119. Notifikasi Discord lengkap (Fase 41, 43, 44) dan 2FA Oyabun sudah ada
-     (Fase 45). Yang belum: pencarian global, ekspor PDF/Excel (item 120),
-     grafik tren waktu, E2E Playwright di CI, dan gambar barang yang belum ada
-     (item 121).
+119. Notifikasi Discord lengkap (Fase 41, 43, 44), 2FA Oyabun (Fase 45), dan
+     grafik tren di dashboard (Fase 46) sudah ada. Yang belum: pencarian
+     global, ekspor PDF/Excel (item 120), E2E Playwright di CI, dan gambar
+     barang yang belum ada (item 121).
 120. Ekspor CSV dan ringkasan statistik dashboard sudah dikerjakan pada Fase 11;
-     yang belum ada adalah ekspor PDF/Excel asli dan grafik tren waktu.
+     grafik tren 6 bulan sudah ada di Ringkasan Keuangan dan Dashboard (Fase
+     46). Yang belum: ekspor PDF/Excel asli.
 121. Sembilan barang belum punya berkas gambar: Bulu Babi, Bulu Rubah, Kotoran
      Hewan, Pupuk, Serbuk Kayu, empat Attachment (EXTENDED PISTOL, EXTENDED
      SMG, SUPRESOR SMG, COMPENSATOR PYTHON). Semuanya tampil dengan ikon

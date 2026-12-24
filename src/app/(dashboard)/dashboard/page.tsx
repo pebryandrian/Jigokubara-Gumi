@@ -32,12 +32,14 @@ import {
   getMyDepositProgress,
   getMyEarnings,
 } from "@/services/deposits";
+import { getActivityTrend, getTreasuryTrend } from "@/services/insights";
 import { getActivityActionLabel } from "@/constants/audit";
 import { formatDate, formatDateTime, getInitials, formatNumber } from "@/lib/utils";
 import { STOCK_UNIT_LABEL } from "@/lib/stock";
 import { PageHeader } from "@/components/layout/page-header";
 import { GoldDivider } from "@/components/layout/gold-divider";
 import { DepositReminderCard } from "@/components/deposits/deposit-reminder-card";
+import { FinanceTrends } from "@/components/insights/finance-trends";
 import { StockBadge } from "@/components/inventory/stock-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -66,6 +68,7 @@ export default async function DashboardPage() {
     current.isOyabun || current.permissions.includes("deposits.review");
   const canReadInventory =
     current.isOyabun || current.permissions.includes("inventory.read");
+  const canViewTrends = canReviewOrders || canReviewDeposits;
 
   /**
    * Semua widget dimuat dalam satu gelombang. Sebelumnya tiap widget
@@ -85,6 +88,8 @@ export default async function DashboardPage() {
     recentTransactions,
     recentLogs,
     depositProgress,
+    treasuryTrend,
+    activityTrend,
   ] = await Promise.all([
     countProfilesByStatus("active"),
     current.isOyabun ? countProfilesByStatus("pending") : Promise.resolve(null),
@@ -110,6 +115,8 @@ export default async function DashboardPage() {
       ? getActivityLogs(1, { perPage: 4 }).then((result) => result.items)
       : Promise.resolve([] as ActivityLog[]),
     getMyDepositProgress(),
+    canReadTreasury ? getTreasuryTrend() : Promise.resolve(null),
+    canViewTrends ? getActivityTrend() : Promise.resolve(null),
   ]);
 
   const displayName = current.profile.ic_name || current.profile.username;
@@ -318,6 +325,28 @@ export default async function DashboardPage() {
           </Card>
         ))}
       </section>
+
+      {canViewTrends && activityTrend ? (
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 className="font-heading text-lg font-semibold text-foreground">
+                Tren 6 Bulan
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Arus kas brankas dan aktivitas anggota per bulan (WIB).
+              </p>
+            </div>
+            <Button asChild variant="ghost" size="sm" className="h-8 text-xs">
+              <Link href="/ringkasan-keuangan" className="gap-1 text-gold/90">
+                Ringkasan Keuangan
+                <ArrowUpRight className="size-3.5" />
+              </Link>
+            </Button>
+          </div>
+          <FinanceTrends treasury={treasuryTrend} activity={activityTrend} />
+        </section>
+      ) : null}
 
       {canReadInventory && catalogSummary ? (
         <section className="grid gap-4 lg:grid-cols-[1fr_1.1fr]">

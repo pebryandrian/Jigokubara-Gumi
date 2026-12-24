@@ -917,7 +917,10 @@ muncul di tab Withdraw pada `/order`:
   keluar, transaksi disetujui, plus selisih) untuk pemegang `treasury.read`,
   dan **Aktivitas Anggota** (jumlah setoran diverifikasi vs withdraw disetujui
   per bulan). Batang dirender di server tanpa pustaka grafik; label angka
-  disembunyikan di layar sempit dan detail penuh ada di tooltip.
+  disembunyikan di layar sempit dan detail penuh ada di tooltip. Sejak Fase 46
+  grafik yang sama juga tampil di **Dashboard** untuk pemegang izin tinjau
+  (`orders.review` atau `deposits.review`), dengan tautan ke Ringkasan
+  Keuangan.
 - Opsi **Hutang** juga tersedia sebagai sub-tab di `/persetujuan`: pada
   Withdraw (order disetujui/selesai yang belum dibayar) dan pada Setoran
   (setoran terverifikasi yang belum dibayar).
