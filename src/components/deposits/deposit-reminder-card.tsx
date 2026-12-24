@@ -1,8 +1,9 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { ArrowUpRight, HandCoins } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { formatDate, formatNumber } from "@/lib/utils";
+import { cn, formatDate, formatNumber } from "@/lib/utils";
 import { STOCK_UNIT_LABEL } from "@/lib/stock";
 import { DEPOSIT_PERIOD_LABELS, type DepositProgress } from "@/types";
 
@@ -26,14 +27,21 @@ const STATUS_TONE: Record<DepositProgress["status"], string> = {
  */
 export function DepositReminderCard({
   progress,
+  className,
+  style,
 }: {
   progress: DepositProgress[];
+  className?: string;
+  style?: CSSProperties;
 }) {
   const pending = progress.filter((row) => row.status !== "terpenuhi");
   if (pending.length === 0) return null;
 
   return (
-    <Card className="surface-panel border-status-pending/25">
+    <Card
+      className={cn("surface-panel border-status-pending/25", className)}
+      style={style}
+    >
       <CardHeader className="flex flex-row items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <span className="flex size-8 items-center justify-center rounded-md border border-status-pending/30 bg-status-pending/10">
@@ -66,7 +74,7 @@ export function DepositReminderCard({
             <Link
               key={row.rule_id}
               href="/deposits"
-              className="space-y-2 rounded-lg border border-border/70 bg-background/25 p-3 transition-colors hover:border-gold/40"
+              className="hover-lift space-y-2 rounded-lg border border-border/70 bg-background/25 p-3 transition-colors hover:border-gold/40"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">

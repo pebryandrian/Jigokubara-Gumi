@@ -36,6 +36,7 @@ import { getActivityTrend, getTreasuryTrend } from "@/services/insights";
 import { getActivityActionLabel } from "@/constants/audit";
 import { formatDate, formatDateTime, getInitials, formatNumber } from "@/lib/utils";
 import { STOCK_UNIT_LABEL } from "@/lib/stock";
+import { staggerStyle } from "@/lib/stagger";
 import { PageHeader } from "@/components/layout/page-header";
 import { GoldDivider } from "@/components/layout/gold-divider";
 import { DepositReminderCard } from "@/components/deposits/deposit-reminder-card";
@@ -193,7 +194,10 @@ export default async function DashboardPage() {
         </Link>
       ) : null}
 
-      <section className="surface-panel relative overflow-hidden rounded-xl p-6 sm:p-8">
+      <section
+        className="surface-panel stagger-item relative overflow-hidden rounded-xl p-6 sm:p-8"
+        style={staggerStyle(0)}
+      >
         <div className="pointer-events-none absolute inset-0 asanoha-overlay opacity-[0.05]" />
         <div className="pointer-events-none absolute -top-28 right-0 size-72 rounded-full bg-primary/20 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-32 -left-16 size-64 rounded-full bg-gold/8 blur-3xl" />
@@ -268,7 +272,11 @@ export default async function DashboardPage() {
         </div>
       </section>
 
-      <DepositReminderCard progress={depositProgress.progress} />
+      <DepositReminderCard
+        progress={depositProgress.progress}
+        className="stagger-item"
+        style={staggerStyle(1)}
+      />
 
       <section className="grid gap-4 md:grid-cols-2">
         {[
@@ -282,8 +290,12 @@ export default async function DashboardPage() {
             tone: "from-rose-400/10",
             value: treasury?.merah ?? null,
           },
-        ].map((account) => (
-          <Card key={account.label} className="surface-panel relative overflow-hidden border-gold/15">
+        ].map((account, index) => (
+          <Card
+            key={account.label}
+            style={staggerStyle(2 + index)}
+            className="surface-panel hover-lift stagger-item relative overflow-hidden border-gold/15"
+          >
             <div
               className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${account.tone} to-transparent`}
             />
@@ -327,7 +339,7 @@ export default async function DashboardPage() {
       </section>
 
       {canViewTrends && activityTrend ? (
-        <section className="space-y-3">
+        <section className="stagger-item space-y-3" style={staggerStyle(4)}>
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
               <h2 className="font-heading text-lg font-semibold text-foreground">
@@ -350,7 +362,10 @@ export default async function DashboardPage() {
 
       {canReadInventory && catalogSummary ? (
         <section className="grid gap-4 lg:grid-cols-[1fr_1.1fr]">
-          <Card className="surface-panel relative overflow-hidden border-gold/15">
+          <Card
+            style={staggerStyle(5)}
+            className="surface-panel hover-lift stagger-item relative overflow-hidden border-gold/15"
+          >
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-gold/6 to-transparent" />
             <CardHeader className="relative flex flex-row items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
@@ -412,7 +427,10 @@ export default async function DashboardPage() {
             </CardContent>
           </Card>
 
-          <Card className="surface-panel border-gold/15">
+          <Card
+            style={staggerStyle(6)}
+            className="surface-panel hover-lift stagger-item border-gold/15"
+          >
             <CardHeader className="flex flex-row items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span className="flex size-8 items-center justify-center rounded-md border border-gold/20 bg-gold/5">
@@ -469,7 +487,10 @@ export default async function DashboardPage() {
       ) : null}
 
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-[1.4fr_1fr]">
-        <Card className="surface-panel min-w-0 border-gold/15">
+        <Card
+          style={staggerStyle(7)}
+          className="surface-panel hover-lift stagger-item min-w-0 border-gold/15"
+        >
           <CardHeader className="flex flex-row items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <span className="flex size-8 items-center justify-center rounded-md border border-gold/20 bg-gold/5">
@@ -525,9 +546,12 @@ export default async function DashboardPage() {
           </CardContent>
         </Card>
 
-        <div className="min-w-0 space-y-4">
+        <div
+          className="stagger-item min-w-0 space-y-4"
+          style={staggerStyle(8)}
+        >
           {canReadTreasury ? (
-            <Card className="surface-panel border-gold/15">
+            <Card className="surface-panel hover-lift border-gold/15">
               <CardHeader className="flex flex-row items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <span className="flex size-8 items-center justify-center rounded-md border border-gold/20 bg-gold/5">
@@ -588,7 +612,7 @@ export default async function DashboardPage() {
             </Card>
           ) : null}
 
-          <Card className="surface-panel border-gold/15">
+          <Card className="surface-panel hover-lift border-gold/15">
             <CardHeader>
               <CardTitle className="text-sm">Withdraw &amp; Deposit</CardTitle>
             </CardHeader>
@@ -646,7 +670,7 @@ export default async function DashboardPage() {
             </CardContent>
           </Card>
 
-          <Card className="surface-panel border-gold/15">
+          <Card className="surface-panel hover-lift border-gold/15">
             <CardHeader className="flex flex-row items-center justify-between gap-3">
               <div>
                 <CardTitle className="text-sm">Pengumuman</CardTitle>

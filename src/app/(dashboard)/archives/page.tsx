@@ -146,7 +146,7 @@ export default async function ArchivesPage({ searchParams }: ArchivesPageProps) 
               <Card
                 key={document.id}
                 style={staggerStyle(index)}
-                className="surface-panel stagger-item border-gold/12"
+                className="surface-panel hover-lift stagger-item border-gold/12"
               >
                 <CardContent className="flex h-full flex-col gap-3 p-4">
                   <div className="flex items-start gap-3">

@@ -103,7 +103,7 @@ export default async function AnnouncementsPage({
             <Card
               key={announcement.id}
               style={staggerStyle(index)}
-              className={`surface-panel stagger-item ${
+              className={`surface-panel hover-lift stagger-item ${
                 announcement.is_pinned ? "border-gold/40" : "border-gold/12"
               }`}
             >

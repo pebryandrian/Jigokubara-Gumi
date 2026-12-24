@@ -78,7 +78,13 @@ export function StatusBadge({
       )}
     >
       {withDot ? (
-        <span className={cn("size-1.5 rounded-full", DOT_STYLES[meta.tone])} />
+        <span
+          className={cn(
+            "size-1.5 rounded-full",
+            DOT_STYLES[meta.tone],
+            meta.tone === "pending" && "soft-pulse"
+          )}
+        />
       ) : null}
       {label ?? meta.label}
     </span>

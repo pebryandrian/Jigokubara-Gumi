@@ -23,7 +23,7 @@ export function FinanceTrends({ treasury, activity }: FinanceTrendsProps) {
       className={`grid gap-4 ${treasury ? "lg:grid-cols-2" : "grid-cols-1"}`}
     >
       {treasury ? (
-        <Card className="surface-panel border-gold/15">
+        <Card className="surface-panel hover-lift border-gold/15">
           <CardHeader className="flex flex-row items-center gap-2.5">
             <span className="flex size-8 items-center justify-center rounded-md border border-gold/20 bg-gold/5">
               <Wallet className="size-4 text-gold" />
@@ -72,7 +72,7 @@ export function FinanceTrends({ treasury, activity }: FinanceTrendsProps) {
         </Card>
       ) : null}
 
-      <Card className="surface-panel border-gold/15">
+      <Card className="surface-panel hover-lift border-gold/15">
         <CardHeader className="flex flex-row items-center gap-2.5">
           <span className="flex size-8 items-center justify-center rounded-md border border-gold/20 bg-gold/5">
             <Activity className="size-4 text-gold" />

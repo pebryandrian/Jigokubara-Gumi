@@ -546,7 +546,7 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
               <Card
                 key={category.id}
                 style={staggerStyle(index)}
-                className="surface-panel stagger-item border-gold/12"
+                className="surface-panel hover-lift stagger-item border-gold/12"
               >
                 <CardContent className="space-y-3 p-4">
                   <div className="flex items-start justify-between gap-2">

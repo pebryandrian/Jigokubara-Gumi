@@ -179,8 +179,12 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
       />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {stats.map((stat) => (
-          <Card key={stat.label} className="surface-panel border-gold/12">
+        {stats.map((stat, index) => (
+          <Card
+            key={stat.label}
+            style={staggerStyle(index)}
+            className="surface-panel hover-lift stagger-item border-gold/12"
+          >
             <CardContent className="flex items-center justify-between gap-3 p-4">
               <div>
                 <p className="text-[11px] tracking-[0.2em] text-muted-foreground uppercase">
@@ -269,7 +273,7 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
                 <article
                   key={item.id}
                   style={staggerStyle(index)}
-                  className="stagger-item group relative flex flex-col overflow-hidden rounded-xl border border-border/70 bg-background/30 transition-colors hover:border-gold/35"
+                  className="stagger-item hover-lift group relative flex flex-col overflow-hidden rounded-xl border border-border/70 bg-background/30 transition-colors hover:border-gold/35"
                 >
                   <div className="flex items-start justify-between gap-2 border-b border-border/60 px-4 pt-3.5 pb-3">
                     <div className="flex min-w-0 items-center gap-2.5">

@@ -1737,12 +1737,35 @@ paling aman untuk keamanan dan operasional organisasi.
      pengumuman, tanpa hasil, minimal 2 karakter, serta Aniki tidak melihat
      Organisasi/anggota tetapi tetap bisa mencari barang. Akun uji dihapus.
 
+## Fase 48 - Animasi ringan
+
+288. Animasi antarmuka panel internal ditambahkan murni lewat CSS di
+     `globals.css` (tanpa dependensi atau JavaScript baru) dan hanya
+     menganimasikan `opacity`/`transform`. Cakupannya: `.page-enter` pada
+     pembungkus konten utama di `DashboardShell` (dengan `key={pathname}`
+     sehingga berjalan ulang saat rute berganti, tetapi tidak saat tab/filter
+     berubah), `.stagger-item` + `staggerStyle` pada bagian Dashboard, kartu
+     statistik Brankas/Setoran Wajib/Ringkasan Keuangan, serta kartu yang sudah
+     memakai stagger (barang, pengumuman, arsip, kelola, katalog withdraw,
+     resep crafting). Batang grafik (`BarPairChart`) tumbuh dari dasar dengan
+     jeda berurutan; `Progress` memakai `.progress-fill` dengan variabel
+     `--progress-x`; skeleton memakai kilau `.skeleton-shimmer`; titik status
+     "Menunggu" berdenyut pelan (`.soft-pulse`); lencana angka muncul sekali
+     (`.badge-pop`); garis aktif dan ikon sidebar ikut bertransisi. Efek angkat
+     `.hover-lift` (translateY -2px) hanya aktif pada `(hover: hover)` dan
+     `(pointer: fine)`. `prefers-reduced-motion: reduce` mematikan semua animasi
+     baru, efek angkat, dan `scroll-behavior: smooth`. Diverifikasi dengan akun
+     sementara Oyabun (dihapus): nama/durasi animasi halaman, stagger, 24 batang
+     grafik, progres, hover-lift (-2px), animasi berjalan ulang saat pindah ke
+     Brankas, mode hemat gerak (`animation-name: none`, `scroll-behavior: auto`),
+     dan tampilan ponsel tanpa error konsol.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord lengkap (Fase 41, 43, 44), 2FA Oyabun (Fase 45),
-     grafik tren di dashboard (Fase 46), dan pencarian global (Fase 47) sudah
-     ada. Yang belum: ekspor PDF/Excel (item 120), E2E Playwright di CI, dan
-     gambar barang yang belum ada (item 121).
+     grafik tren di dashboard (Fase 46), pencarian global (Fase 47), dan
+     animasi ringan (Fase 48) sudah ada. Yang belum: ekspor PDF/Excel (item
+     120), E2E Playwright di CI, dan gambar barang yang belum ada (item 121).
 120. Ekspor CSV dan ringkasan statistik dashboard sudah dikerjakan pada Fase 11;
      grafik tren 6 bulan sudah ada di Ringkasan Keuangan dan Dashboard (Fase
      46). Yang belum: ekspor PDF/Excel asli.

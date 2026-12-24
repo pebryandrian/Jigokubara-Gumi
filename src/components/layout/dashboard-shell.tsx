@@ -240,14 +240,14 @@ export function DashboardShell({
                 >
                   <span
                     className={cn(
-                      "absolute top-1/2 left-0 h-4 w-0.5 -translate-y-1/2 rounded-full bg-gold transition-opacity",
-                      active ? "opacity-100" : "opacity-0"
+                      "absolute top-1/2 left-0 h-4 w-0.5 -translate-y-1/2 rounded-full bg-gold transition-[opacity,scale] duration-200",
+                      active ? "scale-y-100 opacity-100" : "scale-y-0 opacity-0"
                     )}
                     aria-hidden="true"
                   />
                   <Icon
                     className={cn(
-                      "size-[18px] shrink-0",
+                      "size-[18px] shrink-0 motion-safe:transition-transform motion-safe:duration-200 group-hover:scale-105",
                       active
                         ? "text-gold"
                         : "text-muted-foreground group-hover:text-foreground"
@@ -258,7 +258,7 @@ export function DashboardShell({
                   approvalCounts &&
                   approvalCounts.total > 0 ? (
                     <span
-                      className="ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-status-pending px-1.5 text-[11px] font-semibold text-[#0B0614] tabular-nums"
+                      className="badge-pop ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-status-pending px-1.5 text-[11px] font-semibold text-[#0B0614] tabular-nums"
                       title={`${approvalCounts.total} menunggu verifikasi`}
                     >
                       {approvalCounts.total > 99 ? "99+" : approvalCounts.total}
@@ -267,7 +267,7 @@ export function DashboardShell({
                   ) : null}
                   {item.href === "/ringkasan" && notificationCount > 0 ? (
                     <span
-                      className="ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-gold px-1.5 text-[11px] font-semibold text-[#0B0614] tabular-nums"
+                      className="badge-pop ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-gold px-1.5 text-[11px] font-semibold text-[#0B0614] tabular-nums"
                       title={`${notificationCount} pemberitahuan belum dibaca`}
                     >
                       {notificationCount > 99 ? "99+" : notificationCount}
@@ -412,7 +412,12 @@ export function DashboardShell({
         </header>
 
         <main className="relative flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
-          <div className="mx-auto w-full max-w-7xl">{children}</div>
+          <div
+            key={pathname}
+            className="page-enter mx-auto w-full max-w-7xl"
+          >
+            {children}
+          </div>
         </main>
 
         <footer className="border-t border-border/50 px-4 py-4 sm:px-6 lg:px-10">

@@ -327,6 +327,82 @@
   }
 }
 
+/* ============================================================
+   Gerak ringan panel internal — semua hanya opacity/transform
+   ============================================================ */
+
+/* Konten masuk halus setiap pindah rute. */
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Batang grafik tumbuh dari garis dasar. */
+@keyframes bar-rise {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* Isi bilah progres berjalan dari kiri saat pertama tampil; posisi akhir
+   diambil dari variabel --progress-x yang diisi komponen Progress. */
+@keyframes progress-grow {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(var(--progress-x, -100%));
+  }
+}
+
+/* Kilau tipis untuk kerangka pemuatan. */
+@keyframes shimmer-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Denyut pelan untuk titik status yang masih menunggu. */
+@keyframes soft-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(0.82);
+  }
+}
+
+/* Lencana angka muncul dengan sedikit pantulan, sekali saja. */
+@keyframes badge-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 @layer utilities {
   .fade-up {
     animation: fade-up 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -335,6 +411,47 @@
   .stagger-item {
     animation: stagger-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
     animation-delay: var(--stagger-delay, 0ms);
+  }
+
+  .page-enter {
+    animation: page-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .chart-bar {
+    transform-origin: bottom;
+    animation: bar-rise 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: var(--bar-delay, 0ms);
+  }
+
+  .progress-fill {
+    animation: progress-grow 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .skeleton-shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .skeleton-shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.07),
+      transparent
+    );
+    animation: shimmer-sweep 1.6s ease-in-out infinite;
+  }
+
+  .soft-pulse {
+    animation: soft-pulse 2.4s ease-in-out infinite;
+  }
+
+  .badge-pop {
+    animation: badge-pop 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   .anim-drift {
@@ -363,7 +480,26 @@
   }
 }
 
+/* Angkat kartu sedikit saat disentuh kursor; hanya perangkat berpenunjuk
+   presisi dan pengguna yang tidak meminta gerakan dikurangi. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .hover-lift {
+    transition:
+      transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 0.22s ease,
+      background-color 0.22s ease;
+  }
+
+  .hover-lift:hover {
+    transform: translateY(-2px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   .fade-up,
   .stagger-item,
   .anim-drift,
@@ -371,7 +507,13 @@
   .anim-turn,
   .anim-ember,
   .anim-scan,
-  .anim-draw {
+  .anim-draw,
+  .page-enter,
+  .chart-bar,
+  .progress-fill,
+  .skeleton-shimmer::after,
+  .soft-pulse,
+  .badge-pop {
     animation: none !important;
   }
 }

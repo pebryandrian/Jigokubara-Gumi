@@ -1118,6 +1118,28 @@ migrasi database.
   120 pencarian/menit per pengguna, membersihkan karakter liar dari kata kunci,
   dan mengabaikan kelompok yang gagal tanpa menggagalkan kelompok lain.
 
+## 7u. Animasi ringan (Fase 48)
+
+Gerak halus di panel internal yang seluruhnya memakai CSS (tanpa pustaka atau
+JavaScript tambahan) dan hanya menganimasikan `opacity`/`transform` agar
+dikerjakan compositor tanpa memicu layout ulang.
+
+- **Pindah halaman:** konten utama masuk dengan pudar + geser 8px (280 ms)
+  setiap rute berganti; query string (tab/filter) tidak memicu ulang.
+- **Muncul bergiliran:** kartu dan bagian Dashboard, statistik Brankas/Setoran
+  Wajib/Ringkasan Keuangan, serta daftar barang/pengumuman/arsip yang sudah ada
+  memakai `.stagger-item` dengan jeda dibatasi maksimal 10 item (300 ms) agar
+  daftar panjang tidak terasa lambat.
+- **Grafik & progres:** batang grafik tumbuh dari dasar (30–255 ms berurutan)
+  dan isi bilah progres berjalan dari kiri saat pertama tampil.
+- **Interaksi:** kartu terangkat 2px saat di-hover (hanya perangkat berpenunjuk
+  presisi), garis aktif sidebar tumbuh, ikon menu membesar halus, lencana angka
+  muncul sekali dengan sedikit pantulan, dan titik status "Menunggu" berdenyut
+  pelan.
+- **Pemuatan:** kerangka (skeleton) memakai kilau tipis menggantikan kedipan.
+- **Hemat gerak:** `prefers-reduced-motion: reduce` mematikan seluruh animasi
+  di atas, mematikan efek angkat hover, dan mengembalikan gulir ke instan.
+
 ## 8. Database
 
 ### Tabel

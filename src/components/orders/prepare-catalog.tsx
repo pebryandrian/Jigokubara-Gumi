@@ -540,7 +540,7 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
                 <article
                   key={item.id}
                   style={staggerStyle(index)}
-                  className={`stagger-item relative flex flex-col gap-3 rounded-xl p-3.5 transition-colors ${
+                  className={`stagger-item hover-lift relative flex flex-col gap-3 rounded-xl p-3.5 transition-colors ${
                     active
                       ? // Latar harus solid: `bg-gold/..` saja akan menimpa
                         // `bg-card` sehingga pola seigaiha di body tembus dan
