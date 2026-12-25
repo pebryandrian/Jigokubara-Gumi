@@ -274,6 +274,67 @@
     background-color: rgba(224, 188, 71, 0.055);
   }
 
+  /* Sidebar & laci navigasi: pendar emas di puncak, watermark asanoha
+     sangat tipis, dan gradasi gelap. Tanpa blur tambahan. */
+  .sidebar-surface {
+    background:
+      radial-gradient(100% 40% at 50% 0%, rgba(224, 188, 71, 0.11), transparent 72%),
+      linear-gradient(rgba(13, 7, 23, 0.64), rgba(13, 7, 23, 0.64)),
+      url("/images/asanoha.svg") repeat,
+      linear-gradient(180deg, #160d28 0%, #0d0717 58%, #0f0819 100%);
+    background-size: auto, auto, 176px 152px, auto;
+  }
+
+  /* Bingkai kartu halaman akses: sudut emas tipis di kiri atas dan kanan
+     bawah, plus garis aksen sebelum label kecil di header kartu. Dekorasi
+     statis; tidak mengubah ukuran kartu. */
+  .auth-frame [data-slot="card"] {
+    position: relative;
+  }
+
+  .auth-frame [data-slot="card"]::before,
+  .auth-frame [data-slot="card"]::after {
+    content: "";
+    position: absolute;
+    width: 52px;
+    height: 52px;
+    pointer-events: none;
+  }
+
+  .auth-frame [data-slot="card"]::before {
+    top: 0;
+    left: 0;
+    border-top: 1px solid rgba(224, 188, 71, 0.6);
+    border-left: 1px solid rgba(224, 188, 71, 0.6);
+    border-top-left-radius: inherit;
+  }
+
+  .auth-frame [data-slot="card"]::after {
+    right: 0;
+    bottom: 0;
+    border-right: 1px solid rgba(224, 188, 71, 0.6);
+    border-bottom: 1px solid rgba(224, 188, 71, 0.6);
+    border-bottom-right-radius: inherit;
+  }
+
+  .auth-frame [data-slot="card-header"] > p:first-child {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  .auth-frame [data-slot="card-header"] > p:first-child::before {
+    content: "";
+    height: 1px;
+    width: 1.35rem;
+    flex-shrink: 0;
+    background: linear-gradient(
+      to right,
+      rgba(224, 188, 71, 0.78),
+      rgba(224, 188, 71, 0.18)
+    );
+  }
+
   .asanoha-overlay {
     background-image: url("/images/asanoha.svg");
     background-repeat: repeat;

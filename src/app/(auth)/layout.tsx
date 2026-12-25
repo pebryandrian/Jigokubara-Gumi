@@ -85,6 +85,12 @@ export default function AuthLayout({
           aria-hidden
           className="pointer-events-none absolute inset-0 hidden bg-[#0b0614]/80 lg:block"
         />
+        {/* Pendar emas tipis di belakang kartu form agar kartu terasa
+            duduk di atas panggung, bukan menempel di latar datar. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 hidden bg-[radial-gradient(62%_48%_at_50%_46%,rgba(224,188,71,0.075),transparent_72%)] lg:block"
+        />
         <div className="pointer-events-none absolute inset-0 asanoha-overlay opacity-[0.025] lg:hidden" />
 
         <div className="relative flex items-center justify-between gap-4 lg:hidden">

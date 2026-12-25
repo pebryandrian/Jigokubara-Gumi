@@ -1859,20 +1859,42 @@ paling aman untuk keamanan dan operasional organisasi.
      ikon lebih besar, cincin dalam, dan pendar radial; (h) tombol utama dengan
      highlight dalam dan bayangan lembut — sengaja tetap `bg-primary` agar
      tombol yang menimpa `bg-gold` tidak tertutup gradient. Sidebar dan halaman
-     login sengaja belum diubah (paket berikutnya). Jumlah uji tidak berubah:
-     `npm test` dan 12 E2E Playwright tetap lulus; tidak ada berkas migrasi
-     baru.
+     login sengaja belum diubah (paket berikutnya); lihat Fase 53. Jumlah uji
+     tidak berubah: `npm test` dan 12 E2E Playwright tetap lulus; tidak ada
+     berkas migrasi baru.
+
+## Fase 53 - Polish sidebar & halaman akses
+
+293. **Lanjutan Paket 2 "Elegan Gelap Emas".** Sidebar desktop, laci navigasi
+     ponsel, dan kartu halaman akses (masuk, daftar, lupa sandi, atur sandi, 2FA,
+     gerbang pemulihan) dipercantik dengan CSS statis tanpa dependensi baru,
+     tanpa migrasi, tanpa perubahan logika, dan tanpa `blur` tambahan.
+     (a) `.sidebar-surface`: pendar emas di puncak + watermark asanoha yang
+     diredupkan lapisan gelap 64% + gradasi gelap, dipakai `<aside>` desktop
+     dan `SheetContent` ponsel; sidebar desktop kini opak sehingga
+     `backdrop-blur` lama dilepas (lebih ringan). (b) Header sidebar punya garis
+     emas tipis di bawah logo. (c) Label grup diawali garis emas pendek; ikon
+     item berada dalam kotak `size-6`; item aktif memakai gradasi emas, border
+     emas tipis, highlight dalam, dan garis vertikal emas berpendar; item
+     nonaktif menyalakan kotak ikon saat hover. (d) Kolom cari dan kartu akun
+     di kaki sidebar ber-border emas tipis dengan gradasi halus. (e) Kelas
+     `auth-frame` pada `AuthFormFrame` memberi sudut emas 52px (kiri atas,
+     kanan bawah) pada kartu form dan garis emas sebelum label eyebrow di
+     `CardHeader`, tanpa mengubah ukuran kartu agar animasi `AuthFormFrame`
+     tetap akurat; kolom form mendapat pendar radial emas tipis di desktop.
+     Seluruh pemeriksaan tetap sama: typecheck, lint, `npm test`, build, dan 12
+     E2E Playwright lulus; tidak ada migrasi baru.
 
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord lengkap (Fase 41, 43, 44), 2FA Oyabun (Fase 45),
      grafik tren di dashboard (Fase 46), pencarian global (Fase 47), animasi
      ringan (Fase 48), ekspor CSV/Excel/PDF (Fase 49), E2E Playwright di CI
-     (Fase 50), potong hutang otomatis di Payroll (Fase 51), dan polish
-     tampilan Elegan Gelap Emas (Fase 52) sudah ada.
+     (Fase 50), potong hutang otomatis di Payroll (Fase 51), polish
+     tampilan Elegan Gelap Emas (Fase 52), serta polish sidebar dan halaman
+     akses (Fase 53) sudah ada.
      Gambar barang yang belum ada (item 121) dibiarkan memakai ikon kategori
      atas keputusan pemilik proyek; tidak ada backlog wajib yang tersisa.
-     Polish sidebar dan halaman login (paket berikutnya) belum dikerjakan.
 120. Ekspor CSV dan ringkasan statistik dashboard sudah dikerjakan pada Fase 11;
      grafik tren 6 bulan sudah ada di Ringkasan Keuangan dan Dashboard (Fase
      46); ekspor Excel (.xlsx) dan PDF (.pdf) asli sudah ada sejak Fase 49

@@ -217,7 +217,11 @@ export function DashboardShell({
     >
       {visibleGroups.map((group) => (
         <div key={group.label} className="space-y-1.5">
-          <p className="px-3 font-heading text-[11px] tracking-[0.32em] text-muted-foreground uppercase">
+          <p className="flex items-center gap-2 px-3 font-heading text-[11px] tracking-[0.32em] text-muted-foreground uppercase">
+            <span
+              aria-hidden="true"
+              className="h-px w-3.5 shrink-0 bg-gradient-to-r from-gold/60 to-gold/10"
+            />
             {group.label}
           </p>
           <div className="space-y-0.5">
@@ -232,27 +236,34 @@ export function DashboardShell({
                   aria-current={active ? "page" : undefined}
                   onClick={() => setMobileOpen(false)}
                   className={cn(
-                    "group relative flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                    "group relative flex items-center gap-2.5 rounded-lg border px-2.5 py-1.5 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                     active
-                      ? "bg-gold/10 text-gold"
-                      : "text-sidebar-foreground/90 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                      ? "border-gold/20 bg-gradient-to-r from-gold/15 via-gold/8 to-transparent text-gold shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+                      : "border-transparent text-sidebar-foreground/90 hover:border-gold/10 hover:bg-sidebar-accent/80 hover:text-sidebar-foreground"
                   )}
                 >
                   <span
                     className={cn(
-                      "absolute top-1/2 left-0 h-4 w-0.5 -translate-y-1/2 rounded-full bg-gold transition-[opacity,scale] duration-200",
+                      "absolute top-1/2 left-0 h-5 w-[3px] -translate-y-1/2 rounded-full bg-gold shadow-[0_0_10px_rgba(224,188,71,0.6)] transition-[opacity,scale] duration-200",
                       active ? "scale-y-100 opacity-100" : "scale-y-0 opacity-0"
                     )}
                     aria-hidden="true"
                   />
-                  <Icon
+                  <span
                     className={cn(
-                      "size-[18px] shrink-0 motion-safe:transition-transform motion-safe:duration-200 group-hover:scale-105",
+                      "flex size-6 shrink-0 items-center justify-center rounded-md border transition-colors duration-200",
                       active
-                        ? "text-gold"
-                        : "text-muted-foreground group-hover:text-foreground"
+                        ? "border-gold/25 bg-gold/10 text-gold"
+                        : "border-transparent text-muted-foreground group-hover:border-gold/15 group-hover:bg-white/[0.04] group-hover:text-foreground"
                     )}
-                  />
+                  >
+                    <Icon
+                      className={cn(
+                        "size-4 motion-safe:transition-transform motion-safe:duration-200 group-hover:scale-105",
+                        active ? "text-gold" : "text-current"
+                      )}
+                    />
+                  </span>
                   <span className="truncate">{item.label}</span>
                   {item.href === "/persetujuan" &&
                   approvalCounts &&
@@ -284,12 +295,12 @@ export function DashboardShell({
   );
 
   const userFooter = (
-    <div className="shrink-0 border-t border-sidebar-border/80 p-3">
+    <div className="shrink-0 border-t border-gold/10 p-3">
       <Link
         href="/profil"
         onClick={() => setMobileOpen(false)}
         title="Buka Profil Saya"
-        className="mb-3 flex items-center gap-3 rounded-md bg-sidebar-accent/50 px-3 py-2.5 transition-colors hover:bg-sidebar-accent"
+        className="mb-3 flex items-center gap-3 rounded-lg border border-gold/12 bg-gradient-to-r from-gold/8 via-sidebar-accent/50 to-sidebar-accent/25 px-3 py-2.5 transition-colors hover:border-gold/25 hover:from-gold/12 hover:to-sidebar-accent/70"
       >
         <Avatar className="size-9 border border-gold/25">
           <AvatarFallback className="bg-gold/10 text-xs font-semibold text-gold">
@@ -342,8 +353,12 @@ export function DashboardShell({
 
   return (
     <div className="min-h-svh lg:grid lg:grid-cols-[276px_1fr]">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[276px] flex-col border-r border-sidebar-border/80 bg-sidebar/95 backdrop-blur lg:flex">
-        <div className="flex h-[76px] shrink-0 items-center border-b border-sidebar-border/80 px-5">
+      <aside className="sidebar-surface fixed inset-y-0 left-0 z-40 hidden w-[276px] flex-col border-r border-gold/15 lg:flex">
+        <div className="relative flex h-[76px] shrink-0 items-center border-b border-gold/12 px-5">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-6 bottom-[-1px] h-px bg-gradient-to-r from-transparent via-gold/45 to-transparent"
+          />
           <Logo
             size={40}
             name={branding.name}
@@ -356,7 +371,7 @@ export function DashboardShell({
             type="button"
             onClick={openSearch}
             aria-label="Cari di aplikasi (Ctrl+K)"
-            className="flex w-full items-center gap-2.5 rounded-md border border-sidebar-border/80 bg-background/30 px-3 py-2 text-left text-xs text-muted-foreground transition-colors hover:border-gold/35 hover:text-foreground focus-visible:border-gold/50 focus-visible:ring-2 focus-visible:ring-gold/25 focus-visible:outline-none"
+            className="flex w-full items-center gap-2.5 rounded-md border border-gold/12 bg-background/35 px-3 py-2 text-left text-xs text-muted-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] transition-colors hover:border-gold/35 hover:text-foreground focus-visible:border-gold/50 focus-visible:ring-2 focus-visible:ring-gold/25 focus-visible:outline-none"
           >
             <Search className="size-4 shrink-0 text-gold/80" />
             <span className="flex-1 truncate">Cari…</span>
@@ -437,7 +452,11 @@ export function DashboardShell({
           onOpenChange={setMobileOpen}
           brandName={branding.name}
         >
-          <div className="flex h-[76px] shrink-0 items-center border-b border-sidebar-border/80 px-5">
+          <div className="relative flex h-[76px] shrink-0 items-center border-b border-gold/12 px-5">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-6 bottom-[-1px] h-px bg-gradient-to-r from-transparent via-gold/45 to-transparent"
+            />
             <Logo
               size={40}
               name={branding.name}

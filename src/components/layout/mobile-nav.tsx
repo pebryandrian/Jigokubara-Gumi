@@ -30,7 +30,7 @@ export function MobileNav({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="left"
-        className="w-[290px] gap-0 border-sidebar-border bg-sidebar p-0 sm:w-[320px]"
+        className="sidebar-surface w-[290px] gap-0 border-gold/15 bg-sidebar p-0 sm:w-[320px]"
       >
         <SheetTitle className="sr-only">Menu navigasi</SheetTitle>
         <SheetDescription className="sr-only">

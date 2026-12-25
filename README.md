@@ -1292,8 +1292,38 @@ bisnis. Semua dekorasi memakai CSS statis (gradient, border, bayangan) tanpa
   `src/components/ui/{table,empty-state,status-badge,button}.tsx`, halaman
   statistik terkait, dan tabel transaksi.
 - **Uji:** typecheck, lint, seluruh `npm test`, build, dan 12 E2E Playwright
-  tetap lulus; tidak ada perubahan skema. Sidebar dan halaman login belum
-  disentuh (menunggu paket berikutnya).
+  tetap lulus; tidak ada perubahan skema. Sidebar dan halaman login kemudian
+  dilanjutkan pada Fase 53 (bagian 7z).
+
+## 7z. Polish sidebar & halaman akses (Fase 53)
+
+Lanjutan Paket 2 "Elegan Gelap Emas" untuk navigasi utama dan halaman
+masuk/daftar/pemulihan. Tetap CSS statis tanpa dependensi baru, tanpa migrasi,
+tanpa perubahan logika, dan tanpa `blur` tambahan.
+
+- **Permukaan sidebar:** kelas `.sidebar-surface` memberi pendar emas halus di
+  puncak, watermark asanoha sangat tipis (ditimpa lapisan gelap 64% agar tidak
+  mengganggu teks), dan gradasi gelap. Dipakai sidebar desktop dan laci
+  navigasi ponsel (`mobile-nav.tsx`). Sidebar desktop kini opak sehingga
+  `backdrop-blur` lama dilepas — lebih ringan untuk GPU.
+- **Header sidebar:** garis emas tipis di bawah logo (desktop dan ponsel).
+- **Grup & item navigasi:** label grup diawali garis emas pendek; ikon setiap
+  item berada dalam kotak kecil `size-6`; item aktif memakai gradasi emas
+  transparan, border emas tipis, highlight dalam, dan garis emas vertikal di
+  kiri dengan pendar lembut. Item nonaktif menyalakan kotak ikon saat hover.
+- **Pencarian & kartu akun:** kolom cari ber-border emas tipis dengan highlight
+  dalam; kartu profil di kaki sidebar ber-border emas dan gradasi emas/ungu.
+- **Kartu halaman akses:** `AuthFormFrame` mendapat kelas `auth-frame`; CSS
+  menambahkan sudut emas 52px di kiri atas dan kanan bawah setiap kartu form
+  (masuk, daftar, lupa sandi, atur sandi, verifikasi 2FA, gerbang pemulihan)
+  serta garis emas pendek sebelum label eyebrow di header kartu. Ukuran kartu
+  tidak berubah sehingga animasi `AuthFormFrame` tetap akurat.
+- **Latar kolom form:** pendar emas radial tipis di belakang kartu (desktop).
+- **Berkas:** `src/app/globals.css`, `src/components/layout/dashboard-shell.tsx`,
+  `src/components/layout/mobile-nav.tsx`, `src/components/auth/auth-form-frame.tsx`,
+  `src/app/(auth)/layout.tsx`.
+- **Uji:** typecheck, lint, `npm test`, build, dan 12 E2E Playwright lulus
+  (termasuk uji lebar ponsel halaman publik). Tidak ada perubahan skema.
 
 ## 8. Database
 

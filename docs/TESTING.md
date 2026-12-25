@@ -247,6 +247,20 @@ Cek visual manual (desktop dan ponsel, mode terang gelap tidak berubah):
 - `prefers-reduced-motion`: animasi kartu/header berhenti, tidak ada gerak
   paksa.
 
+### Polish sidebar & halaman akses (Fase 53)
+
+Tidak ada perubahan skema atau logika; jumlah pemeriksaan otomatis tetap.
+
+- Sidebar desktop dan laci ponsel: pendar emas di puncak, watermark asanoha
+  samar, garis emas di bawah logo, label grup bergaris emas, ikon dalam kotak
+  kecil, item aktif bergradasi emas dengan garis vertikal kiri, kartu akun
+  ber-border emas.
+- Halaman `/login`, `/register`, `/lupa-sandi`, atur sandi, 2FA: kartu punya
+  sudut emas di kiri atas dan kanan bawah serta garis emas sebelum eyebrow;
+  ukuran kartu tidak berubah dan transisi masuk ↔ daftar tetap mulus.
+- `prefers-reduced-motion` dan lebar ponsel tetap aman (uji E2E lebar ponsel
+  lulus).
+
 ### Status pembayaran setoran (migrasi 0025)
 
 - Setoran dapat dikirim sebagai `lunas` atau `hutang`; nilai lain ditolak.
