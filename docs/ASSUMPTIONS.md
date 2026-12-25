@@ -1885,14 +1885,32 @@ paling aman untuk keamanan dan operasional organisasi.
      Seluruh pemeriksaan tetap sama: typecheck, lint, `npm test`, build, dan 12
      E2E Playwright lulus; tidak ada migrasi baru.
 
+## Fase 54 - Penyelarasan landing & hero Dashboard
+
+294. **Penutup Paket 2 "Elegan Gelap Emas".** Landing page (`/`) dan kartu hero
+     Dashboard diselaraskan dengan ornamen emas Fase 52–53 tanpa dependensi,
+     migrasi, atau perubahan logika. (a) Landing: tombol **Masuk** diberi
+     bayangan emas + highlight dalam + `hover-lift`; **Daftar anggota** berborder
+     emas tipis dengan latar transparan yang menyala saat hover; keduanya
+     `rounded-lg`. Kolom teks hero di desktop mendapat kurung sudut emas (kiri
+     atas, kanan bawah) dengan offset negatif agar teks dan titik penerbangan
+     lambang tidak bergeser; kurung disembunyikan di ponsel. (b) Dashboard:
+     dua bola `blur-3xl` dekoratif di hero diganti dua lapisan radial-gradient
+     statis (lebih ringan), ditambah `stat-panel`, kurung sudut emas, cincin
+     emas pada avatar, dan garis pemisah vertikal emas pada baris statistik;
+     kartu Uang Putih/Merah memakai `stat-panel`. Seluruh pemeriksaan tetap:
+     typecheck, lint, `npm test`, build, dan 12 E2E Playwright lulus; tidak ada
+     migrasi baru.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord lengkap (Fase 41, 43, 44), 2FA Oyabun (Fase 45),
      grafik tren di dashboard (Fase 46), pencarian global (Fase 47), animasi
      ringan (Fase 48), ekspor CSV/Excel/PDF (Fase 49), E2E Playwright di CI
      (Fase 50), potong hutang otomatis di Payroll (Fase 51), polish
-     tampilan Elegan Gelap Emas (Fase 52), serta polish sidebar dan halaman
-     akses (Fase 53) sudah ada.
+     tampilan Elegan Gelap Emas (Fase 52), polish sidebar dan halaman akses
+     (Fase 53), serta penyelarasan landing & hero Dashboard (Fase 54) sudah
+     ada.
      Gambar barang yang belum ada (item 121) dibiarkan memakai ikon kategori
      atas keputusan pemilik proyek; tidak ada backlog wajib yang tersisa.
 120. Ekspor CSV dan ringkasan statistik dashboard sudah dikerjakan pada Fase 11;

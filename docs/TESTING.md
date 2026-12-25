@@ -261,6 +261,18 @@ Tidak ada perubahan skema atau logika; jumlah pemeriksaan otomatis tetap.
 - `prefers-reduced-motion` dan lebar ponsel tetap aman (uji E2E lebar ponsel
   lulus).
 
+### Penyelarasan landing & hero Dashboard (Fase 54)
+
+Tidak ada perubahan skema atau logika; jumlah pemeriksaan otomatis tetap.
+
+- Landing `/` desktop: kurung sudut emas tipis di kiri atas dan kanan bawah
+  kolom teks hero; tombol **Masuk** berbayangan emas dan **Daftar anggota**
+  berborder emas tipis; ponsel tetap tanpa gulir horizontal (diuji E2E).
+- Dashboard `/dashboard`: hero memakai garis emas atas dan kurung sudut emas;
+  latar dekoratif berupa radial-gradient statis (tanpa bola `blur-3xl`);
+  avatar bercincin emas; statistik dipisah garis vertikal emas di desktop;
+  kartu Uang Putih dan Uang Merah bergaris emas tipis di atas.
+
 ### Status pembayaran setoran (migrasi 0025)
 
 - Setoran dapat dikirim sebagai `lunas` atau `hutang`; nilai lain ditolak.

@@ -1325,6 +1325,32 @@ tanpa perubahan logika, dan tanpa `blur` tambahan.
 - **Uji:** typecheck, lint, `npm test`, build, dan 12 E2E Playwright lulus
   (termasuk uji lebar ponsel halaman publik). Tidak ada perubahan skema.
 
+## 7aa. Penyelarasan landing & hero Dashboard (Fase 54)
+
+Penutup Paket 2: landing page dan kartu hero Dashboard diselaraskan dengan
+ornamen emas yang sama. Tetap CSS statis tanpa dependensi baru, tanpa migrasi,
+tanpa perubahan logika, dan justru mengurangi beban `blur`.
+
+- **Landing (`/`):**
+  - Tombol **Masuk** memakai bayangan emas, highlight dalam, dan `hover-lift`;
+    **Daftar anggota** berborder emas tipis dengan latar transparan yang
+    menyala saat hover; keduanya `rounded-lg` seperti tombol utama aplikasi.
+  - Kolom teks hero di desktop mendapat kurung sudut emas tipis (kiri atas dan
+    kanan bawah) yang seirama dengan lambang dan kartu halaman akses;
+    tersembunyi di ponsel. Offset negatif dipakai agar teks dan titik
+    penerbangan lambang tidak bergeser.
+- **Hero Dashboard (`/dashboard`):**
+  - Dua bola `blur-3xl` dekoratif diganti dua lapisan radial-gradient statis
+    (tanpa filter blur, lebih ringan); ditambah `stat-panel` (garis emas atas)
+    dan kurung sudut emas kiri atas/kanan bawah.
+  - Avatar diberi cincin emas tipis; baris statistik (anggota aktif, pendaftaran
+    menunggu, status akun) dipisah garis vertikal emas halus di desktop.
+  - Kartu **Uang Putih** dan **Uang Merah** memakai `stat-panel` sehingga
+    mendapat garis emas tipis di atas.
+- **Berkas:** `src/app/page.tsx`, `src/app/(dashboard)/dashboard/page.tsx`.
+- **Uji:** typecheck, lint, `npm test`, build, dan 12 E2E Playwright lulus
+  (termasuk uji lebar ponsel landing). Tidak ada perubahan skema.
+
 ## 8. Database
 
 ### Tabel

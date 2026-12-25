@@ -131,7 +131,15 @@ export default function HomePage() {
           </div>
         </div>
 
-        <div className="order-2 max-w-xl lg:order-1">
+        <div className="relative order-2 max-w-xl lg:order-1">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-5 -left-6 hidden size-8 border-t border-l border-gold/40 lg:block"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-8 -bottom-5 hidden size-8 border-r border-b border-gold/40 lg:block"
+          />
           <p
             data-flight="eyebrow"
             className="fade-up flex items-center gap-3 font-heading text-[11px] tracking-[0.36em] text-gold uppercase sm:mt-2"
@@ -163,7 +171,7 @@ export default function HomePage() {
           >
             <Link
               href="/login"
-              className="group inline-flex h-11 items-center justify-center gap-2 rounded-md bg-gold px-6 text-sm font-semibold text-[#0b0614] transition-colors hover:bg-[#e3c04f] focus-visible:ring-3 focus-visible:ring-gold/40 focus-visible:outline-none"
+              className="hover-lift group inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-gold px-6 text-sm font-semibold text-[#0b0614] shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_14px_30px_-14px_rgba(212,175,55,0.55)] transition-colors hover:bg-[#e3c04f] focus-visible:ring-3 focus-visible:ring-gold/40 focus-visible:outline-none"
             >
               Masuk
               <span
@@ -175,7 +183,7 @@ export default function HomePage() {
             </Link>
             <Link
               href="/register"
-              className="inline-flex h-11 items-center justify-center rounded-md border border-border px-6 text-sm text-foreground transition-colors hover:border-gold/40 hover:text-gold focus-visible:ring-3 focus-visible:ring-gold/30 focus-visible:outline-none"
+              className="hover-lift inline-flex h-11 items-center justify-center rounded-lg border border-gold/20 bg-white/[0.02] px-6 text-sm text-foreground transition-colors hover:border-gold/45 hover:bg-gold/[0.06] hover:text-gold focus-visible:ring-3 focus-visible:ring-gold/30 focus-visible:outline-none"
             >
               Daftar anggota
             </Link>
