@@ -1262,6 +1262,39 @@ sama**. Tidak ada uang tunai yang berpindah untuk bagian yang dipotong.
   brankas bruto/bersih, audit log, dan pelunasan manual sisa. `npm run test:debt`
   menguji perhitungan sisa hutang dan offset (16 pemeriksaan).
 
+## 7y. Polish tampilan "Elegan Gelap Emas" (Fase 52)
+
+Polish visual ringan tanpa migrasi, dependensi baru, atau perubahan logika
+bisnis. Semua dekorasi memakai CSS statis (gradient, border, bayangan) tanpa
+`blur` tambahan maupun JavaScript baru, dan tetap menghormati
+`prefers-reduced-motion`.
+
+- **Kartu & panel:** `.surface-panel` mendapat kilau emas halus di kiri atas
+  dan garis highlight di dalam; kelas baru `.stat-panel` memberi garis emas
+  tipis di atas kartu dan kilau lembut di kanan atas. Dipakai di kartu
+  statistik `/brankas`, `/deposits`, `/payroll`, `/ringkasan`, dan
+  `/ringkasan-keuangan`. Ikon kartu `/brankas` kini di dalam medali emas.
+- **Header halaman:** `PageHeader` mendapat watermark asanoha tipis di kanan
+  atas (hanya desktop), garis emas pendek di bawah header, dan garis aksen
+  sebelum eyebrow.
+- **Tabel:** kelas `.table-shell` membungkus `Table` dan tabel transaksi
+  manual: panel kaca gelap, border emas tipis, latar header gelap, dan hover
+  baris emas lembut. `TableRow` memakai hover emas.
+- **Badge & tombol:** `StatusBadge` diberi highlight dalam dan titik status
+  bercahaya; tombol utama mendapat highlight dalam dan bayangan lembut.
+  Warna utama tetap `bg-primary` sehingga tombol emas yang menimpa `bg-gold`
+  tidak berubah.
+- **Empty state:** medali ikon lebih besar dengan cincin dalam, gradasi emas,
+  dan pendar radial tipis.
+- **Radius:** `--radius` naik dari `0.375rem` ke `0.5rem` agar sudut kartu
+  dan tombol lebih lembut.
+- **Berkas:** `src/app/globals.css`, `src/components/layout/page-header.tsx`,
+  `src/components/ui/{table,empty-state,status-badge,button}.tsx`, halaman
+  statistik terkait, dan tabel transaksi.
+- **Uji:** typecheck, lint, seluruh `npm test`, build, dan 12 E2E Playwright
+  tetap lulus; tidak ada perubahan skema. Sidebar dan halaman login belum
+  disentuh (menunggu paket berikutnya).
+
 ## 8. Database
 
 ### Tabel

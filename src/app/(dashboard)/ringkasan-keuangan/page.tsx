@@ -419,11 +419,11 @@ export default async function RingkasanKeuanganPage({ searchParams }: PageProps)
           <Card
             key={stat.label}
             style={staggerStyle(index)}
-            className="surface-panel hover-lift stagger-item border-gold/12"
+            className="surface-panel stat-panel hover-lift stagger-item border-gold/12"
           >
             <CardContent className="space-y-1.5 p-4">
-              <p className="flex items-center gap-1.5 text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
-                <stat.icon className={`size-3.5 ${stat.tone}`} />
+              <p className="flex items-center gap-1.5 text-[11px] tracking-[0.16em] text-muted-foreground uppercase">
+                <stat.icon className={`size-4 ${stat.tone}`} />
                 {stat.label}
               </p>
               {stat.money ? (
@@ -436,7 +436,7 @@ export default async function RingkasanKeuanganPage({ searchParams }: PageProps)
                   {stat.value}
                 </p>
               )}
-              <p className="text-[10px] leading-relaxed text-muted-foreground">
+              <p className="text-[11px] leading-relaxed text-muted-foreground">
                 {stat.hint}
               </p>
             </CardContent>

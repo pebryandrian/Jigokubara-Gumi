@@ -1840,14 +1840,39 @@ paling aman untuk keamanan dan operasional organisasi.
      `scripts/payroll-offset-test.mjs` (`npm run test:offset`) menguji 37
      pemeriksaan; `scripts/debt-test.mjs` naik menjadi 16 pemeriksaan.
 
+## Fase 52 - Polish tampilan Elegan Gelap Emas
+
+292. **Polish visual ringan tanpa beban tambahan.** Paket 1 "Elegan Gelap
+     Emas" mempercantik komponen global dengan CSS statis saja (gradient,
+     border, bayangan) tanpa `blur` baru, tanpa pustaka/JS baru, tanpa migrasi,
+     dan tanpa perubahan logika bisnis; animasi yang sudah ada tetap memakai
+     transform/opacity dan dihormati `prefers-reduced-motion`. Perubahan:
+     (a) `--radius` naik `0.375rem` -> `0.5rem`; (b) `.surface-panel` diberi
+     kilau emas halus dan highlight dalam; (c) kelas baru `.stat-panel` untuk
+     kartu statistik (garis emas atas + kilau kanan atas) dipakai di
+     `/brankas` (ikon dalam medali emas), `/deposits`, `/payroll`, `/ringkasan`,
+     dan `/ringkasan-keuangan`; (d) `PageHeader` diberi watermark asanoha tipis
+     di desktop, garis emas bawah, dan garis aksen sebelum eyebrow;
+     (e) `.table-shell` untuk `Table` dan tabel transaksi manual (panel kaca
+     gelap, border emas tipis, header gelap, hover emas lembut); (f) `StatusBadge`
+     dengan highlight dalam dan titik bercahaya; (g) `EmptyState` dengan medali
+     ikon lebih besar, cincin dalam, dan pendar radial; (h) tombol utama dengan
+     highlight dalam dan bayangan lembut — sengaja tetap `bg-primary` agar
+     tombol yang menimpa `bg-gold` tidak tertutup gradient. Sidebar dan halaman
+     login sengaja belum diubah (paket berikutnya). Jumlah uji tidak berubah:
+     `npm test` dan 12 E2E Playwright tetap lulus; tidak ada berkas migrasi
+     baru.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord lengkap (Fase 41, 43, 44), 2FA Oyabun (Fase 45),
      grafik tren di dashboard (Fase 46), pencarian global (Fase 47), animasi
      ringan (Fase 48), ekspor CSV/Excel/PDF (Fase 49), E2E Playwright di CI
-     (Fase 50), dan potong hutang otomatis di Payroll (Fase 51) sudah ada.
+     (Fase 50), potong hutang otomatis di Payroll (Fase 51), dan polish
+     tampilan Elegan Gelap Emas (Fase 52) sudah ada.
      Gambar barang yang belum ada (item 121) dibiarkan memakai ikon kategori
      atas keputusan pemilik proyek; tidak ada backlog wajib yang tersisa.
+     Polish sidebar dan halaman login (paket berikutnya) belum dikerjakan.
 120. Ekspor CSV dan ringkasan statistik dashboard sudah dikerjakan pada Fase 11;
      grafik tren 6 bulan sudah ada di Ringkasan Keuangan dan Dashboard (Fase
      46); ekspor Excel (.xlsx) dan PDF (.pdf) asli sudah ada sejak Fase 49

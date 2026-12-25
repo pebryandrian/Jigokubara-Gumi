@@ -271,7 +271,7 @@ export default async function TransactionsPage({
             />
           ) : (
             <>
-              <div className="hidden overflow-x-auto md:block">
+              <div className="table-shell hidden overflow-x-auto md:block">
                 <table className="w-full caption-bottom text-xs">
                   <thead>
                     <tr className="border-b border-border/70">

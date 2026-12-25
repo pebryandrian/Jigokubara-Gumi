@@ -85,7 +85,7 @@ export default async function PayrollPage() {
             tone: "text-status-approved",
           },
         ].map((stat) => (
-          <Card key={stat.label} className="surface-panel border-gold/12">
+          <Card key={stat.label} className="surface-panel stat-panel border-gold/12">
             <CardContent className="p-4">
               <p className="text-[11px] tracking-[0.2em] text-muted-foreground uppercase">
                 {stat.label}
@@ -97,7 +97,7 @@ export default async function PayrollPage() {
             </CardContent>
           </Card>
         ))}
-        <Card className="surface-panel border-gold/12">
+        <Card className="surface-panel stat-panel border-gold/12">
           <CardContent className="p-4">
             <p className="text-[11px] tracking-[0.2em] text-muted-foreground uppercase">
               Setoran menunggu

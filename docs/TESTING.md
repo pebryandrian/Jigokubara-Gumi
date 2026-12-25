@@ -230,6 +230,23 @@ keamanan. Cakupannya:
   bayar, order berubah menjadi lunas/sebagian, sisa hutang tampil di
   `/ringkasan-keuangan`, dan saldo brankas turun sebesar dibayar bersih.
 
+### Polish tampilan Elegan Gelap Emas (Fase 52)
+
+Tidak ada perubahan skema atau logika; jumlah pemeriksaan otomatis tetap.
+Cek visual manual (desktop dan ponsel, mode terang gelap tidak berubah):
+
+- `/brankas`, `/deposits`, `/payroll`, `/ringkasan`, `/ringkasan-keuangan`:
+  kartu statistik memiliki garis emas tipis di atas dan kilau halus; ikon
+  `/brankas` berada dalam medali emas.
+- Header halaman menampilkan garis aksen sebelum eyebrow dan garis emas pendek
+  di bawah header; watermark asanoha hanya tampak samar di desktop.
+- `/transactions` dan tabel `Table` (mis. `/audit-log`, `/persetujuan`):
+  panel kaca gelap dengan border emas tipis, header gelap, hover baris emas.
+- Tombol emas (`Bayar`, `Setujui`, `Simpan`) tetap emas; tombol utama tetap
+  ungu dengan highlight dalam; badge status memiliki titik bercahaya.
+- `prefers-reduced-motion`: animasi kartu/header berhenti, tidak ada gerak
+  paksa.
+
 ### Status pembayaran setoran (migrasi 0025)
 
 - Setoran dapat dikirim sebagai `lunas` atau `hutang`; nilai lain ditolak.

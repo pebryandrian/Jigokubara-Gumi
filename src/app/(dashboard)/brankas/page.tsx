@@ -182,10 +182,10 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
           <Card
             key={stat.label}
             style={staggerStyle(index)}
-            className="surface-panel hover-lift stagger-item border-gold/12"
+            className="surface-panel stat-panel hover-lift stagger-item border-gold/12"
           >
             <CardContent className="flex items-center justify-between gap-3 p-4">
-              <div>
+              <div className="min-w-0">
                 <p className="text-[11px] tracking-[0.2em] text-muted-foreground uppercase">
                   {stat.label}
                 </p>
@@ -193,7 +193,9 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
                   {stat.value}
                 </p>
               </div>
-              <stat.icon className={`size-7 opacity-70 ${stat.tone}`} />
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-gold/20 bg-gold/8">
+                <stat.icon className={`size-5 ${stat.tone}`} />
+              </span>
             </CardContent>
           </Card>
         ))}
