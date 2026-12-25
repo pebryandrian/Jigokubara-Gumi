@@ -629,25 +629,49 @@ export async function listEarnings(): Promise<{
   error?: string;
 }> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("earnings_overview")
-    .select(
-      "user_id, ic_name, username, unpaid_amount, unpaid_count, paid_amount, pending_count"
+  const FULL_COLUMNS =
+    "user_id, ic_name, username, unpaid_amount, unpaid_putih, unpaid_kotor, unpaid_count, paid_amount, pending_count, debt_putih, debt_kotor, debt_count";
+  const LEGACY_COLUMNS =
+    "user_id, ic_name, username, unpaid_amount, unpaid_count, paid_amount, pending_count";
+
+  const buildQuery = (columns: string) =>
+    supabase
+      .from("earnings_overview")
+      .select(columns)
+      .order("unpaid_amount", { ascending: false })
+      .order("ic_name", { ascending: true });
+
+  let result = await buildQuery(FULL_COLUMNS);
+
+  // Database yang belum menjalankan migrasi 0055 belum punya kolom
+  // pemisah mata uang dan sisa hutang.
+  if (
+    result.error &&
+    /unpaid_putih|unpaid_kotor|debt_putih|debt_kotor|debt_count|does not exist/i.test(
+      result.error.message ?? ""
     )
-    .order("unpaid_amount", { ascending: false })
-    .order("ic_name", { ascending: true });
+  ) {
+    result = await buildQuery(LEGACY_COLUMNS);
+  }
+
+  const { data, error } = result;
 
   if (error) {
     return { rows: [], error: "Rekap pendapatan tidak dapat dimuat." };
   }
 
   return {
-    rows: ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+    rows: ((data ?? []) as unknown as Record<string, unknown>[]).map((row) => ({
       ...(row as unknown as EarningsRow),
       unpaid_amount: toNumber(row.unpaid_amount),
+      unpaid_putih: toNumber(row.unpaid_putih),
+      unpaid_kotor: toNumber(row.unpaid_kotor),
       paid_amount: toNumber(row.paid_amount),
       unpaid_count: Number(row.unpaid_count ?? 0),
       pending_count: Number(row.pending_count ?? 0),
+      debt_putih: toNumber(row.debt_putih),
+      debt_kotor: toNumber(row.debt_kotor),
+      debt_count: Number(row.debt_count ?? 0),
     })),
   };
 }
@@ -678,27 +702,50 @@ export async function listPayrolls(options?: {
   limit?: number;
 }): Promise<{ items: Payroll[]; error?: string }> {
   const supabase = await createClient();
+  const FULL_COLUMNS =
+    "id, user_id, total_amount, deposit_count, paid_by, note, created_at, debt_offset_putih, debt_offset_kotor, debt_orders";
+  const LEGACY_COLUMNS =
+    "id, user_id, total_amount, deposit_count, paid_by, note, created_at";
 
-  let query = supabase
-    .from("payrolls")
-    .select("id, user_id, total_amount, deposit_count, paid_by, note, created_at")
-    .order("created_at", { ascending: false })
-    .limit(options?.limit ?? 30);
+  const buildQuery = (columns: string) => {
+    let query = supabase
+      .from("payrolls")
+      .select(columns)
+      .order("created_at", { ascending: false })
+      .limit(options?.limit ?? 30);
 
-  if (options?.userId) {
-    query = query.eq("user_id", options.userId);
+    if (options?.userId) {
+      query = query.eq("user_id", options.userId);
+    }
+
+    return query;
+  };
+
+  let result = await buildQuery(FULL_COLUMNS);
+
+  // Sebelum migrasi 0055, payroll belum punya kolom potongan hutang.
+  if (
+    result.error &&
+    /debt_offset|debt_orders|does not exist/i.test(result.error.message ?? "")
+  ) {
+    result = await buildQuery(LEGACY_COLUMNS);
   }
 
-  const { data, error } = await query;
+  const { data, error } = result;
 
   if (error) {
     return { items: [], error: "Riwayat pembayaran tidak dapat dimuat." };
   }
 
-  const rows = ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+  const rows = ((data ?? []) as unknown as Record<string, unknown>[]).map((row) => ({
     ...(row as unknown as Payroll),
     total_amount: toNumber(row.total_amount),
     deposit_count: Number(row.deposit_count ?? 0),
+    debt_offset_putih: toNumber(row.debt_offset_putih),
+    debt_offset_kotor: toNumber(row.debt_offset_kotor),
+    debt_orders: Array.isArray(row.debt_orders)
+      ? (row.debt_orders as NonNullable<Payroll["debt_orders"]>)
+      : [],
   }));
 
   const ids = [...new Set(rows.flatMap((row) => [row.user_id, row.paid_by]))].filter(

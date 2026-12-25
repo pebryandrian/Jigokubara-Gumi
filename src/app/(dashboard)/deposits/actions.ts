@@ -538,6 +538,7 @@ export async function verifyDepositsAction(input: {
 export async function payPayrollAction(input: {
   user_id: string;
   note?: string;
+  offset_debt?: boolean;
 }): Promise<DepositActionResult> {
   const denied = await ensurePermission("payroll.pay");
   if (denied) return denied;
@@ -548,16 +549,51 @@ export async function payPayrollAction(input: {
   }
 
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("pay_payroll", {
+  let result = await supabase.rpc("pay_payroll", {
     p_user_id: parsed.data.user_id,
     p_note: parsed.data.note ?? null,
     p_deposit_ids: null,
+    p_offset_debt: parsed.data.offset_debt,
   });
 
+  // Database yang belum menjalankan migrasi 0055 belum mengenal p_offset_debt.
+  // Hanya dipakai bila pengguna memang tidak meminta potongan hutang.
+  if (
+    result.error &&
+    parsed.data.offset_debt === false &&
+    /p_offset_debt|could not find the function|schema cache|does not exist/i.test(
+      result.error.message
+    )
+  ) {
+    result = await supabase.rpc("pay_payroll", {
+      p_user_id: parsed.data.user_id,
+      p_note: parsed.data.note ?? null,
+      p_deposit_ids: null,
+    });
+  }
+
+  const { data, error } = result;
   if (error) return { error: mapRpcError(error.message) };
 
   const payrollId = typeof data === "string" ? data : undefined;
+  let offsetTotal = 0;
+
   if (payrollId) {
+    const { data: payrollData } = await supabase
+      .from("payrolls")
+      .select("debt_offset_putih, debt_offset_kotor")
+      .eq("id", payrollId)
+      .maybeSingle();
+
+    if (payrollData) {
+      const row = payrollData as {
+        debt_offset_putih?: number | string | null;
+        debt_offset_kotor?: number | string | null;
+      };
+      offsetTotal =
+        Number(row.debt_offset_putih ?? 0) + Number(row.debt_offset_kotor ?? 0);
+    }
+
     await notifyPayrollPaid(payrollId);
   }
 
@@ -566,6 +602,8 @@ export async function payPayrollAction(input: {
     ok: true,
     id: payrollId,
     message:
-      "Pendapatan ditandai dibayar, setorannya terkunci, dan saldo brankas berkurang.",
+      offsetTotal > 0
+        ? `Pendapatan dibayar. Potongan hutang ${formatCurrency(offsetTotal)} dicatat.`
+        : "Pendapatan ditandai dibayar, setorannya terkunci, dan saldo brankas berkurang.",
   };
 }

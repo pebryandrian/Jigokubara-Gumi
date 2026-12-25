@@ -4,6 +4,8 @@ import type { CsvColumn } from "@/lib/csv";
 import type { ExportTable } from "@/lib/export-format";
 import { getActivityActionLabel } from "@/constants/audit";
 import { STOCK_UNIT_LABEL, priceUnitLabel } from "@/lib/stock";
+import { orderDebtBreakdown } from "@/lib/debt";
+import { payrollNetAmount } from "@/lib/payroll";
 import { listCatalog } from "@/services/inventory";
 import {
   listDepositsForReview,
@@ -201,6 +203,16 @@ export async function exportOrders(options: {
     },
     { label: "Total Uang Putih", value: (row) => row.total_bersih },
     { label: "Total Uang Merah", value: (row) => row.total_kotor },
+    { label: "Dibayar Uang Putih", value: (row) => row.paid_bersih },
+    { label: "Dibayar Uang Merah", value: (row) => row.paid_kotor },
+    {
+      label: "Sisa Hutang Putih",
+      value: (row) => orderDebtBreakdown(row).bersih,
+    },
+    {
+      label: "Sisa Hutang Merah",
+      value: (row) => orderDebtBreakdown(row).kotor,
+    },
     {
       label: "Barang",
       value: (row) =>
@@ -309,7 +321,10 @@ export async function exportPayroll(options: {
     },
     { label: "Username", value: (row) => row.member_username },
     { label: "Jumlah setoran", value: (row) => row.deposit_count },
-    { label: "Total dibayar", value: (row) => row.total_amount },
+    { label: "Total pendapatan", value: (row) => row.total_amount },
+    { label: "Potongan hutang putih", value: (row) => row.debt_offset_putih },
+    { label: "Potongan hutang merah", value: (row) => row.debt_offset_kotor },
+    { label: "Dibayar bersih", value: (row) => payrollNetAmount(row) },
     { label: "Dibayar oleh", value: (row) => row.payer_name },
     { label: "Catatan", value: (row) => row.note },
   ];

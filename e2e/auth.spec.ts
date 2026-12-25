@@ -1,14 +1,22 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Alur login/logout dengan Supabase tiruan. Hanya berjalan bila aplikasi
- * dibangun memakai URL Supabase tiruan (E2E_MOCK_SUPABASE=1); lihat
- * playwright.config.ts dan .github/workflows/ci.yml.
+ * Alur login, profil, dan dialog payroll dengan Supabase tiruan. Hanya
+ * berjalan bila aplikasi dibangun memakai URL Supabase tiruan
+ * (E2E_MOCK_SUPABASE=1); lihat playwright.config.ts dan CI.
  *
  * Konstanta ini harus sama dengan e2e/mock-supabase.mjs.
  */
 const EMAIL = "e2e.waka@jigokubara.test";
 const PASSWORD = "E2e-Waka-Password-2026";
+
+async function signIn(page: Page, next: string) {
+  await page.goto(`/login?next=${encodeURIComponent(next)}`);
+  await page.locator('input[name="email"]').fill(EMAIL);
+  await page.locator('input[name="password"]').fill(PASSWORD);
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
+  await page.waitForURL(`**${next}`);
+}
 
 test.describe("login dan profil dengan Supabase tiruan", () => {
   test.skip(
@@ -73,5 +81,44 @@ test.describe("login dan profil dengan Supabase tiruan", () => {
     await page.goto("/profil");
     await page.waitForURL(/\/login\?next=/);
     expect(new URL(page.url()).searchParams.get("next")).toBe("/profil");
+  });
+
+  test("dialog payroll menampilkan potongan hutang dan bisa dilepas", async ({
+    page,
+  }) => {
+    await signIn(page, "/payroll");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Pendapatan" })
+    ).toBeVisible();
+    await expect(page.getByText("Anggota Uji").first()).toBeVisible();
+    await expect(page.getByText("Hutang withdraw").first()).toBeVisible();
+
+    // Tombol Bayar milik akun sendiri mati; yang aktif milik Anggota Uji.
+    await page.locator('button:not([disabled])', { hasText: "Bayar" }).click();
+
+    const dialog = page.getByRole("dialog");
+    await expect(
+      dialog.getByRole("heading", { name: "Bayar pendapatan" })
+    ).toBeVisible();
+    await expect(dialog.getByText("Hutang withdraw (1 order)")).toBeVisible();
+    await expect(dialog.getByText("Potongan hutang", { exact: true })).toBeVisible();
+    await expect(dialog.getByText("Dibayar bersih", { exact: true })).toBeVisible();
+    await expect(
+      dialog.getByText("Sisa hutang setelah potong", { exact: true })
+    ).toBeVisible();
+    await expect(
+      dialog.getByRole("button", { name: "Bayar & potong hutang" })
+    ).toBeVisible();
+
+    const toggle = dialog.getByRole("checkbox");
+    await expect(toggle).toBeChecked();
+    await toggle.uncheck();
+
+    await expect(
+      dialog.getByRole("button", { name: "Tandai dibayar" })
+    ).toBeVisible();
+    await expect(
+      dialog.getByText("Sisa hutang setelah potong", { exact: true })
+    ).toHaveCount(0);
   });
 });

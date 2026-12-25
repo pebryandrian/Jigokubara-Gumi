@@ -395,29 +395,55 @@ export async function notifyPayrollPaid(payrollId: string): Promise<void> {
   if (!isDiscordNotificationConfigured()) return;
   try {
     const admin = createAdminClient();
-    const { data } = await admin
+    const FULL_COLUMNS =
+      "total_amount, deposit_count, note, debt_offset_putih, debt_offset_kotor, profile:profiles!payrolls_user_id_fkey(ic_name, username, rank:ranks(name))";
+    const LEGACY_COLUMNS =
+      "total_amount, deposit_count, note, profile:profiles!payrolls_user_id_fkey(ic_name, username, rank:ranks(name))";
+
+    let result = await admin
       .from("payrolls")
-      .select(
-        "total_amount, deposit_count, note, profile:profiles!payrolls_user_id_fkey(ic_name, username, rank:ranks(name))"
-      )
+      .select(FULL_COLUMNS)
       .eq("id", payrollId)
       .maybeSingle();
 
-    const row = data as {
+    if (
+      result.error &&
+      /debt_offset|does not exist/i.test(result.error.message ?? "")
+    ) {
+      result = await admin
+        .from("payrolls")
+        .select(LEGACY_COLUMNS)
+        .eq("id", payrollId)
+        .maybeSingle();
+    }
+
+    const row = result.data as {
       total_amount: number | string | null;
       deposit_count: number;
+      debt_offset_putih?: number | string | null;
+      debt_offset_kotor?: number | string | null;
       note: string | null;
       profile: ProfileJoin | ProfileJoin[] | null;
     } | null;
 
     if (!row) return;
 
+    const total = Number(row.total_amount ?? 0);
+    const offset =
+      Number(row.debt_offset_putih ?? 0) + Number(row.debt_offset_kotor ?? 0);
+
     queueDiscordEvent({
       title: "Pendapatan Dibayar",
       tone: "gold",
       actor: toActor(row.profile),
       fields: [
-        { name: "Total", value: formatCurrency(Number(row.total_amount ?? 0)) },
+        { name: "Total", value: formatCurrency(total) },
+        ...(offset > 0
+          ? [
+              { name: "Potongan hutang", value: formatCurrency(offset) },
+              { name: "Dibayar bersih", value: formatCurrency(total - offset) },
+            ]
+          : []),
         {
           name: "Setoran",
           value: `${formatNumber(Number(row.deposit_count ?? 0))} setoran`,

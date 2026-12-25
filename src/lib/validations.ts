@@ -369,6 +369,7 @@ export const ruleIdSchema = z.object({
 export const payPayrollSchema = z.object({
   user_id: z.string().uuid("Anggota tidak valid."),
   note: z.string().trim().max(300).optional(),
+  offset_debt: z.boolean().optional().default(true),
 });
 
 export type DepositRuleInput = z.infer<typeof depositRuleSchema>;

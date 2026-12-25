@@ -30,6 +30,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { ItemThumb } from "@/components/inventory/item-thumb";
 import { formatDateTime } from "@/lib/utils";
+import { orderDebtBreakdown } from "@/lib/debt";
+import { payrollDebtOffset, payrollNetAmount } from "@/lib/payroll";
 import {
   DEPOSIT_STATUS_LABELS,
   ORDER_STATUS_LABELS,
@@ -173,8 +175,8 @@ export default async function MySummaryPage() {
               }`}
             />
             <p className="text-xs text-muted-foreground">
-              Informasi saja — kantor tetap mencatat pembayaran dan pelunasan
-              secara terpisah.
+              Informasi saja — potong hutang otomatis dilakukan saat pendapatan
+              dibayar.
             </p>
           </div>
         </CardContent>
@@ -287,48 +289,64 @@ export default async function MySummaryPage() {
               />
             ) : (
               <ul className="space-y-2">
-                {debt.items.map((order) => (
-                  <li
-                    key={order.id}
-                    className="rounded-md border border-border/60 bg-background/25 px-3 py-2.5"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-medium text-foreground">
-                          {(order.items ?? [])
-                            .map((item) => `${item.quantity} ${item.item_name}`)
-                            .join(", ") || "Withdraw"}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {formatDateTime(order.created_at)} · #
-                          {order.id.slice(0, 8).toUpperCase()}
-                        </p>
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <Money
-                          value={order.total_bersih}
-                          className="text-sm font-semibold text-status-rejected"
-                        />
-                        {(order.total_kotor ?? 0) > 0 ? (
-                          <p className="flex items-center justify-end gap-1 text-[10px] text-rose-300">
-                            <Money
-                              value={order.total_kotor}
-                              className="text-[10px] text-rose-300"
-                              mutedClassName="text-[10px]"
-                            />
-                            Merah
+                {debt.items.map((order) => {
+                  const debt = orderDebtBreakdown(order);
+                  const paidTotal =
+                    (order.paid_bersih ?? 0) + (order.paid_kotor ?? 0);
+
+                  return (
+                    <li
+                      key={order.id}
+                      className="rounded-md border border-border/60 bg-background/25 px-3 py-2.5"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-medium text-foreground">
+                            {(order.items ?? [])
+                              .map((item) => `${item.quantity} ${item.item_name}`)
+                              .join(", ") || "Withdraw"}
                           </p>
-                        ) : null}
-                        <div className="mt-0.5">
-                          <StatusBadge
-                            status={order.status}
-                            label={ORDER_STATUS_LABELS[order.status]}
+                          <p className="text-xs text-muted-foreground">
+                            {formatDateTime(order.created_at)} · #
+                            {order.id.slice(0, 8).toUpperCase()}
+                          </p>
+                          {paidTotal > 0 ? (
+                            <p className="mt-0.5 text-xs text-muted-foreground">
+                              Sudah dipotong{" "}
+                              <Money
+                                value={paidTotal}
+                                className="text-xs text-muted-foreground"
+                                mutedClassName="text-xs"
+                              />
+                            </p>
+                          ) : null}
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <Money
+                            value={debt.bersih}
+                            className="text-sm font-semibold text-status-rejected"
                           />
+                          {debt.kotor > 0 ? (
+                            <p className="flex items-center justify-end gap-1 text-xs text-rose-300">
+                              <Money
+                                value={debt.kotor}
+                                className="text-xs text-rose-300"
+                                mutedClassName="text-xs"
+                              />
+                              Merah
+                            </p>
+                          ) : null}
+                          <div className="mt-0.5">
+                            <StatusBadge
+                              status={order.status}
+                              label={ORDER_STATUS_LABELS[order.status]}
+                            />
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </li>
-                ))}
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </CardContent>
@@ -359,31 +377,52 @@ export default async function MySummaryPage() {
             />
           ) : (
             <ul className="divide-y divide-border/60">
-              {payrolls.map((payroll) => (
-                <li
-                  key={payroll.id}
-                  className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
-                >
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-foreground">
-                      {payroll.deposit_count} setoran dibayar
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {formatDateTime(payroll.created_at)}
-                      {payroll.payer_name ? ` · oleh ${payroll.payer_name}` : ""}
-                    </p>
-                    {payroll.note ? (
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {payroll.note}
+              {payrolls.map((payroll) => {
+                const offset = payrollDebtOffset(payroll);
+
+                return (
+                  <li
+                    key={payroll.id}
+                    className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-foreground">
+                        {payroll.deposit_count} setoran dibayar
                       </p>
-                    ) : null}
-                  </div>
-                  <Money
-                    value={payroll.total_amount}
-                    className="shrink-0 text-sm font-semibold text-status-approved"
-                  />
-                </li>
-              ))}
+                      <p className="text-xs text-muted-foreground">
+                        {formatDateTime(payroll.created_at)}
+                        {payroll.payer_name ? ` · oleh ${payroll.payer_name}` : ""}
+                      </p>
+                      {payroll.note ? (
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {payroll.note}
+                        </p>
+                      ) : null}
+                      {offset > 0 ? (
+                        <p className="mt-0.5 text-xs text-status-pending">
+                          Termasuk potongan hutang{" "}
+                          <Money
+                            value={offset}
+                            className="text-xs font-medium text-status-pending"
+                            mutedClassName="text-xs"
+                          />
+                        </p>
+                      ) : null}
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <Money
+                        value={payrollNetAmount(payroll)}
+                        className="text-sm font-semibold text-status-approved"
+                      />
+                      {offset > 0 ? (
+                        <p className="text-[11px] text-muted-foreground">
+                          dibayar bersih
+                        </p>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </CardContent>

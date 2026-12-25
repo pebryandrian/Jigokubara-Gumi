@@ -22,6 +22,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDateTime, getInitials } from "@/lib/utils";
 import { STOCK_UNIT_LABEL } from "@/lib/stock";
+import { orderDebtBreakdown } from "@/lib/debt";
 import {
   CURRENCY_LABELS,
   type OrderStatus,
@@ -138,6 +139,13 @@ export async function OrderReviewQueue({
             const isSelf = order.user_id === currentUserId;
             const requesterName =
               order.requester?.ic_name ?? "Anggota tidak dikenal";
+            const debt = orderDebtBreakdown(order);
+            const paidTotal =
+              (order.paid_bersih ?? 0) + (order.paid_kotor ?? 0);
+            const isPartial =
+              order.payment_status === "hutang" && paidTotal > 0;
+            const displayBersih = isPartial ? debt.bersih : order.total_bersih;
+            const displayKotor = isPartial ? debt.kotor : order.total_kotor;
 
             return (
               <Card key={order.id} className="surface-panel border-gold/12">
@@ -194,12 +202,12 @@ export async function OrderReviewQueue({
                     <div className="flex items-center gap-3">
                       <div className="text-right">
                         <p className="text-[11px] tracking-[0.16em] text-muted-foreground uppercase">
-                          Total
+                          {isPartial ? "Sisa hutang" : "Total"}
                         </p>
-                        {order.total_bersih > 0 ? (
+                        {displayBersih > 0 ? (
                           <p className="text-sm font-semibold text-gold">
                             <Money
-                              value={order.total_bersih}
+                              value={displayBersih}
                               className="text-sm font-semibold text-gold"
                               mutedClassName="text-xs"
                             />{" "}
@@ -208,10 +216,10 @@ export async function OrderReviewQueue({
                             </span>
                           </p>
                         ) : null}
-                        {order.total_kotor > 0 ? (
+                        {displayKotor > 0 ? (
                           <p className="text-sm font-semibold text-rose-300">
                             <Money
-                              value={order.total_kotor}
+                              value={displayKotor}
                               className="text-sm font-semibold text-rose-300"
                             />{" "}
                             <span className="text-xs font-normal">
@@ -219,11 +227,21 @@ export async function OrderReviewQueue({
                             </span>
                           </p>
                         ) : null}
-                        {order.total_bersih <= 0 && order.total_kotor <= 0 ? (
+                        {displayBersih <= 0 && displayKotor <= 0 ? (
                           <Money
                             value={null}
                             mutedClassName="text-xs"
                           />
+                        ) : null}
+                        {isPartial ? (
+                          <p className="text-xs text-muted-foreground">
+                            Dipotong{" "}
+                            <Money
+                              value={paidTotal}
+                              className="text-xs text-muted-foreground"
+                              mutedClassName="text-xs"
+                            />
+                          </p>
                         ) : null}
                       </div>
                       <OrderReviewActions

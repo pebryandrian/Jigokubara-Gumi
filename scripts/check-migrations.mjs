@@ -202,6 +202,12 @@ const MARKERS = [
       removedWhen: /could not find the function|does not exist|schema cache/i,
     },
   },
+  {
+    file: "20261210005500_payroll_debt_offset.sql",
+    label: "Potong hutang otomatis di Payroll",
+    table: "orders",
+    column: "paid_bersih",
+  },
 ];
 
 const pending = [];

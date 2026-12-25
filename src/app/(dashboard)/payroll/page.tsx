@@ -22,6 +22,9 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ExportButton } from "@/components/ui/export-button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { formatDateTime, getInitials } from "@/lib/utils";
+import { formatCurrency } from "@/lib/currency";
+import { offsetTotals } from "@/lib/debt";
+import { payrollDebtOffset, payrollNetAmount } from "@/lib/payroll";
 import type { EarningsRow } from "@/types";
 
 export const metadata: Metadata = { title: "Pendapatan" };
@@ -132,6 +135,11 @@ export default async function PayrollPage() {
             ) : (
               earnings.rows.map((row) => {
                 const isSelf = row.user_id === current.user.id;
+                const debtTotal = row.debt_putih + row.debt_kotor;
+                const offsetPreview = offsetTotals(
+                  { putih: row.unpaid_putih, kotor: row.unpaid_kotor },
+                  { putih: row.debt_putih, kotor: row.debt_kotor }
+                );
 
                 return (
                   <div
@@ -160,6 +168,18 @@ export default async function PayrollPage() {
                             ? ` · ${row.pending_count} menunggu verifikasi`
                             : ""}
                         </p>
+                        {debtTotal > 0 ? (
+                          <p className="text-xs text-status-rejected">
+                            Hutang withdraw{" "}
+                            <Money
+                              value={debtTotal}
+                              className="text-xs font-medium text-status-rejected"
+                            />
+                            {offsetPreview.total > 0
+                              ? ` · potong ${formatCurrency(offsetPreview.total)}`
+                              : " · beda mata uang"}
+                          </p>
+                        ) : null}
                       </div>
                     </div>
 
@@ -178,7 +198,12 @@ export default async function PayrollPage() {
                           user_id: row.user_id,
                           ic_name: row.ic_name,
                           unpaid_amount: row.unpaid_amount,
+                          unpaid_putih: row.unpaid_putih,
+                          unpaid_kotor: row.unpaid_kotor,
                           unpaid_count: row.unpaid_count,
+                          debt_putih: row.debt_putih,
+                          debt_kotor: row.debt_kotor,
+                          debt_count: row.debt_count,
                         }}
                         trigger={
                           <Button
@@ -229,34 +254,64 @@ export default async function PayrollPage() {
             />
           ) : (
             <ul className="divide-y divide-border/60">
-              {payrolls.items.map((payroll) => (
-                <li
-                  key={payroll.id}
-                  className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-medium text-foreground">
-                      {payroll.member_name ?? "Anggota"}
-                      <span className="ml-1.5 text-xs font-normal text-muted-foreground">
-                        {payroll.deposit_count} setoran
-                      </span>
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {formatDateTime(payroll.created_at)}
-                      {payroll.payer_name ? ` · dibayar ${payroll.payer_name}` : ""}
-                    </p>
-                    {payroll.note ? (
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {payroll.note}
+              {payrolls.items.map((payroll) => {
+                const offset = payrollDebtOffset(payroll);
+                const netPaid = payrollNetAmount(payroll);
+
+                return (
+                  <li
+                    key={payroll.id}
+                    className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-medium text-foreground">
+                        {payroll.member_name ?? "Anggota"}
+                        <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                          {payroll.deposit_count} setoran
+                        </span>
                       </p>
-                    ) : null}
-                  </div>
-                  <Money
-                    value={payroll.total_amount}
-                    className="shrink-0 text-sm font-semibold text-status-approved"
-                  />
-                </li>
-              ))}
+                      <p className="text-xs text-muted-foreground">
+                        {formatDateTime(payroll.created_at)}
+                        {payroll.payer_name
+                          ? ` · dibayar ${payroll.payer_name}`
+                          : ""}
+                      </p>
+                      {payroll.note ? (
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {payroll.note}
+                        </p>
+                      ) : null}
+                      {offset > 0 ? (
+                        <p className="mt-0.5 text-xs text-status-pending">
+                          Bruto{" "}
+                          <Money
+                            value={payroll.total_amount}
+                            className="text-xs text-muted-foreground"
+                            mutedClassName="text-xs"
+                          />{" "}
+                          · potong hutang{" "}
+                          <Money
+                            value={offset}
+                            className="text-xs font-medium text-status-pending"
+                            mutedClassName="text-xs"
+                          />
+                        </p>
+                      ) : null}
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <Money
+                        value={netPaid}
+                        className="text-sm font-semibold text-status-approved"
+                      />
+                      {offset > 0 ? (
+                        <p className="text-[11px] text-muted-foreground">
+                          dibayar bersih
+                        </p>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </CardContent>

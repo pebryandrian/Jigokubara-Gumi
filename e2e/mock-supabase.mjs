@@ -33,9 +33,46 @@ const PROFILE = {
   rank: {
     id: RANK_ID,
     name: "Waka",
-    rank_permissions: [],
+    rank_permissions: [
+      {
+        permissions: { code: "payroll.pay" },
+      },
+    ],
   },
 };
+
+const OTHER_ID = "44444444-4444-4444-8444-444444444444";
+
+const EARNINGS_ROWS = [
+  {
+    user_id: OTHER_ID,
+    ic_name: "Anggota Uji",
+    username: "anggotauji",
+    unpaid_amount: 300000,
+    unpaid_putih: 300000,
+    unpaid_kotor: 0,
+    unpaid_count: 1,
+    paid_amount: 0,
+    pending_count: 0,
+    debt_putih: 400000,
+    debt_kotor: 0,
+    debt_count: 1,
+  },
+  {
+    user_id: USER_ID,
+    ic_name: PROFILE.ic_name,
+    username: PROFILE.username,
+    unpaid_amount: 0,
+    unpaid_putih: 0,
+    unpaid_kotor: 0,
+    unpaid_count: 0,
+    paid_amount: 0,
+    pending_count: 0,
+    debt_putih: 0,
+    debt_kotor: 0,
+    debt_count: 0,
+  },
+];
 
 function base64Url(value) {
   return Buffer.from(JSON.stringify(value), "utf8").toString("base64url");
@@ -227,6 +264,23 @@ function handleRest(req, res, url) {
 
   if (table === "profiles") {
     sendJson(res, 200, profilesResponse(url));
+    return;
+  }
+
+  if (table === "earnings_overview") {
+    const userFilter = url.searchParams.get("user_id") ?? "";
+
+    if (userFilter.startsWith("eq.")) {
+      const userId = userFilter.slice(3);
+      sendJson(
+        res,
+        200,
+        EARNINGS_ROWS.filter((row) => row.user_id === userId)
+      );
+      return;
+    }
+
+    sendJson(res, 200, EARNINGS_ROWS);
     return;
   }
 

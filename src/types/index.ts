@@ -239,6 +239,8 @@ export interface Order {
   payment_status: OrderPaymentStatus;
   total_bersih: number;
   total_kotor: number;
+  paid_bersih: number;
+  paid_kotor: number;
   note: string | null;
   proof_path: string | null;
   rejection_reason: string | null;
@@ -556,11 +558,20 @@ export interface DepositProgress {
   status: "terpenuhi" | "kurang" | "belum" | "terlambat";
 }
 
+export interface PayrollDebtOrder {
+  order_id: string;
+  putih: number;
+  kotor: number;
+}
+
 export interface Payroll {
   id: string;
   user_id: string;
   total_amount: number;
   deposit_count: number;
+  debt_offset_putih: number;
+  debt_offset_kotor: number;
+  debt_orders?: PayrollDebtOrder[] | null;
   paid_by: string | null;
   note: string | null;
   created_at: string;
@@ -575,9 +586,14 @@ export interface EarningsRow {
   ic_name: string;
   username: string;
   unpaid_amount: number;
+  unpaid_putih: number;
+  unpaid_kotor: number;
   unpaid_count: number;
   paid_amount: number;
   pending_count: number;
+  debt_putih: number;
+  debt_kotor: number;
+  debt_count: number;
 }
 
 // ------------------------------------------------------------

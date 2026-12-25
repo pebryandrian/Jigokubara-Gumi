@@ -41,7 +41,7 @@ jigokubara-gumi/
 ├── src/proxy.ts                     # refresh sesi + proteksi rute (Next 16)
 ├── public/images/                   # logo & pola seigaiha/asanoha
 ├── supabase/
-│   ├── migrations/                  # 54 migrasi berurutan
+│   ├── migrations/                  # 55 migrasi berurutan
 │   ├── apply_all.sql                # gabungan migrasi untuk SQL Editor
 │   ├── seed.sql                     # seed idempoten (opsional, migrasi sudah seed)
 │   ├── reset_data.sql               # reset data & akun (aplikasi siap pakai)
@@ -537,7 +537,14 @@ diserahkan:
     **Bayar** yang menandai seluruh setoran terverifikasi **berstatus hutang**
     sebagai dibayar dan mengunci setorannya. Setoran yang sudah lunas tidak
     ikut terhitung lagi.
-  - Riwayat pembayaran dengan pelaku, waktu, dan catatan.
+  - **Potong hutang otomatis (Fase 51):** dialog **Bayar** menampilkan rincian
+    pendapatan bruto, hutang withdraw, potongan, dan **dibayar bersih**.
+    Potongan aktif secara bawaan dan dapat dilepas lewat centang **Potong
+    hutang withdraw**. Hutang Uang Putih hanya dipotong dari pendapatan Uang
+    Putih, Uang Merah dari Uang Merah; order terlama dilunasi lebih dulu dan
+    potongan boleh sebagian.
+  - Riwayat pembayaran dengan pelaku, waktu, dan catatan; bila ada potongan,
+    tampil nilai bruto, potongan hutang, dan **dibayar bersih**.
 - Dashboard: row "Setoran menunggu" (pengelola) atau "Pendapatan saya"
   (anggota) berisi angka nyata.
 
@@ -886,9 +893,9 @@ muncul di tab Withdraw pada `/order`:
   - **Hutang withdraw**: total nilai order `payment_status = 'hutang'` yang
     sudah disetujui/selesai. Order yang masih menunggu hanya dihitung sebagai
     "menunggu", belum masuk total.
-  - **Saldo bersih** = pendapatan belum dibayar − hutang withdraw. Angka ini
-    hanya informasi; Payroll tetap membayar penuh dan pelunasan withdraw
-    dicatat terpisah (belum ada netting otomatis).
+  - **Saldo bersih** = pendapatan belum dibayar - hutang withdraw. Angka ini
+    hanya informasi; potong hutang otomatis dilakukan saat Payroll (Fase 51,
+    lihat bagian 7x). Hutang yang tampil adalah **sisa** setelah potongan.
   - Setoran terakhir (dengan penanda lunas/hutang), daftar withdraw hutang, dan
     riwayat pembayaran pendapatan.
 - Menu **Ringkasan Saya** tampil di grup Utama untuk semua anggota.
@@ -915,8 +922,13 @@ muncul di tab Withdraw pada `/order`:
   tombol, dan nilai totalnya ditampilkan terpisah sebagai **Menunggu ACC**.
 - **Hutang menghitung Uang Putih dan Uang Merah.** Sebelumnya hanya
   `total_bersih` yang dijumlahkan, sehingga order hutang yang seluruhnya Uang
-  Merah tampil Rp0. Sekarang `src/lib/debt.ts` menjumlahkan keduanya dan
+  Merah tampil Rp0. Sekarang `src/lib/debt.ts` menjumlahkan sisa keduanya dan
   memisahkan totalnya per mata uang.
+- **Hutang sebagian (Fase 51).** Order yang sudah dipotong sebagian tetap
+  berstatus `hutang` dan tampil dengan **Sisa hutang** (total dikurangi
+  `paid_bersih`/`paid_kotor`) beserta keterangan **Dipotong**. Tombol **Tandai
+  lunas** melunasi sisanya dan mencatat pemasukan brankas hanya sebesar sisa
+  yang belum dibayar.
 - **Grafik tren 6 bulan** di atas rekap: **Arus Kas Brankas Uang** (masuk vs
   keluar, transaksi disetujui, plus selisih) untuk pemegang `treasury.read`,
   dan **Aktivitas Anggota** (jumlah setoran diverifikasi vs withdraw disetujui
@@ -1176,16 +1188,18 @@ produksi. Tidak ada database live yang disentuh: server Supabase tiruan statis
 (`e2e/mock-supabase.mjs`) melayani login/logout dan profil satu akun Waka uji,
 tanpa operasi tulis.
 
-- **Cakupan 11 uji:**
+- **Cakupan 12 uji:**
   - `e2e/smoke.spec.ts` (10 uji, aman tanpa database): beranda publik, validasi
     formulir login/daftar/lupa sandi, tombol tampilkan sandi, pesan dari query
     string login, halaman akses ditolak, pengalihan rute internal ke
     `/login?next=...`, penolakan `401` untuk semua dataset ekspor dalam format
     CSV/Excel/PDF tanpa sesi, aset PWA/ikon/logo/panduan, serta lebar halaman
     ponsel tanpa gulir horizontal.
-  - `e2e/auth.spec.ts` (1 uji, aktif bila `E2E_MOCK_SUPABASE=1`): sandi salah
+  - `e2e/auth.spec.ts` (2 uji, aktif bila `E2E_MOCK_SUPABASE=1`): sandi salah
     ditolak, sandi benar masuk mengikuti `next=/profil`, data profil Waka
-    tampil, dan tombol **Keluar** menghapus sesi.
+    tampil, tombol **Keluar** menghapus sesi; dialog **Bayar** di `/payroll`
+    menampilkan potongan hutang, **Dibayar bersih**, sisa hutang, dan centang
+    potong yang bisa dilepas.
 - **Konfigurasi:** `playwright.config.ts` menjalankan server tiruan di
   `127.0.0.1:54321` dan aplikasi di `127.0.0.1:3000`; mode hemat gerak aktif
   agar animasi tidak membuat uji goyah; trace dan tangkapan layar disimpan saat
@@ -1200,6 +1214,53 @@ tanpa operasi tulis.
   `E2E_MOCK_SUPABASE=1`.
 - **Dependensi:** hanya `@playwright/test` (versi tepat `1.65.2`, devDependency)
   dan Chromium; tidak ada migrasi atau secret baru.
+
+## 7x. Potong hutang otomatis di Payroll (Fase 51, migrasi 0055)
+
+Saat Waka/Oyabun membayar pendapatan anggota di `/payroll`, hutang withdraw
+anggota tersebut dipotong otomatis dari pendapatan dengan **mata uang yang
+sama**. Tidak ada uang tunai yang berpindah untuk bagian yang dipotong.
+
+- **Aturan potongan:**
+  - Hutang Uang Putih (`total_bersih - paid_bersih`) hanya dipotong dari
+    pendapatan Uang Putih; hutang Uang Merah (`total_kotor - paid_kotor`)
+    hanya dari pendapatan Uang Merah.
+  - Order terlama dilunasi lebih dulu (`created_at`, lalu `id`).
+  - Potongan boleh sebagian. Selama sisa putih atau merah masih ada, order
+    tetap `hutang`; setelah keduanya nol, order otomatis menjadi `lunas`.
+  - Bila pendapatan lebih kecil dari sisa hutang, seluruh pendapatan terpotong
+    dan sisa hutang tetap tercatat. Bila pendapatan lebih besar, hutang lunas
+    dan sisanya dibayar tunai.
+  - Potongan aktif secara bawaan; dialog **Bayar** menampilkan rincian lengkap
+    dan menyediakan centang **Potong hutang withdraw** untuk melewatinya.
+- **Pencatatan:**
+  - `payrolls.total_amount` tetap nilai **bruto** pendapatan (jumlah setoran
+    yang dibayar). Potongan disimpan di `debt_offset_putih`, `debt_offset_kotor`,
+    dan rincian order di `debt_orders`; uang tunai yang dibayarkan adalah
+    **dibayar bersih** = bruto - potongan.
+  - Brankas mencatat pengeluaran bruto untuk setoran (trigger `0051`) dan
+    pemasukan pelunasan hutang secara bertahap (trigger order income yang
+    sekarang mengikuti selisih `paid_*`). Dampak bersihnya sama dengan uang
+    tunai yang benar-benar dibayarkan.
+  - Pelunasan manual (**Tandai lunas**) melunasi sisa order dan mencatat
+    pemasukan hanya sebesar sisa yang belum dibayar.
+  - Audit log `payroll.pay` memuat `debt_offset_putih`, `debt_offset_kotor`,
+    `debt_orders`, dan `net_amount`.
+- **Tampilan:** `/payroll` menampilkan hutang dan perkiraan potongan per
+  anggota; riwayat pembayaran dan `/ringkasan` menampilkan bruto, potongan,
+  dan dibayar bersih. `/ringkasan-keuangan`, `/persetujuan?tab=withdraw&sub=hutang`,
+  dan riwayat `/order` menampilkan **sisa hutang** untuk order yang sudah
+  dipotong sebagian.
+- **Ekspor:** kolom payroll ditambah **Total pendapatan**, **Potongan hutang
+  putih**, **Potongan hutang merah**, dan **Dibayar bersih**; ekspor withdraw
+  ditambah **Dibayar/Sisa Hutang Putih & Merah**. Angka tetap mentah.
+- **Kompatibilitas:** kode membaca kolom baru dengan fallback ke skema lama,
+  dan `pay_payroll` lama tetap dipakai bila pengguna tidak meminta potongan.
+  Setelah migrasi `0055` dijalankan, fitur potong hutang aktif penuh.
+- **Uji:** `npm run test:offset` (37 pemeriksaan database) menguji potongan
+  sebagian, urutan order, pemisahan mata uang, opsi lepas potongan, saldo
+  brankas bruto/bersih, audit log, dan pelunasan manual sisa. `npm run test:debt`
+  menguji perhitungan sisa hutang dan offset (16 pemeriksaan).
 
 ## 8. Database
 
@@ -1312,6 +1373,7 @@ npm run test:discord  # uji pembentuk pesan webhook Discord
 npm run test:mfa      # uji bantuan 2FA (level aal, tujuan aman)
 npm run test:search   # uji bantuan pencarian global (normalisasi, tautan)
 npm run test:export   # uji pembentuk ekspor CSV, Excel (.xlsx), dan PDF
+npm run test:offset   # uji potong hutang otomatis di payroll (0055)
 npm run test:e2e      # E2E Playwright (butuh build; CI memakai Supabase tiruan)
 npm run test       # semua uji di atas + test:db
 npm run check:migrations  # cek migrasi mana yang belum dijalankan di Supabase live
@@ -1325,9 +1387,9 @@ node scripts/build-apply-all.mjs  # gabungkan ulang supabase/apply_all.sql
 
 Hasil verifikasi terakhir: **lint, typecheck, build lulus**, **315 pemeriksaan
 database offline + 9 CSV + 7 tanggal + 13 stok + 7 konversi pcs + 4 ikon amunisi
-+ 8 pengalihan + 27 Discord + 4 2FA + 4 pencarian + 9 ekspor + 11 E2E
-Playwright (10 smoke + 1 login/profil/logout dengan Supabase tiruan)
-lulus**, serta
++ 8 pengalihan + 27 Discord + 4 2FA + 4 pencarian + 9 ekspor + 16 hutang
++ 37 potong hutang payroll + 12 E2E Playwright (10 smoke + 2 login/profil/payroll
+dengan Supabase tiruan) lulus**, serta
 **`check:supabase` dan `check:security` (48 pemeriksaan) lulus terhadap proyek
 Supabase nyata** (lihat `docs/TESTING.md`).
 

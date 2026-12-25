@@ -18,6 +18,7 @@ import { listMyOrders } from "@/services/orders";
 import { PageHeader } from "@/components/layout/page-header";
 import { ExportButton } from "@/components/ui/export-button";
 import { STOCK_UNIT_LABEL } from "@/lib/stock";
+import { orderDebtBreakdown } from "@/lib/debt";
 import { DepositWithdrawForm } from "@/components/orders/deposit-withdraw-form";
 import { CancelOrderButton } from "@/components/orders/cancel-order-button";
 import { ItemThumb } from "@/components/inventory/item-thumb";
@@ -134,6 +135,10 @@ function buildHistory(deposits: Deposit[], orders: Order[]): HistoryEntry[] {
           `${item.quantity} ${item.bundle_item_id ? "Paket" : STOCK_UNIT_LABEL} ${item.item_name}`
       )
       .join(", ");
+    const isDebt = order.payment_status === "hutang";
+    const debt = orderDebtBreakdown(order);
+    const partiallyPaid =
+      isDebt && ((order.paid_bersih ?? 0) + (order.paid_kotor ?? 0)) > 0;
 
     entries.push({
       key: `withdraw-${order.id}`,
@@ -141,12 +146,15 @@ function buildHistory(deposits: Deposit[], orders: Order[]): HistoryEntry[] {
       created_at: order.created_at,
       title: lines || "Permintaan withdraw",
       detail: `#${order.id.slice(0, 8).toUpperCase()}`,
-      amount: order.total_bersih || null,
-      amountKotor: order.total_kotor,
+      amount: isDebt ? debt.bersih || null : order.total_bersih || null,
+      amountKotor: isDebt ? debt.kotor : order.total_kotor,
       status: order.status,
       statusLabel: ORDER_STATUS_LABELS[order.status],
-      paymentLabel:
-        order.payment_status === "hutang" ? "Hutang" : null,
+      paymentLabel: isDebt
+        ? partiallyPaid
+          ? "Sisa hutang"
+          : "Hutang"
+        : null,
       note: order.note,
       proofUrl: order.proof_url ?? null,
       rejection: order.rejection_reason,

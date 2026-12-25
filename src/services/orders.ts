@@ -20,10 +20,19 @@ function toNumber(value: unknown): number {
 }
 
 const ORDER_COLUMNS =
-  "id, user_id, status, payment_status, total_bersih, total_kotor, note, proof_path, rejection_reason, processed_by, decided_at, completed_at, created_at, updated_at";
+  "id, user_id, status, payment_status, total_bersih, total_kotor, paid_bersih, paid_kotor, note, proof_path, rejection_reason, processed_by, decided_at, completed_at, created_at, updated_at";
+
+/** Dipakai bila migrasi 0055 (pembayaran sebagian order) belum dijalankan. */
+const ORDER_COLUMNS_NO_PAID = ORDER_COLUMNS.replace(
+  "paid_bersih, paid_kotor, ",
+  ""
+);
 
 /** Dipakai bila migrasi 0022 belum dijalankan di database. */
-const ORDER_COLUMNS_LEGACY = ORDER_COLUMNS.replace("payment_status, ", "");
+const ORDER_COLUMNS_LEGACY = ORDER_COLUMNS_NO_PAID.replace(
+  "payment_status, ",
+  ""
+);
 
 function isMissingPaymentColumn(error: {
   code?: string;
@@ -31,8 +40,44 @@ function isMissingPaymentColumn(error: {
 } | null): boolean {
   return Boolean(
     error &&
-      (error.code === "42703" || /payment_status/i.test(error.message ?? ""))
+      /payment_status/i.test(error.message ?? "") &&
+      (error.code === "42703" ||
+        /does not exist|could not find/i.test(error.message ?? ""))
   );
+}
+
+interface OrderQueryResponse {
+  data: unknown;
+  error: { code?: string; message?: string } | null;
+  count?: number | null;
+}
+
+/**
+ * Ambil order dengan rantai fallback kolom: versi lengkap -> tanpa kolom
+ * pembayaran sebagian -> tanpa payment_status (database lama).
+ */
+async function fetchOrdersWithFallback(
+  run: (columns: string) => PromiseLike<OrderQueryResponse>
+): Promise<OrderQueryResponse> {
+  let result = await run(ORDER_COLUMNS);
+
+  if (result.error) {
+    const message = result.error.message ?? "";
+
+    if (/paid_bersih|paid_kotor/i.test(message)) {
+      result = await run(ORDER_COLUMNS_NO_PAID);
+    } else if (/payment_status/i.test(message)) {
+      return run(ORDER_COLUMNS_LEGACY);
+    } else {
+      return result;
+    }
+  }
+
+  if (result.error && /payment_status/i.test(result.error.message ?? "")) {
+    return run(ORDER_COLUMNS_LEGACY);
+  }
+
+  return result;
 }
 
 function normalizeOrder(row: Record<string, unknown>): Order {
@@ -41,6 +86,8 @@ function normalizeOrder(row: Record<string, unknown>): Order {
     payment_status: (row.payment_status as Order["payment_status"]) ?? "lunas",
     total_bersih: toNumber(row.total_bersih),
     total_kotor: toNumber(row.total_kotor),
+    paid_bersih: toNumber(row.paid_bersih),
+    paid_kotor: toNumber(row.paid_kotor),
   };
 }
 
@@ -242,11 +289,9 @@ export async function listMyOrders(options?: {
     return query;
   };
 
-  let { data, error } = await buildQuery(ORDER_COLUMNS);
-
-  if (isMissingPaymentColumn(error)) {
-    ({ data, error } = await buildQuery(ORDER_COLUMNS_LEGACY));
-  }
+  const { data, error } = await fetchOrdersWithFallback((columns) =>
+    buildQuery(columns)
+  );
 
   if (error) {
     return { items: [], error: "Order tidak dapat dimuat." };
@@ -295,14 +340,16 @@ export async function getMyWithdrawDebt(): Promise<MyWithdrawDebt> {
     };
   }
 
-  const { data, error } = await supabase
-    .from("orders")
-    .select(ORDER_COLUMNS)
-    .eq("user_id", user.id)
-    .eq("payment_status", "hutang")
-    .in("status", ["menunggu", "disetujui", "selesai"])
-    .order("created_at", { ascending: false })
-    .limit(200);
+  const { data, error } = await fetchOrdersWithFallback((columns) =>
+    supabase
+      .from("orders")
+      .select(columns)
+      .eq("user_id", user.id)
+      .eq("payment_status", "hutang")
+      .in("status", ["menunggu", "disetujui", "selesai"])
+      .order("created_at", { ascending: false })
+      .limit(200)
+  );
 
   // Sebelum migrasi 0022, kolom `payment_status` belum ada dan konsep
   // hutang withdraw belum berlaku: tampilkan nol, bukan galat.
@@ -384,13 +431,26 @@ export async function listOrdersForReview(options: {
       .range(from, from + perPage - 1);
   };
 
-  let { data, count, error } = await buildQuery(ORDER_COLUMNS, true);
+  const fetchReviewOrders = async () => {
+    let result = await buildQuery(ORDER_COLUMNS, true);
 
-  // Kolom `payment_status` belum ada sebelum migrasi 0022: ulangi tanpa
-  // filter pembayaran agar daftar tetap tampil.
-  if (isMissingPaymentColumn(error)) {
-    ({ data, count, error } = await buildQuery(ORDER_COLUMNS_LEGACY, false));
-  }
+    if (
+      result.error &&
+      /paid_bersih|paid_kotor/i.test(result.error.message ?? "")
+    ) {
+      result = await buildQuery(ORDER_COLUMNS_NO_PAID, true);
+    }
+
+    // Kolom `payment_status` belum ada sebelum migrasi 0022: ulangi tanpa
+    // filter pembayaran agar daftar tetap tampil.
+    if (result.error && /payment_status/i.test(result.error.message ?? "")) {
+      result = await buildQuery(ORDER_COLUMNS_LEGACY, false);
+    }
+
+    return result;
+  };
+
+  const { data, count, error } = await fetchReviewOrders();
 
   if (error) {
     return {

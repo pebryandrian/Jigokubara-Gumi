@@ -16,8 +16,9 @@
 | `npm run test:redirect` | **8 pemeriksaan lulus**, 0 gagal (validasi tujuan `next`) |
 | `npm run test:preorder` | **19 pemeriksaan lulus**, 0 gagal (preorder senjata) |
 | `npm run test:income` | **20 pemeriksaan lulus**, 0 gagal (pemasukan withdraw otomatis) |
-| `npm run test:debt` | **7 pemeriksaan lulus**, 0 gagal (hutang putih + merah) |
-| `npm run test:e2e` | **11 uji lulus** (10 smoke + 1 login/profil/logout dengan Supabase tiruan) |
+| `npm run test:debt` | **16 pemeriksaan lulus**, 0 gagal (hutang putih + merah, sisa & offset) |
+| `npm run test:offset` | **37 pemeriksaan lulus**, 0 gagal (potong hutang otomatis di Payroll) |
+| `npm run test:e2e` | **12 uji lulus** (10 smoke + 2 login/profil/payroll dengan Supabase tiruan) |
 | `npm run check:supabase` | **Semua lulus** terhadap proyek Supabase nyata |
 | `npm run check:security` | **48/48 lulus** terhadap proyek Supabase nyata |
 | Uji browser lokal (desktop + mobile) | Lulus, 0 console error, 0 HTTP ≥ 400 |
@@ -42,8 +43,9 @@ Akun uji yang dipakai tercatat di [`TEST_ACCOUNTS.md`](TEST_ACCOUNTS.md).
 | `npm run test:redirect` | **8 pemeriksaan lulus**, 0 gagal |
 | `npm run test:preorder` | **19 pemeriksaan lulus**, 0 gagal |
 | `npm run test:income` | **20 pemeriksaan lulus**, 0 gagal |
-| `npm run test:debt` | **7 pemeriksaan lulus**, 0 gagal |
-| `npm run test:e2e` | **11 uji lulus** (butuh `npm run build`; CI memakai Supabase tiruan) |
+| `npm run test:debt` | **16 pemeriksaan lulus**, 0 gagal |
+| `npm run test:offset` | **37 pemeriksaan lulus**, 0 gagal |
+| `npm run test:e2e` | **12 uji lulus** (butuh `npm run build`; CI memakai Supabase tiruan) |
 
 `npm run test:db` menjalankan PostgreSQL via **PGlite** dengan mock skema `auth`
 Supabase, lalu mengeksekusi seluruh migrasi, seed, bootstrap, dan skenario
@@ -204,6 +206,29 @@ keamanan. Cakupannya:
 - Nama organisasi terlalu pendek dan URL logo tanpa skema ditolak.
 - Setiap perubahan menulis audit log `settings.update`.
 - Anggota biasa tetap dapat membaca pengaturan (dipakai shell).
+
+### Potong hutang otomatis di Payroll (migrasi 0055)
+
+- `npm run test:offset`: 37 pemeriksaan PGlite menjalankan seluruh migrasi.
+  - `earnings_overview` memisah pendapatan putih/merah dan menghitung sisa
+    hutang per mata uang.
+  - Potongan sebagian: pendapatan putih 300rb memotong order putih 400rb
+    (sisa 100rb); pendapatan merah tidak memotong hutang putih.
+  - Order terlama dilunasi lebih dulu; order kedua menerima sisa potongan.
+  - Order menjadi `lunas` saat sisa putih dan merah nol; pelunasan manual
+    melunasi sisa dan mencatat pemasukan hanya sebesar sisa.
+  - Order campuran putih + merah dipotong sesuai mata uang masing-masing.
+  - `p_offset_debt = false` melewati potongan; panggilan 3 argumen memakai
+    default potong otomatis.
+  - Brankas mencatat pengeluaran bruto dan pemasukan pelunasan bertahap;
+    saldo bersih sama dengan uang tunai yang dibayarkan.
+  - Audit log `payroll.pay` memuat potongan, rincian order, dan `net_amount`.
+- `npm run test:debt`: 16 pemeriksaan helper murni (sisa hutang, offset per
+  mata uang, urutan order terlama, `payrollDebtOffset`, `payrollNetAmount`).
+- Cek manual: buat setoran terverifikasi dan order hutang, buka `/payroll` →
+  **Bayar** → pastikan rincian potongan dan **Dibayar bersih** tampil; setelah
+  bayar, order berubah menjadi lunas/sebagian, sisa hutang tampil di
+  `/ringkasan-keuangan`, dan saldo brankas turun sebesar dibayar bersih.
 
 ### Status pembayaran setoran (migrasi 0025)
 

@@ -19,7 +19,10 @@ import { Money } from "@/components/ui/money";
 interface WithdrawSettleActionProps {
   orderId: string;
   requesterName: string;
+  /** Sisa hutang yang akan dilunasi (bukan total order bila sudah dipotong sebagian). */
   amount: number;
+  /** Bagian yang sudah dipotong sebelumnya, untuk keterangan tambahan. */
+  paidAmount?: number;
 }
 
 /**
@@ -32,6 +35,7 @@ export function WithdrawSettleAction({
   orderId,
   requesterName,
   amount,
+  paidAmount = 0,
 }: WithdrawSettleActionProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -77,10 +81,16 @@ export function WithdrawSettleAction({
       <Dialog open={open} onOpenChange={(value) => !value && close()}>
         <DialogContent className="surface-panel border-gold/20 sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Tandai hutang withdraw lunas</DialogTitle>
+            <DialogTitle>
+              {paidAmount > 0
+                ? "Tandai sisa hutang withdraw lunas"
+                : "Tandai hutang withdraw lunas"}
+            </DialogTitle>
             <DialogDescription>
-              Hutang{" "}
-              <span className="font-medium text-foreground">{requesterName}</span>{" "}
+              {paidAmount > 0 ? "Sisa hutang " : "Hutang "}
+              <span className="font-medium text-foreground">
+                {requesterName}
+              </span>{" "}
               sebesar{" "}
               <Money value={amount} className="font-medium text-foreground" />{" "}
               akan dicatat sudah dibayar.
@@ -88,6 +98,13 @@ export function WithdrawSettleAction({
           </DialogHeader>
 
           <p className="rounded-md border border-gold/20 bg-gold/5 px-3 py-2 text-xs text-muted-foreground">
+            {paidAmount > 0 ? (
+              <>
+                Sebagian sudah dipotong lewat payroll sebesar{" "}
+                <Money value={paidAmount} className="font-medium text-foreground" />
+                .{" "}
+              </>
+            ) : null}
             Status pembayaran order berubah menjadi lunas dan tidak dapat
             dikembalikan menjadi hutang.
           </p>

@@ -35,6 +35,7 @@ import { FilterForm } from "@/components/ui/filter-form";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDateTime, getInitials } from "@/lib/utils";
 import { STOCK_UNIT_LABEL } from "@/lib/stock";
+import { orderDebtBreakdown } from "@/lib/debt";
 import { staggerStyle } from "@/lib/stagger";
 import type { Deposit, Order } from "@/types";
 
@@ -110,10 +111,11 @@ function buildLedger(
       order.requester?.ic_name,
       order.requester?.username
     );
+    const debt = orderDebtBreakdown(order);
     row.debts.push(order);
-    row.debtBersih += order.total_bersih ?? 0;
-    row.debtKotor += order.total_kotor ?? 0;
-    row.debtTotal += withdrawDebtValue(order);
+    row.debtBersih += debt.bersih;
+    row.debtKotor += debt.kotor;
+    row.debtTotal += debt.total;
   }
 
   for (const order of pending) {
@@ -171,7 +173,10 @@ function DebtRow({
   showMember?: boolean;
 }) {
   const requesterName = order.requester?.ic_name ?? "Anggota tidak dikenal";
-  const kotor = order.total_kotor ?? 0;
+  const debt = orderDebtBreakdown(order);
+  const paidTotal = (order.paid_bersih ?? 0) + (order.paid_kotor ?? 0);
+  const kotor = pending ? (order.total_kotor ?? 0) : debt.kotor;
+  const bersih = pending ? (order.total_bersih ?? 0) : debt.bersih;
 
   return (
     <li className="rounded-md border border-border/60 bg-background/25 px-3 py-2.5">
@@ -214,27 +219,37 @@ function DebtRow({
         <div className="flex items-center justify-between gap-3 sm:justify-end">
           <div className="text-right">
             <p className="text-[9px] tracking-[0.16em] text-muted-foreground uppercase">
-              {pending ? "Nilai" : "Hutang"}
+              {pending ? "Nilai" : "Sisa hutang"}
             </p>
             <Money
-              value={order.total_bersih}
+              value={bersih}
               className={`text-sm font-semibold ${
                 pending ? "text-muted-foreground" : "text-status-rejected"
               }`}
             />
             {kotor > 0 ? (
-              <p className="flex items-center justify-end gap-1 text-[10px] text-rose-300">
+              <p className="flex items-center justify-end gap-1 text-xs text-rose-300">
                 <Money
                   value={kotor}
-                  className="text-[10px] text-rose-300"
-                  mutedClassName="text-[10px]"
+                  className="text-xs text-rose-300"
+                  mutedClassName="text-xs"
                 />
                 Merah
               </p>
             ) : null}
+            {!pending && paidTotal > 0 ? (
+              <p className="text-xs text-muted-foreground">
+                Dipotong{" "}
+                <Money
+                  value={paidTotal}
+                  className="text-xs text-muted-foreground"
+                  mutedClassName="text-xs"
+                />
+              </p>
+            ) : null}
           </div>
           {pending ? (
-            <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
               <Clock3 className="size-3.5" />
               Menunggu
             </span>
@@ -242,7 +257,8 @@ function DebtRow({
             <WithdrawSettleAction
               orderId={order.id}
               requesterName={requesterName}
-              amount={withdrawDebtValue(order)}
+              amount={debt.total}
+              paidAmount={paidTotal}
             />
           )}
         </div>

@@ -1799,20 +1799,55 @@ paling aman untuk keamanan dan operasional organisasi.
      sandi, pesan query login, halaman akses ditolak, pengalihan rute internal
      dengan `next`, penolakan 401 semua dataset ekspor dalam tiga format,
      manifest/service worker/ikon/logo/panduan, dan lebar ponsel.
-     `e2e/auth.spec.ts` (1 uji, aktif bila `E2E_MOCK_SUPABASE=1`) menguji sandi
-     salah, login mengikuti `next=/profil`, data profil Waka, dan keluar. Total
-     11 uji. CI menjalankan `npx playwright install --with-deps chromium` lalu
-     `npm run test:e2e` setelah build, dan mengunggah laporan saat gagal. Tanpa
-     database, tanpa migrasi, tanpa secret.
+     `e2e/auth.spec.ts` (2 uji, aktif bila `E2E_MOCK_SUPABASE=1`) menguji sandi
+     salah, login mengikuti `next=/profil`, data profil Waka, keluar, dan dialog
+     **Bayar** di `/payroll` (potongan hutang, dibayar bersih, sisa hutang,
+     centang potong bisa dilepas). Total 12 uji. Supabase tiruan kini memegang
+     izin `payroll.pay` dan dua baris `earnings_overview` statis. CI menjalankan
+     `npx playwright install --with-deps chromium` lalu `npm run test:e2e`
+     setelah build, dan mengunggah laporan saat gagal. Tanpa database, tanpa
+     migrasi, tanpa secret.
+
+## Fase 51 - Potong hutang otomatis di Payroll (migrasi 0055)
+
+291. Migrasi `0055` (`20261210005500_payroll_debt_offset.sql`) menambahkan
+     pembayaran hutang sebagian dan potong hutang otomatis saat Payroll:
+     kolom `orders.paid_bersih`/`paid_kotor` (backfill order lama yang sudah
+     lunas dan disetujui/selesai), kolom `payrolls.debt_offset_putih`,
+     `debt_offset_kotor`, `debt_orders`, view `earnings_overview` yang kini
+     memisah pendapatan putih/merah dan menyertakan sisa hutang per anggota,
+     serta `pay_payroll(p_user_id, p_note, p_deposit_ids, p_offset_debt)` dengan
+     default `p_offset_debt = true` (signature 3 argumen lama dihapus agar
+     tidak ambigu). Aturan: hutang putih hanya dipotong dari pendapatan putih,
+     merah dari merah; order terlama (`created_at`, `id`) lebih dulu; boleh
+     sebagian; `payment_status` tetap `hutang` sampai sisa kedua mata uang nol,
+     lalu trigger `orders_prepare_payment` menjadikannya `lunas`; order lunas
+     tidak dapat kembali menjadi hutang. Trigger `record_order_income` kini
+     mencatat pemasukan per selisih `paid_*` (indeks unik `(order_id, account_id)`
+     diganti indeks biasa) sehingga potongan sebagian dan pelunasan manual sisa
+     tercatat bertahap; total pemasukan tetap sama dengan nilai order. Brankas
+     mencatat pengeluaran bruto (trigger 0051) dan pemasukan pelunasan, sehingga
+     saldo bersih turun sebesar uang tunai yang dibayarkan (bruto - potongan).
+     `payrolls.total_amount` tetap bruto; `debt_orders` menyimpan rincian
+     `{order_id, putih, kotor}`; audit log `payroll.pay` memuat potongan dan
+     `net_amount`. Dialog `/payroll` menampilkan rincian dan centang **Potong
+     hutang withdraw** (bawaan aktif); `/ringkasan`, `/ringkasan-keuangan`,
+     `/persetujuan` tab Hutang, dan riwayat `/order` menampilkan sisa hutang
+     setelah potongan. Ekspor payroll dan withdraw mendapat kolom bruto,
+     potongan/dibayar, dan sisa hutang. Kode membaca kolom baru dengan fallback
+     ke skema lama (UI menyembunyikan potongan dan memanggil RPC 3 argumen bila
+     migrasi belum jalan), jadi deploy tetap aman sebelum `0055` dijalankan.
+     `scripts/payroll-offset-test.mjs` (`npm run test:offset`) menguji 37
+     pemeriksaan; `scripts/debt-test.mjs` naik menjadi 16 pemeriksaan.
 
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord lengkap (Fase 41, 43, 44), 2FA Oyabun (Fase 45),
      grafik tren di dashboard (Fase 46), pencarian global (Fase 47), animasi
-     ringan (Fase 48), ekspor CSV/Excel/PDF (Fase 49), dan E2E Playwright di CI
-     (Fase 50) sudah ada. Gambar barang yang belum ada (item 121) dibiarkan
-     memakai ikon kategori atas keputusan pemilik proyek; tidak ada backlog
-     wajib yang tersisa.
+     ringan (Fase 48), ekspor CSV/Excel/PDF (Fase 49), E2E Playwright di CI
+     (Fase 50), dan potong hutang otomatis di Payroll (Fase 51) sudah ada.
+     Gambar barang yang belum ada (item 121) dibiarkan memakai ikon kategori
+     atas keputusan pemilik proyek; tidak ada backlog wajib yang tersisa.
 120. Ekspor CSV dan ringkasan statistik dashboard sudah dikerjakan pada Fase 11;
      grafik tren 6 bulan sudah ada di Ringkasan Keuangan dan Dashboard (Fase
      46); ekspor Excel (.xlsx) dan PDF (.pdf) asli sudah ada sejak Fase 49
