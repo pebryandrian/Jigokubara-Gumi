@@ -1902,6 +1902,23 @@ paling aman untuk keamanan dan operasional organisasi.
      typecheck, lint, `npm test`, build, dan 12 E2E Playwright lulus; tidak ada
      migrasi baru.
 
+## Fase 55 - Rapikan tema emas
+
+295. **Mengurangi efek dekoratif pada tema "Elegan Gelap Emas".** Setelah
+     percobaan recolor Royal Purple dibatalkan (branch lokal dihapus), tema asli
+     dirapikan agar lebih tenang: pendar/blob blur, gradien bertumpuk, ornamen
+     (kurung sudut, asanoha, watermark sidebar, belah ketupat GoldDivider,
+     garis scan, partikel api), dan animasi dekoratif (fade-up, drift, float,
+     turn, ember, scan, stagger, page-in, bar-rise, badge-pop, hover-lift)
+     dilepas. Identitas emas tetap: Cinzel, wordmark, logo, bingkai tipis,
+     latar gelap plum dengan tekstur seigaiha tipis. Yang tersisa hanya animasi
+     fungsional: progress bar, shimmer skeleton, denyut titik status menunggu,
+     dan transisi identitas terbang `BrandFlight` (kurung sudut pada lapisan
+     terbang ikut dilepas). `src/lib/stagger.ts` dihapus; `.stat-panel`,
+     `.auth-frame`, dan `.asanoha-overlay` tidak lagi didefinisikan.
+     Pemeriksaan tetap sama: typecheck, lint, `npm test`, build, dan 12 E2E
+     Playwright lulus; tidak ada migrasi baru.
+
 ## Fase berikutnya (belum dikerjakan)
 
 119. Notifikasi Discord lengkap (Fase 41, 43, 44), 2FA Oyabun (Fase 45),
@@ -1909,8 +1926,8 @@ paling aman untuk keamanan dan operasional organisasi.
      ringan (Fase 48), ekspor CSV/Excel/PDF (Fase 49), E2E Playwright di CI
      (Fase 50), potong hutang otomatis di Payroll (Fase 51), polish
      tampilan Elegan Gelap Emas (Fase 52), polish sidebar dan halaman akses
-     (Fase 53), serta penyelarasan landing & hero Dashboard (Fase 54) sudah
-     ada.
+     (Fase 53), penyelarasan landing & hero Dashboard (Fase 54), serta
+     perapian tema emas (Fase 55) sudah ada.
      Gambar barang yang belum ada (item 121) dibiarkan memakai ikon kategori
      atas keputusan pemilik proyek; tidak ada backlog wajib yang tersisa.
 120. Ekspor CSV dan ringkasan statistik dashboard sudah dikerjakan pada Fase 11;

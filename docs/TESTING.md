@@ -273,6 +273,24 @@ Tidak ada perubahan skema atau logika; jumlah pemeriksaan otomatis tetap.
   avatar bercincin emas; statistik dipisah garis vertikal emas di desktop;
   kartu Uang Putih dan Uang Merah bergaris emas tipis di atas.
 
+### Rapikan tema emas (Fase 55)
+
+Tidak ada perubahan skema atau logika; jumlah pemeriksaan otomatis tetap.
+Cek visual manual (desktop dan ponsel):
+
+- Landing `/`: tanpa blob blur, partikel api, pendar berputar, garis scan,
+  kurung sudut, atau animasi masuk; lambang polos, wordmark emas, tombol
+  **Masuk** emas datar dan **Daftar anggota** berbingkai tipis.
+- `/login` dan halaman akses lain: panel kiri tanpa blob/asanoha; kartu form
+  polos tanpa sudut dekoratif; transisi masuk ↔ daftar tetap mulus.
+- Sidebar dan topbar ponsel: permukaan datar tanpa pendar/watermark; menu
+  aktif blok `sidebar-accent` dengan garis emas kiri tanpa glow.
+- `/dashboard`, `/brankas`, `/payroll`, `/ringkasan-keuangan`, `/order`:
+  kartu datar berborder tipis, tanpa gradien warna, tanpa efek angkat, tanpa
+  animasi bergilir; grafik batang tidak beranimasi tumbuh.
+- `prefers-reduced-motion`: progress, shimmer skeleton, dan denyut status
+  berhenti; tidak ada gerak paksa.
+
 ### Status pembayaran setoran (migrasi 0025)
 
 - Setoran dapat dikirim sebagai `lunas` atau `hutang`; nilai lain ditolak.

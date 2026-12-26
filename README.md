@@ -1351,6 +1351,50 @@ tanpa perubahan logika, dan justru mengurangi beban `blur`.
 - **Uji:** typecheck, lint, `npm test`, build, dan 12 E2E Playwright lulus
   (termasuk uji lebar ponsel landing). Tidak ada perubahan skema.
 
+## 7ab. Rapikan tema emas — kurangi efek dekoratif (Fase 55)
+
+Penyederhanaan tampilan "Elegan Gelap Emas" agar lebih tenang: pendar,
+gradien bertumpuk, ornamen dekoratif, dan animasi dekoratif dilepas; identitas
+emas (Cinzel, wordmark, logo, bingkai tipis, latar gelap plum) dipertahankan.
+Tanpa dependensi baru, tanpa migrasi, tanpa perubahan logika.
+
+- **Latar & permukaan (`globals.css`):** latar halaman hanya `--background`
+  dengan tekstur seigaiha tipis (tanpa radial ungu/emas dan `background-attachment: fixed`).
+  `.surface-panel` jadi bidang datar `--card` berborder emas tipis; `.stat-panel`
+  dan gradien `.table-shell` dihapus; `.sidebar-surface` datar `--sidebar` tanpa
+  pendar/watermark asanoha; dekorasi `.auth-frame` dan `.asanoha-overlay` dihapus.
+- **Animasi:** keyframes dekoratif (`fade-up`, `drift`, `float-y`, `turn`,
+  `ember`, `scan`, `draw-x`, `stagger-in`, `page-in`, `bar-rise`, `badge-pop`)
+  beserta kelasnya dihapus, termasuk `.hover-lift` dan `src/lib/stagger.ts`.
+  Yang tersisa hanya umpan balik fungsional: `.progress-fill`,
+  `.skeleton-shimmer`, `.soft-pulse`, dan transisi identitas terbang
+  (`BrandFlight`, tanpa kurung sudut di lambang).
+- **Landing (`/`) & halaman akses:** blob blur, partikel api, pendar conic
+  berputar, garis scan, kurung sudut, bayangan glow tombol, dan animasi masuk
+  dilepas. Panel akses tanpa blob/asanoha/pendar radial; kartu form polos
+  berbingkai tipis. `BrandFlight` tetap berjalan (titik `data-flight` sama).
+- **Sidebar & Dashboard:** menu aktif datar `bg-sidebar-accent` + garis emas
+  kiri tanpa pendar; ikon tidak membesar saat hover; kartu profil, kolom cari,
+  dan topbar ponsel tanpa gradien/blur. Hero Dashboard tanpa asanoha, radial
+  gradient, kurung sudut, dan glow avatar; kartu Uang Putih/Merah serta halaman
+  Brankas Uang tanpa lapisan gradien warna; daftar kartu tidak lagi beranimasi
+  bergilir atau terangkat saat hover.
+- **Komponen:** `GoldDivider` jadi garis tipis polos; `EmptyState` tanpa
+  asanoha/pendar/cincin ganda; `PageHeader` tanpa asanoha; `KotakitaLogo`
+  tanpa drop-shadow emas; `ItemThumb` latar datar; tombol default, badge
+  status, dan grafik batang tanpa bayangan/animasi; form crafting dan
+  deposit/withdraw tanpa shadow glow; katalog Prepare tanpa backdrop-blur dan
+  kartu terpilih memakai latar solid `bg-secondary`.
+- **Berkas:** `src/app/globals.css`, `src/app/page.tsx`,
+  `src/app/(auth)/layout.tsx`, `src/app/(dashboard)/dashboard/page.tsx`,
+  `src/app/(dashboard)/treasury/page.tsx`, `src/components/layout/*`,
+  `src/components/orders/*`, `src/components/ui/*`, serta halaman daftar yang
+  sebelumnya memakai animasi bergilir (`announcements`, `archives`, `brankas`,
+  `deposits`, `kelola`, `payroll`, `ringkasan`, `ringkasan-keuangan`).
+  `src/lib/stagger.ts` dihapus.
+- **Uji:** typecheck, lint, `npm test`, build, dan 12 E2E Playwright lulus
+  (termasuk uji lebar ponsel halaman publik). Tidak ada perubahan skema.
+
 ## 8. Database
 
 ### Tabel
