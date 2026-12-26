@@ -20,7 +20,7 @@ export function KotakitaLogo({ className, priority = false }: KotakitaLogoProps)
       priority={priority}
       sizes="(min-width: 1024px) 96px, 80px"
       className={cn(
-        "block h-10 w-auto opacity-90 drop-shadow-[0_0_20px_rgba(212,175,55,0.16)] sm:h-12",
+        "block h-10 w-auto opacity-90 sm:h-12",
         className
       )}
     />

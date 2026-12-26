@@ -74,7 +74,7 @@ export function DepositReminderCard({
             <Link
               key={row.rule_id}
               href="/deposits"
-              className="hover-lift space-y-2 rounded-lg border border-border/70 bg-background/25 p-3 transition-colors hover:border-gold/40"
+              className="space-y-2 rounded-lg border border-border/70 bg-background/25 p-3 transition-colors hover:border-gold/40"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">

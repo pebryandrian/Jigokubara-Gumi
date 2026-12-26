@@ -39,9 +39,6 @@ export function ModulePlaceholder({
       />
 
       <section className="surface-panel relative overflow-hidden rounded-xl p-6 sm:p-8">
-        <div className="pointer-events-none absolute inset-0 asanoha-overlay opacity-[0.05]" />
-        <div className="pointer-events-none absolute -top-24 -right-16 size-64 rounded-full bg-primary/15 blur-3xl" />
-
         <div className="relative flex flex-col gap-5 sm:flex-row sm:items-start">
           <span className="flex size-14 shrink-0 items-center justify-center rounded-lg border border-gold/25 bg-gold/5">
             <Icon className="size-6 text-gold" aria-hidden="true" />

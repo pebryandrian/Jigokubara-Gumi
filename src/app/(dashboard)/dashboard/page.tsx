@@ -36,7 +36,6 @@ import { getActivityTrend, getTreasuryTrend } from "@/services/insights";
 import { getActivityActionLabel } from "@/constants/audit";
 import { formatDate, formatDateTime, getInitials, formatNumber } from "@/lib/utils";
 import { STOCK_UNIT_LABEL } from "@/lib/stock";
-import { staggerStyle } from "@/lib/stagger";
 import { PageHeader } from "@/components/layout/page-header";
 import { GoldDivider } from "@/components/layout/gold-divider";
 import { DepositReminderCard } from "@/components/deposits/deposit-reminder-card";
@@ -194,25 +193,10 @@ export default async function DashboardPage() {
         </Link>
       ) : null}
 
-      <section
-        className="surface-panel stat-panel stagger-item relative overflow-hidden rounded-xl p-6 sm:p-8"
-        style={staggerStyle(0)}
-      >
-        <div className="pointer-events-none absolute inset-0 asanoha-overlay opacity-[0.05]" />
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_90%_at_100%_0%,rgba(124,58,237,0.22),transparent_65%)]" />
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_80%_at_0%_100%,rgba(224,188,71,0.09),transparent_65%)]" />
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute top-0 left-0 size-12 rounded-tl-xl border-t border-l border-gold/45"
-        />
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute right-0 bottom-0 size-12 rounded-br-xl border-r border-b border-gold/45"
-        />
-
+      <section className="surface-panel relative overflow-hidden rounded-xl p-6 sm:p-8">
         <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-4">
-            <Avatar className="size-14 border border-gold/30 shadow-[0_0_0_4px_rgba(224,188,71,0.06),0_12px_28px_-12px_rgba(0,0,0,0.8)]">
+            <Avatar className="size-14 border border-gold/30">
               <AvatarFallback className="bg-gold/10 text-lg font-semibold text-gold">
                 {getInitials(displayName)}
               </AvatarFallback>
@@ -280,33 +264,17 @@ export default async function DashboardPage() {
         </div>
       </section>
 
-      <DepositReminderCard
-        progress={depositProgress.progress}
-        className="stagger-item"
-        style={staggerStyle(1)}
-      />
+      <DepositReminderCard progress={depositProgress.progress} />
 
       <section className="grid gap-4 md:grid-cols-2">
         {[
-          {
-            label: "Uang Putih",
-            tone: "from-emerald-400/10",
-            value: treasury?.putih ?? null,
-          },
-          {
-            label: "Uang Merah",
-            tone: "from-rose-400/10",
-            value: treasury?.merah ?? null,
-          },
-        ].map((account, index) => (
+          { label: "Uang Putih", value: treasury?.putih ?? null },
+          { label: "Uang Merah", value: treasury?.merah ?? null },
+        ].map((account) => (
           <Card
             key={account.label}
-            style={staggerStyle(2 + index)}
-            className="surface-panel stat-panel hover-lift stagger-item relative overflow-hidden border-gold/15"
+            className="surface-panel border-gold/15"
           >
-            <div
-              className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${account.tone} to-transparent`}
-            />
             <CardHeader className="relative flex flex-row items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span className="flex size-8 items-center justify-center rounded-md border border-gold/20 bg-gold/5">
@@ -347,7 +315,7 @@ export default async function DashboardPage() {
       </section>
 
       {canViewTrends && activityTrend ? (
-        <section className="stagger-item space-y-3" style={staggerStyle(4)}>
+        <section className="space-y-3">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
               <h2 className="font-heading text-lg font-semibold text-foreground">
@@ -370,11 +338,7 @@ export default async function DashboardPage() {
 
       {canReadInventory && catalogSummary ? (
         <section className="grid gap-4 lg:grid-cols-[1fr_1.1fr]">
-          <Card
-            style={staggerStyle(5)}
-            className="surface-panel hover-lift stagger-item relative overflow-hidden border-gold/15"
-          >
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-gold/6 to-transparent" />
+          <Card className="surface-panel border-gold/15">
             <CardHeader className="relative flex flex-row items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span className="flex size-8 items-center justify-center rounded-md border border-gold/20 bg-gold/5">
@@ -435,10 +399,7 @@ export default async function DashboardPage() {
             </CardContent>
           </Card>
 
-          <Card
-            style={staggerStyle(6)}
-            className="surface-panel hover-lift stagger-item border-gold/15"
-          >
+          <Card className="surface-panel border-gold/15">
             <CardHeader className="flex flex-row items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span className="flex size-8 items-center justify-center rounded-md border border-gold/20 bg-gold/5">
@@ -495,10 +456,7 @@ export default async function DashboardPage() {
       ) : null}
 
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-[1.4fr_1fr]">
-        <Card
-          style={staggerStyle(7)}
-          className="surface-panel hover-lift stagger-item min-w-0 border-gold/15"
-        >
+        <Card className="surface-panel min-w-0 border-gold/15">
           <CardHeader className="flex flex-row items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <span className="flex size-8 items-center justify-center rounded-md border border-gold/20 bg-gold/5">
@@ -554,12 +512,9 @@ export default async function DashboardPage() {
           </CardContent>
         </Card>
 
-        <div
-          className="stagger-item min-w-0 space-y-4"
-          style={staggerStyle(8)}
-        >
+        <div className="min-w-0 space-y-4">
           {canReadTreasury ? (
-            <Card className="surface-panel hover-lift border-gold/15">
+            <Card className="surface-panel border-gold/15">
               <CardHeader className="flex flex-row items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <span className="flex size-8 items-center justify-center rounded-md border border-gold/20 bg-gold/5">
@@ -620,7 +575,7 @@ export default async function DashboardPage() {
             </Card>
           ) : null}
 
-          <Card className="surface-panel hover-lift border-gold/15">
+          <Card className="surface-panel border-gold/15">
             <CardHeader>
               <CardTitle className="text-sm">Withdraw &amp; Deposit</CardTitle>
             </CardHeader>
@@ -678,7 +633,7 @@ export default async function DashboardPage() {
             </CardContent>
           </Card>
 
-          <Card className="surface-panel hover-lift border-gold/15">
+          <Card className="surface-panel border-gold/15">
             <CardHeader className="flex flex-row items-center justify-between gap-3">
               <div>
                 <CardTitle className="text-sm">Pengumuman</CardTitle>

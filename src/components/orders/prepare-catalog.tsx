@@ -34,7 +34,6 @@ import {
 import type { CurrencyKind, ItemStock, OrderPaymentStatus } from "@/types";
 import { STOCK_UNIT_LABEL, proportionalAmount } from "@/lib/stock";
 import { formatNumber } from "@/lib/utils";
-import { staggerStyle } from "@/lib/stagger";
 import { uploadProofFile, validateProofFile } from "@/lib/proof-upload";
 
 type Kind = "satuan" | "paket" | "preorder";
@@ -514,7 +513,7 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
           />
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {filtered.map((item, index) => {
+            {filtered.map((item) => {
               const line = cart[item.id];
               const active = Boolean(line);
               const currency = line?.currency ?? defaultCurrency(item);
@@ -539,19 +538,10 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
               return (
                 <article
                   key={item.id}
-                  style={staggerStyle(index)}
-                  className={`stagger-item hover-lift relative flex flex-col gap-3 rounded-xl p-3.5 transition-colors ${
+                  className={`relative flex flex-col gap-3 rounded-xl p-3.5 transition-colors ${
                     active
-                      ? // Latar harus solid: `bg-gold/..` saja akan menimpa
-                        // `bg-card` sehingga pola seigaiha di body tembus dan
-                        // seluruh isi kartu terlihat menyatu dengan halaman.
-                        // Gradien emas dipakai agar kartu terpilih tetap lebih
-                        // terang daripada kartu biasa (surface-panel).
-                        "border border-gold/70 bg-[linear-gradient(160deg,color-mix(in_oklab,var(--secondary),var(--gold)_18%),color-mix(in_oklab,var(--card),var(--gold)_9%))] ring-1 ring-gold/25"
-                      : // Solid `surface-panel` seperti kartu halaman lain.
-                        // Latar tembus pandang membuat pola seigaiha di body
-                        // ikut terlihat, sehingga kartu menyatu dengan halaman.
-                        disabled
+                      ? "border border-gold/55 bg-secondary ring-1 ring-gold/20"
+                      : disabled
                         ? "surface-panel border-border/60"
                         : "surface-panel border-gold/20 hover:border-gold/45"
                   }`}
@@ -767,7 +757,7 @@ export function PrepareCatalog({ items }: PrepareCatalogProps) {
 
       {/* ---------- Keranjang menempel ---------- */}
       {lineCount > 0 ? (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border/80 bg-background/95 backdrop-blur">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border/80 bg-background">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
             <div className="flex items-center gap-3">
               <span className="relative flex size-10 items-center justify-center rounded-lg border border-gold/30 bg-gold/10">

@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import { formatCurrency } from "@/lib/currency";
 import { compactAmount } from "@/lib/trend";
 import { formatNumber } from "@/lib/utils";
@@ -60,7 +59,7 @@ export function BarPairChart({
         role="img"
         aria-label={`Grafik ${aLabel} dan ${bLabel} per bulan`}
       >
-        {points.map((point, index) => {
+        {points.map((point) => {
           const heightA =
             point.a > 0 ? Math.max(6, Math.round((point.a / max) * 100)) : 0;
           const heightB =
@@ -89,23 +88,13 @@ export function BarPairChart({
               <div className="flex h-28 w-full items-end justify-center gap-1.5">
                 <div
                   title={`${aLabel} ${point.label}: ${full(point.a)}`}
-                  style={
-                    {
-                      height: `${heightA}%`,
-                      "--bar-delay": `${index * 45}ms`,
-                    } as CSSProperties
-                  }
-                  className={`chart-bar w-full max-w-7 rounded-t-sm transition-opacity hover:opacity-80 ${aClass}`}
+                  style={{ height: `${heightA}%` }}
+                  className={`w-full max-w-7 rounded-t-sm transition-opacity hover:opacity-80 ${aClass}`}
                 />
                 <div
                   title={`${bLabel} ${point.label}: ${full(point.b)}`}
-                  style={
-                    {
-                      height: `${heightB}%`,
-                      "--bar-delay": `${index * 45 + 35}ms`,
-                    } as CSSProperties
-                  }
-                  className={`chart-bar w-full max-w-7 rounded-t-sm transition-opacity hover:opacity-80 ${bClass}`}
+                  style={{ height: `${heightB}%` }}
+                  className={`w-full max-w-7 rounded-t-sm transition-opacity hover:opacity-80 ${bClass}`}
                 />
               </div>
 

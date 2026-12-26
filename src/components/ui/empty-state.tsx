@@ -26,15 +26,9 @@ export function EmptyState({
         className
       )}
     >
-      <div className="pointer-events-none absolute inset-0 asanoha-overlay opacity-[0.05]" />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_55%_at_50%_0%,rgba(224,188,71,0.07),transparent_70%)]" />
       {Icon ? (
-        <span className="relative flex size-14 items-center justify-center rounded-2xl border border-gold/25 bg-gradient-to-br from-gold/15 via-gold/5 to-transparent shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
-          <span
-            aria-hidden="true"
-            className="absolute inset-1.5 rounded-xl border border-gold/10"
-          />
-          <Icon className="relative size-6 text-gold" aria-hidden="true" />
+        <span className="relative flex size-14 items-center justify-center rounded-lg border border-gold/20 bg-gold/5">
+          <Icon className="size-6 text-gold" aria-hidden="true" />
         </span>
       ) : null}
       <div className="relative space-y-1.5">

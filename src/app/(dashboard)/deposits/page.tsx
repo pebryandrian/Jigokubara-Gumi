@@ -32,7 +32,6 @@ import { ProofPreview } from "@/components/ui/proof-preview";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDate, formatDateTime } from "@/lib/utils";
 import { STOCK_UNIT_LABEL } from "@/lib/stock";
-import { staggerStyle } from "@/lib/stagger";
 import {
   DEPOSIT_PERIOD_LABELS,
   type DepositProgress,
@@ -129,11 +128,10 @@ export default async function DepositsPage() {
         {[
           { label: "Belum dibayar", value: earnings.unpaid, tone: "text-gold" },
           { label: "Sudah dibayar", value: earnings.paid, tone: "text-status-approved" },
-        ].map((stat, index) => (
+        ].map((stat) => (
           <Card
             key={stat.label}
-            style={staggerStyle(index)}
-            className="surface-panel stat-panel hover-lift stagger-item border-gold/12"
+            className="surface-panel border-gold/12"
           >
             <CardContent className="p-4">
               <p className="text-[11px] tracking-[0.2em] text-muted-foreground uppercase">
@@ -147,8 +145,7 @@ export default async function DepositsPage() {
           </Card>
         ))}
         <Card
-          style={staggerStyle(2)}
-          className="surface-panel stat-panel hover-lift stagger-item border-gold/12"
+          className="surface-panel border-gold/12"
         >
           <CardContent className="p-4">
             <p className="text-[11px] tracking-[0.2em] text-muted-foreground uppercase">

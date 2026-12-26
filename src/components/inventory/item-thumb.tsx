@@ -58,7 +58,7 @@ export function ItemThumb({
   return (
     <span
       className={cn(
-        "relative flex shrink-0 items-center justify-center overflow-hidden border border-gold/15 bg-gradient-to-br from-gold/10 via-background/40 to-background/10",
+        "relative flex shrink-0 items-center justify-center overflow-hidden border border-gold/15 bg-background/40",
         SIZES[size],
         className
       )}

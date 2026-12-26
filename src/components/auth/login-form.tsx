@@ -174,7 +174,7 @@ export function LoginForm({
             <Button
               type="submit"
               disabled={isPending}
-              className="hover-lift h-10 w-full bg-gold font-semibold text-[#0B0614] hover:bg-[#c5a133] focus-visible:ring-gold/50"
+              className="h-10 w-full bg-gold font-semibold text-[#0B0614] hover:bg-[#c5a133] focus-visible:ring-gold/50"
             >
               {isPending ? (
                 <>

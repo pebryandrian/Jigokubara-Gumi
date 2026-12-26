@@ -6,7 +6,6 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { STOCK_UNIT_LABEL } from "@/lib/stock";
 import { formatNumber } from "@/lib/utils";
-import { staggerStyle } from "@/lib/stagger";
 import type { CraftingRecipe, ItemStock } from "@/types";
 
 interface CraftingRecipeManagerProps {
@@ -49,11 +48,10 @@ export function CraftingRecipeManager({
         <EmptyState icon={Hammer} title="Belum ada resep crafting" />
       ) : (
         <div className="grid gap-3 lg:grid-cols-2">
-          {recipes.map((recipe, index) => (
+          {recipes.map((recipe) => (
             <article
               key={recipe.id}
-              style={staggerStyle(index)}
-              className="stagger-item hover-lift flex flex-col rounded-xl border border-border/70 bg-background/30 p-4"
+              className="flex flex-col rounded-xl border border-border/70 bg-background/30 p-4"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-2.5">

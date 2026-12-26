@@ -128,7 +128,7 @@ export default async function MySummaryPage() {
             hint: "Withdraw hutangmu yang sudah disetujui dan belum lunas.",
           },
         ].map((stat) => (
-          <Card key={stat.label} className="surface-panel stat-panel border-gold/12">
+          <Card key={stat.label} className="surface-panel border-gold/12">
             <CardContent className="space-y-1.5 p-4">
               <p className="flex items-center gap-1.5 text-[11px] tracking-[0.16em] text-muted-foreground uppercase">
                 <stat.icon className={`size-4 ${stat.tone}`} />

@@ -72,7 +72,7 @@ export function StatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium tracking-wide whitespace-nowrap shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]",
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium tracking-wide whitespace-nowrap",
         TONE_STYLES[meta.tone],
         className
       )}
@@ -80,7 +80,7 @@ export function StatusBadge({
       {withDot ? (
         <span
           className={cn(
-            "size-1.5 rounded-full shadow-[0_0_6px_currentColor]",
+            "size-1.5 rounded-full",
             DOT_STYLES[meta.tone],
             meta.tone === "pending" && "soft-pulse"
           )}

@@ -36,7 +36,6 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDateTime, getInitials } from "@/lib/utils";
 import { STOCK_UNIT_LABEL } from "@/lib/stock";
 import { orderDebtBreakdown } from "@/lib/debt";
-import { staggerStyle } from "@/lib/stagger";
 import type { Deposit, Order } from "@/types";
 
 export const metadata: Metadata = { title: "Ringkasan Keuangan" };
@@ -415,11 +414,10 @@ export default async function RingkasanKeuanganPage({ searchParams }: PageProps)
       />
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map((stat, index) => (
+        {stats.map((stat) => (
           <Card
             key={stat.label}
-            style={staggerStyle(index)}
-            className="surface-panel stat-panel hover-lift stagger-item border-gold/12"
+            className="surface-panel border-gold/12"
           >
             <CardContent className="space-y-1.5 p-4">
               <p className="flex items-center gap-1.5 text-[11px] tracking-[0.16em] text-muted-foreground uppercase">

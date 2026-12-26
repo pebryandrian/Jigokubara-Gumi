@@ -178,7 +178,7 @@ export function AuthFormFrame({ children }: { children: ReactNode }) {
   return (
     <div
       ref={frameRef}
-      className="auth-frame w-full"
+      className="w-full"
       style={{ maxWidth: expanded ? MAX_WIDTH.expanded : MAX_WIDTH.regular }}
     >
       {children}

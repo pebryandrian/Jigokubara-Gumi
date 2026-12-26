@@ -171,7 +171,6 @@ const PANEL_MASK_STYLE = {
 
 const HERO_IMAGE = {
   objectFit: "contain",
-  filter: "drop-shadow(0 40px 60px rgba(0,0,0,0.55))",
 } as const;
 
 const PANEL_IMAGE = {
@@ -179,14 +178,6 @@ const PANEL_IMAGE = {
   objectPosition: "62% 50%",
   opacity: 0.34,
 } as const;
-
-/* Kurung sudut yang mengapit lambang besar di beranda. */
-const CORNERS = [
-  "-top-2 -left-2 border-t border-l",
-  "-top-2 -right-2 border-t border-r",
-  "-bottom-2 -left-2 border-b border-l",
-  "-right-2 -bottom-2 border-r border-b",
-] as const;
 
 /* `useLayoutEffect` hanya ada di peramban; di server ia jatuh ke `useEffect`
    supaya tidak memicu peringatan React saat render sisi server. */
@@ -345,12 +336,9 @@ export function BrandFlight() {
     const fromLanding = armedNow.fromLanding;
     const toLanding = pathname === "/";
 
-    /* Elemen identitas di halaman baru tidak perlu animasi masuk: kedatangannya
-       sudah diperankan lapisan melayang. Tanda ini dipasang lebih dulu supaya
-       pengukuran di bawah memakai kotak diam: `fade-up` menggeser judul 14px
-       dan `anim-float` mengapungkan lambang naik-turun, jadi tanpa ini lapisan
-       akan mendarat di tempat yang salah lalu tersentak ketika elemen aslinya
-       muncul. */
+    /* Elemen identitas di halaman baru ditandai sudah mendarat supaya
+       pengukuran di bawah memakai kotak diam dan lapisan melayang mendarat
+       tepat di posisi akhirnya. */
     const present = Array.from(
       document.querySelectorAll<HTMLElement>("[data-flight]"),
     );
@@ -358,12 +346,8 @@ export function BrandFlight() {
       element.dataset.flightSettled = "";
     });
 
-    /* Bekukan dulu semua elemen identitas, baru ukur. `anim-float` mengapungkan
-       lambang naik-turun, jadi tanpa ini kotak tujuan bisa tertangkap di tengah
-       ayunan dan lapisan mendarat belasan piksel dari tempat aslinya. Daftarnya
-       dipersempit lagi di bawah ke elemen yang benar-benar terbang — dan karena
-       ini masih di dalam layout effect, keadaan sementara ini tidak pernah
-       sempat tergambar. */
+    /* Daftar nama elemen identitas yang terbang; elemen aslinya disembunyikan
+       selama lapisan melayang tampil. */
     const names = present
       .map((element) => element.dataset.flight)
       .filter((name): name is string => Boolean(name));
@@ -541,12 +525,6 @@ function EmblemLeg({ leg, onDone }: { leg: Leg; onDone: () => void }) {
           unoptimized
           style={HERO_IMAGE}
         />
-        {CORNERS.map((corner) => (
-          <span
-            key={corner}
-            className={`pointer-events-none absolute size-6 border-gold/45 ${corner}`}
-          />
-        ))}
       </motion.div>
 
       <motion.div

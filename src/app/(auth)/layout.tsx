@@ -37,9 +37,6 @@ export default function AuthLayout({
           }}
         />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0f0819] via-[#0f0819]/70 to-transparent" />
-        <div className="pointer-events-none absolute inset-0 asanoha-overlay opacity-[0.06]" />
-        <div className="pointer-events-none absolute -top-32 -left-32 size-96 rounded-full bg-primary/20 blur-3xl" />
-        <div className="pointer-events-none absolute -right-24 bottom-0 size-80 rounded-full bg-gold/8 blur-3xl" />
 
         <div className="relative flex h-svh flex-col gap-8 overflow-y-auto p-10 xl:p-12">
           {/* Identitas organisasi: titik tujuan penerbangan dari beranda. */}
@@ -85,20 +82,13 @@ export default function AuthLayout({
           aria-hidden
           className="pointer-events-none absolute inset-0 hidden bg-[#0b0614]/80 lg:block"
         />
-        {/* Pendar emas tipis di belakang kartu form agar kartu terasa
-            duduk di atas panggung, bukan menempel di latar datar. */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 hidden bg-[radial-gradient(62%_48%_at_50%_46%,rgba(224,188,71,0.075),transparent_72%)] lg:block"
-        />
-        <div className="pointer-events-none absolute inset-0 asanoha-overlay opacity-[0.025] lg:hidden" />
 
         <div className="relative flex items-center justify-between gap-4 lg:hidden">
           <BrandLockup href="/" priority />
           <div className="flex items-center gap-3 sm:gap-5">
             <span
               aria-hidden
-              className="hidden h-9 w-px bg-gradient-to-b from-transparent via-gold/25 to-transparent sm:block"
+              className="hidden h-9 w-px bg-border/70 sm:block"
             />
             <KotakitaLogo priority />
           </div>

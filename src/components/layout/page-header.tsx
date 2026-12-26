@@ -18,24 +18,16 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "relative isolate flex flex-col gap-4 border-b border-border/70 pb-6 sm:flex-row sm:items-end sm:justify-between",
+        "flex flex-col gap-4 border-b border-border/70 pb-6 sm:flex-row sm:items-end sm:justify-between",
         className
       )}
     >
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-5 right-0 -z-10 hidden h-28 w-80 asanoha-overlay opacity-[0.06] [mask-image:linear-gradient(to_left,black,transparent)] lg:block"
-      />
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-[-1px] left-0 h-px w-36 bg-gradient-to-r from-gold/70 via-gold/30 to-transparent"
-      />
       <div className="min-w-0 space-y-2">
         {eyebrow ? (
           <p className="flex items-center gap-2.5 font-heading text-[11px] tracking-[0.36em] text-gold uppercase">
             <span
               aria-hidden="true"
-              className="h-px w-5 shrink-0 bg-gradient-to-r from-gold/75 to-gold/20"
+              className="h-px w-5 shrink-0 bg-gold/60"
             />
             {eyebrow}
           </p>

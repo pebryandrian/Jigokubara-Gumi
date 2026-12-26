@@ -352,7 +352,7 @@ export function DepositWithdrawForm({
           />
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-[0_18px_50px_-34px_rgba(0,0,0,0.95)]">
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
           {/* Kepala kolom: memperjelas arti tiap angka. */}
           <div className="hidden items-center gap-2.5 border-b border-border bg-secondary/60 px-3 py-2 text-[11px] tracking-[0.12em] text-muted-foreground uppercase sm:flex sm:gap-3 xl:gap-4">
             <span className="size-[18px] shrink-0" />

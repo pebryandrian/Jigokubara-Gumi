@@ -26,18 +26,9 @@ import { Money } from "@/components/ui/money";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDateTime } from "@/lib/utils";
-import {
-  TREASURY_ACCOUNT_LABELS,
-  TREASURY_TYPE_LABELS,
-  type TreasuryAccountCode,
-} from "@/types";
+import { TREASURY_ACCOUNT_LABELS, TREASURY_TYPE_LABELS } from "@/types";
 
 export const metadata: Metadata = { title: "Brankas Uang" };
-
-const ACCOUNT_TONE: Record<TreasuryAccountCode, string> = {
-  putih: "from-emerald-400/10",
-  merah: "from-rose-400/10",
-};
 
 export default async function TreasuryPage() {
   const current = await requirePermission("treasury.read");
@@ -99,16 +90,8 @@ export default async function TreasuryPage() {
 
       <div className="grid gap-4 md:grid-cols-2">
         {accounts.map((account) => (
-          <Card
-            key={account.id}
-            className="surface-panel relative overflow-hidden border-gold/15"
-          >
-            <div
-              className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${
-                ACCOUNT_TONE[account.code] ?? "from-gold/5"
-              } to-transparent`}
-            />
-            <CardHeader className="relative flex flex-row items-start justify-between gap-3">
+          <Card key={account.id} className="surface-panel border-gold/15">
+            <CardHeader className="flex flex-row items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span className="flex size-9 items-center justify-center rounded-md border border-gold/20 bg-gold/5">
                   <Landmark className="size-4 text-gold" />

@@ -30,7 +30,6 @@ import { Badge } from "@/components/ui/badge";
 import { type StockStatus } from "@/types";
 import { formatNumber } from "@/lib/utils";
 import { packEquivalent, priceUnitLabel } from "@/lib/stock";
-import { staggerStyle } from "@/lib/stagger";
 
 export const metadata: Metadata = { title: "Brankas" };
 
@@ -178,11 +177,10 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
       />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {stats.map((stat, index) => (
+        {stats.map((stat) => (
           <Card
             key={stat.label}
-            style={staggerStyle(index)}
-            className="surface-panel stat-panel hover-lift stagger-item border-gold/12"
+            className="surface-panel border-gold/12"
           >
             <CardContent className="flex items-center justify-between gap-3 p-4">
               <div className="min-w-0">
@@ -270,11 +268,10 @@ export default async function BrankasPage({ searchParams }: BrankasPageProps) {
             />
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {result.items.map((item, index) => (
+              {result.items.map((item) => (
                 <article
                   key={item.id}
-                  style={staggerStyle(index)}
-                  className="stagger-item hover-lift group relative flex flex-col overflow-hidden rounded-xl border border-border/70 bg-background/30 transition-colors hover:border-gold/35"
+                  className="group relative flex flex-col overflow-hidden rounded-xl border border-border/70 bg-background/30 transition-colors hover:border-gold/35"
                 >
                   <div className="flex items-start justify-between gap-2 border-b border-border/60 px-4 pt-3.5 pb-3">
                     <div className="flex min-w-0 items-center gap-2.5">

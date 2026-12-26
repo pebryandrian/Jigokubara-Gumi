@@ -212,7 +212,7 @@ export function CraftingForm({ recipes }: CraftingFormProps) {
           />
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-[0_18px_50px_-34px_rgba(0,0,0,0.95)]">
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
           {visible.length === 0 ? (
             <div className="space-y-3 px-4 py-10 text-center text-xs text-muted-foreground">
               <p>Tidak ada resep yang cocok dengan “{search}”.</p>

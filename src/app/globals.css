@@ -129,13 +129,9 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    background-image:
-      radial-gradient(ellipse 80% 55% at 50% -10%, rgba(124, 58, 237, 0.1), transparent 65%),
-      radial-gradient(ellipse 45% 40% at 100% 100%, rgba(212, 175, 55, 0.04), transparent 70%),
-      url("/images/seigaiha.svg");
-    background-repeat: no-repeat, no-repeat, repeat;
-    background-attachment: fixed;
-    background-size: auto, auto, 108px 54px;
+    background-image: url("/images/seigaiha.svg");
+    background-repeat: repeat;
+    background-size: 108px 54px;
     min-height: 100vh;
   }
 
@@ -197,65 +193,18 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .gold-text {
-    color: var(--gold);
-  }
-
-  .gold-border {
-    border-color: rgba(212, 175, 55, 0.28);
-  }
-
-  .gold-glow {
-    box-shadow:
-      0 0 0 1px rgba(212, 175, 55, 0.12),
-      0 18px 50px -24px rgba(0, 0, 0, 0.9);
-  }
-
   .surface-panel {
-    background:
-      radial-gradient(120% 100% at 0% 0%, rgba(224, 188, 71, 0.075), transparent 44%),
-      linear-gradient(160deg, rgba(39, 24, 71, 0.98), rgba(23, 13, 41, 0.98));
-    border: 1px solid rgba(212, 175, 55, 0.24);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.035),
-      0 24px 60px -38px rgba(0, 0, 0, 0.95);
+    background: var(--card);
+    border: 1px solid rgba(212, 175, 55, 0.16);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   }
 
-  /* Kartu statistik: kilau emas tipis di kanan atas + garis emas atas.
-     Murni statis (tanpa blur/animasi) supaya tidak menambah beban gambar. */
-  .stat-panel {
-    position: relative;
-    background:
-      radial-gradient(120% 100% at 100% 0%, rgba(224, 188, 71, 0.12), transparent 48%),
-      linear-gradient(160deg, rgba(42, 26, 75, 0.98), rgba(24, 14, 43, 0.98));
-    border-color: rgba(224, 188, 71, 0.24);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.04),
-      0 24px 60px -38px rgba(0, 0, 0, 0.95);
-  }
-
-  .stat-panel::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 1px;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      rgba(224, 188, 71, 0.65),
-      transparent
-    );
-    pointer-events: none;
-  }
-
-  /* Bingkai tabel: satu panel kaca gelap dengan garis emas tipis dan
+  /* Bingkai tabel: satu panel gelap polos dengan garis emas tipis dan
      hover baris yang lembut. Dipakai Table dan tabel transaksi manual. */
   .table-shell {
-    border: 1px solid rgba(224, 188, 71, 0.13);
+    border: 1px solid rgba(224, 188, 71, 0.12);
     border-radius: calc(var(--radius) * 1.5);
-    background:
-      linear-gradient(180deg, rgba(37, 23, 67, 0.36), rgba(11, 6, 20, 0.28));
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025);
+    background: rgba(18, 11, 32, 0.62);
   }
 
   .table-shell table > thead {
@@ -274,71 +223,9 @@
     background-color: rgba(224, 188, 71, 0.055);
   }
 
-  /* Sidebar & laci navigasi: pendar emas di puncak, watermark asanoha
-     sangat tipis, dan gradasi gelap. Tanpa blur tambahan. */
+  /* Sidebar & laci navigasi: permukaan datar tanpa pendar atau watermark. */
   .sidebar-surface {
-    background:
-      radial-gradient(100% 40% at 50% 0%, rgba(224, 188, 71, 0.11), transparent 72%),
-      linear-gradient(rgba(13, 7, 23, 0.64), rgba(13, 7, 23, 0.64)),
-      url("/images/asanoha.svg") repeat,
-      linear-gradient(180deg, #160d28 0%, #0d0717 58%, #0f0819 100%);
-    background-size: auto, auto, 176px 152px, auto;
-  }
-
-  /* Bingkai kartu halaman akses: sudut emas tipis di kiri atas dan kanan
-     bawah, plus garis aksen sebelum label kecil di header kartu. Dekorasi
-     statis; tidak mengubah ukuran kartu. */
-  .auth-frame [data-slot="card"] {
-    position: relative;
-  }
-
-  .auth-frame [data-slot="card"]::before,
-  .auth-frame [data-slot="card"]::after {
-    content: "";
-    position: absolute;
-    width: 52px;
-    height: 52px;
-    pointer-events: none;
-  }
-
-  .auth-frame [data-slot="card"]::before {
-    top: 0;
-    left: 0;
-    border-top: 1px solid rgba(224, 188, 71, 0.6);
-    border-left: 1px solid rgba(224, 188, 71, 0.6);
-    border-top-left-radius: inherit;
-  }
-
-  .auth-frame [data-slot="card"]::after {
-    right: 0;
-    bottom: 0;
-    border-right: 1px solid rgba(224, 188, 71, 0.6);
-    border-bottom: 1px solid rgba(224, 188, 71, 0.6);
-    border-bottom-right-radius: inherit;
-  }
-
-  .auth-frame [data-slot="card-header"] > p:first-child {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-  }
-
-  .auth-frame [data-slot="card-header"] > p:first-child::before {
-    content: "";
-    height: 1px;
-    width: 1.35rem;
-    flex-shrink: 0;
-    background: linear-gradient(
-      to right,
-      rgba(224, 188, 71, 0.78),
-      rgba(224, 188, 71, 0.18)
-    );
-  }
-
-  .asanoha-overlay {
-    background-image: url("/images/asanoha.svg");
-    background-repeat: repeat;
-    background-size: 150px 130px;
+    background: var(--sidebar);
   }
 
   .text-balance {
@@ -355,120 +242,8 @@
 }
 
 /* ============================================================
-   Landing page — gerak lambat, bukan panggung sirkus
+   Gerak ringan — hanya untuk umpan balik fungsional
    ============================================================ */
-
-@keyframes fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes drift {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(4%, -3%, 0) scale(1.12);
-  }
-}
-
-@keyframes float-y {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-12px);
-  }
-}
-
-@keyframes turn {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes ember {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 0, 0) scale(0.4);
-  }
-  12% {
-    opacity: 0.6;
-  }
-  70% {
-    opacity: 0.28;
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(18px, -60vh, 0) scale(1);
-  }
-}
-
-@keyframes scan {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(500%);
-  }
-}
-
-@keyframes draw-x {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-/* Daftar yang muncul bergiliran: item masuk satu per satu, hanya memakai
-   opacity + transform agar dikerjakan compositor dan tidak membebani
-   layout. Jeda antar item diatur lewat variabel --stagger-delay. */
-@keyframes stagger-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* ============================================================
-   Gerak ringan panel internal — semua hanya opacity/transform
-   ============================================================ */
-
-/* Konten masuk halus setiap pindah rute. */
-@keyframes page-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* Batang grafik tumbuh dari garis dasar. */
-@keyframes bar-rise {
-  from {
-    transform: scaleY(0);
-  }
-  to {
-    transform: scaleY(1);
-  }
-}
 
 /* Isi bilah progres berjalan dari kiri saat pertama tampil; posisi akhir
    diambil dari variabel --progress-x yang diisi komponen Progress. */
@@ -504,42 +279,7 @@
   }
 }
 
-/* Lencana angka muncul dengan sedikit pantulan, sekali saja. */
-@keyframes badge-pop {
-  0% {
-    opacity: 0;
-    transform: scale(0.6);
-  }
-  70% {
-    opacity: 1;
-    transform: scale(1.08);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
 @layer utilities {
-  .fade-up {
-    animation: fade-up 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  .stagger-item {
-    animation: stagger-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-    animation-delay: var(--stagger-delay, 0ms);
-  }
-
-  .page-enter {
-    animation: page-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  }
-
-  .chart-bar {
-    transform-origin: bottom;
-    animation: bar-rise 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
-    animation-delay: var(--bar-delay, 0ms);
-  }
-
   .progress-fill {
     animation: progress-grow 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
@@ -566,50 +306,6 @@
   .soft-pulse {
     animation: soft-pulse 2.4s ease-in-out infinite;
   }
-
-  .badge-pop {
-    animation: badge-pop 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  .anim-drift {
-    animation: drift 26s ease-in-out infinite;
-  }
-
-  .anim-float {
-    animation: float-y 9s ease-in-out infinite;
-  }
-
-  .anim-turn {
-    animation: turn 42s linear infinite;
-  }
-
-  .anim-ember {
-    animation: ember 24s linear infinite;
-  }
-
-  .anim-scan {
-    animation: scan 9s ease-in-out infinite;
-  }
-
-  .anim-draw {
-    transform-origin: left;
-    animation: draw-x 1s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-}
-
-/* Angkat kartu sedikit saat disentuh kursor; hanya perangkat berpenunjuk
-   presisi dan pengguna yang tidak meminta gerakan dikurangi. */
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .hover-lift {
-    transition:
-      transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 0.22s ease,
-      background-color 0.22s ease;
-  }
-
-  .hover-lift:hover {
-    transform: translateY(-2px);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -617,20 +313,9 @@
     scroll-behavior: auto;
   }
 
-  .fade-up,
-  .stagger-item,
-  .anim-drift,
-  .anim-float,
-  .anim-turn,
-  .anim-ember,
-  .anim-scan,
-  .anim-draw,
-  .page-enter,
-  .chart-bar,
   .progress-fill,
   .skeleton-shimmer::after,
-  .soft-pulse,
-  .badge-pop {
+  .soft-pulse {
     animation: none !important;
   }
 }
@@ -639,11 +324,8 @@
    Identitas terbang — beranda ke panel akses
    ============================================================ */
 
-/* Selama identitas melayang (dijalankan `BrandFlight`), elemen asli di halaman
-   tujuan disembunyikan agar tidak tampil dua kali. Animasi diamkan juga:
-   lambang beranda mengapung naik-turun, dan kalau animasi itu terus berjalan
-   selama penerbangan, kotak yang diukur tidak lagi sama dengan kotak saat
-   lapisan mendarat — lambang akan tersentak beberapa piksel. */
+/* Selama identitas melayang (dijalankan BrandFlight), elemen asli di halaman
+   tujuan disembunyikan agar tidak tampil dua kali. */
 html[data-flight-hide~="emblem"] [data-flight="emblem"],
 html[data-flight-hide~="brandmark"] [data-flight="brandmark"],
 html[data-flight-hide~="eyebrow"] [data-flight="eyebrow"],
@@ -651,16 +333,5 @@ html[data-flight-hide~="wordmark"] [data-flight="wordmark"],
 html[data-flight-hide~="motto"] [data-flight="motto"],
 html[data-flight-hide~="kotakita"] [data-flight="kotakita"] {
   opacity: 0 !important;
-  animation: none !important;
-}
-
-/* Elemen identitas yang tiba lewat penerbangan tidak menjalankan animasi masuk
-   lagi — kedatangannya sudah diperankan lapisan melayang, dan animasi itu akan
-   tampak sebagai kedipan kedua. Tanda ini juga membuat kotaknya terukur dalam
-   keadaan diam, sehingga lapisan mendarat tepat di posisi akhirnya. Garis emas
-   di depan label ikut dimatikan: lapisan melayang sudah menggambar garis itu
-   tumbuh dari pendek ke panjang. */
-[data-flight-settled].fade-up,
-[data-flight-settled] .anim-draw {
   animation: none !important;
 }
